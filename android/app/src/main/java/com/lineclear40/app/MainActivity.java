@@ -1,9 +1,11 @@
 package com.lineclear40.app;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -13,6 +15,19 @@ public class MainActivity extends Activity {
 
     private WebView web;
 
+    /** Lets the app hand the current streak to the home-screen widget. */
+    static class WidgetBridge {
+        private final Context ctx;
+        WidgetBridge(Context ctx) { this.ctx = ctx.getApplicationContext(); }
+
+        @JavascriptInterface
+        public void updateWidget(String json) {
+            ctx.getSharedPreferences(StreakWidget.PREFS, Context.MODE_PRIVATE)
+               .edit().putString(StreakWidget.KEY, json).apply();
+            StreakWidget.refresh(ctx);
+        }
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -21,9 +36,10 @@ public class MainActivity extends Activity {
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);   // keeps streak, scores and mistake book on the phone
+        s.setDomStorageEnabled(true);   // keeps progress on the phone (and works offline)
         s.setAllowFileAccess(true);
         s.setTextZoom(100);
+        web.addJavascriptInterface(new WidgetBridge(this), "LineClearNative");
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -43,6 +59,13 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        // Opened from the widget while the app was already running: go to Today (unless a test is open).
+        if (web != null) web.evaluateJavascript("if(!window.Z){location.hash='today';}", null);
+    }
+
+    @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         web.saveState(outState);
@@ -50,7 +73,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        // Let the app close dialogs / quizzes / tabs first; exit only from the Today screen.
+        // Close dialogs / tests / tabs first; exit only from the Today screen.
         web.evaluateJavascript("(window.appBack && window.appBack()) ? '1' : '0'", result -> {
             if (!"\"1\"".equals(result)) finish();
         });

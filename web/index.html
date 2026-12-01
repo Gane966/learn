@@ -975,7 +975,9 @@ const VIEWS=['today','route','practice','mocks','review'];
 function view(){const h=(location.hash||'').slice(1);return VIEWS.includes(h)?h:'today';}
 function render(keep){const v=view();document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===v?'page':'false'));
  const st=streak();$('#chip').innerHTML=`<span class="lamp ${dayDoneToday()?'go':(st?'amber':'off')}"></span>${st} day${st===1?'':'s'}`;
- $('#view').innerHTML=({today:vToday,route:vRoute,practice:vPractice,mocks:vMocks,review:vReview})[v]();if(!keep)window.scrollTo(0,0);}
+ $('#view').innerHTML=({today:vToday,route:vRoute,practice:vPractice,mocks:vMocks,review:vReview})[v]();if(!keep)window.scrollTo(0,0);pushWidget();}
+/* phone home-screen widget (Android app only) */
+function pushWidget(){try{if(!window.LineClearNative)return;const ds=(S.dates||[]).slice().sort();const last=ds.length?ds[ds.length-1]:'';let lastDay=0;for(const d in S.days)if(S.days[d].date===last)lastDay=Math.max(lastDay,+d);window.LineClearNative.updateWidget(JSON.stringify({s:streak(),best:S.best||0,last,lastDay,next:nextDay(),total:N}));}catch(e){}}
 window.addEventListener('hashchange',()=>{if(!Z)render();});
 
 function runSaved(){try{const r=localStorage.getItem(RUN);return r?JSON.parse(r):null;}catch(e){return null;}}
@@ -1079,7 +1081,7 @@ function finish(){if(!Z||Z.done)return;stamp();Z.done=true;clearInterval(tick);
  const m=c-w/3;const before=streak();let first=false;
  if(Z.kind==='day'&&!S.days[Z.day]){S.days[Z.day]={date:today(),c,w,n,m:+m.toFixed(2)};first=true;if(!S.dates.includes(today()))S.dates.push(today());}
  if(Z.mock)S.mocks.push({ts:Date.now(),date:today(),kind:Z.mkind,title:Z.title,c,w,n,m:+m.toFixed(2)});if(S.mocks.length>60)S.mocks.shift();
- S.best=Math.max(S.best||0,streak());save();clearRun();
+ S.best=Math.max(S.best||0,streak());save();clearRun();pushWidget();
  const after=streak();const tq=Z.times.reduce((a,b)=>a+b,0)/Math.max(1,c+w);
  $('#quiz').innerHTML=`<div class="qh"><button class="ib" data-a="close" aria-label="Close">${IC.x}</button><div class="qt">${esc(Z.title)}</div></div><div class="qb res">
  ${first?`<div class="sig ${after>before?'anim':''}"><span class="lamp go big"></span><div><b>Day ${Z.day} cleared</b><span>${after}-day streak</span></div></div>`:''}
