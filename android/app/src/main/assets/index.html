@@ -1,0 +1,1149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Line Clear 40: RRB Station Master prep</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Noto+Sans+Devanagari:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EEF1F4;--sf:#FFFFFF;--sf2:#E2E7ED;--ink:#14202C;--mut:#55647A;--ln:#C9D2DC;--board:#F5C400;--bink:#121212;--rail:#1D3A6E;--go:#1B7F45;--stop:#BC3428;--amber:#C98E00;--sA:#1D3A6E;--sB:#0D6E64;--sC:#7A3E8E;--sD:#A54E28;--goT:rgba(27,127,69,.11);--stopT:rgba(188,52,40,.10);--onrail:#fff;color-scheme:light;
+ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+ --fd:'Archivo','Arial Narrow',system-ui,sans-serif;--fb:'Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F141A;--sf:#18202A;--sf2:#222C38;--ink:#E7ECF2;--mut:#9AA8B9;--ln:#2E3A48;--rail:#93B3EC;--go:#46C27D;--stop:#F26E62;--amber:#F2B632;--sA:#93B3EC;--sB:#4FC4B5;--sC:#CB97DD;--sD:#EA9A73;--goT:rgba(70,194,125,.14);--stopT:rgba(242,110,98,.14);--onrail:#0F141A;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F141A;--sf:#18202A;--sf2:#222C38;--ink:#E7ECF2;--mut:#9AA8B9;--ln:#2E3A48;--rail:#93B3EC;--go:#46C27D;--stop:#F26E62;--amber:#F2B632;--sA:#93B3EC;--sB:#4FC4B5;--sC:#CB97DD;--sD:#EA9A73;--goT:rgba(70,194,125,.14);--stopT:rgba(242,110,98,.14);--onrail:#0F141A;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--fb);min-height:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--sf)}
+body.quizzing{overflow:hidden}
+button,select{font:inherit;color:inherit}
+a{color:var(--rail)}
+:focus-visible{outline:3px solid var(--board);outline-offset:2px}
+h1,h2,h3{font-family:var(--fd);font-weight:800;line-height:1.15;letter-spacing:-.01em;margin:0}
+h1{font-size:1.75rem;margin:6px 0 6px}
+h2{font-size:1.2rem;margin:28px 0 10px}
+h3{font-size:1rem;margin-bottom:6px}
+.lead{color:var(--mut);margin:4px 0 16px;max-width:62ch}
+.fine{color:var(--mut);font-size:.875rem;margin:8px 0 0}
+.sync{margin-top:18px;text-align:center}
+.wrap{max-width:560px;margin:0 auto;padding:16px 18px 110px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--sf);border-bottom:1px solid var(--ln);display:flex;align-items:center;justify-content:space-between;padding:10px 18px}
+.brand{font-family:var(--fd);font-weight:800;font-size:1.05rem;display:flex;align-items:center;gap:8px}
+.brand svg{width:22px;height:22px}
+#chip{display:flex;align-items:center;gap:7px;font-weight:700;font-size:.9rem}
+
+.lamp{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--sf2);box-shadow:inset 0 0 0 2px var(--ln);flex:none}
+.lamp.go{background:var(--go);box-shadow:0 0 0 3px var(--goT)}
+.lamp.amber{background:var(--amber);box-shadow:0 0 0 3px rgba(201,142,0,.18)}
+.lamp.big{width:22px;height:22px}
+
+.boardwrap{margin:14px auto 4px;max-width:330px}
+.board{background:var(--board);color:var(--bink);border-radius:5px;padding:12px 16px 12px;text-align:center;box-shadow:inset 0 0 0 4px var(--board),inset 0 0 0 6px var(--bink)}
+.board .hi{font-family:'Noto Sans Devanagari',var(--fb);font-weight:700;font-size:1.3rem;line-height:1.25}
+.board .en{font-family:var(--fd);font-weight:800;font-size:3.4rem;line-height:1;letter-spacing:-.02em;margin:2px 0 4px}
+.board .sub{font-weight:700;font-size:.875rem}
+.posts{display:flex;justify-content:space-between;width:64%;margin:0 auto;height:26px}
+.posts span{width:9px;background:repeating-linear-gradient(var(--bink) 0 7px,var(--board) 7px 14px)}
+
+.streak{display:flex;gap:12px;align-items:center;background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:12px 14px;margin-top:14px}
+.streak b{display:block}.streak span:not(.lamp){color:var(--mut);font-size:.875rem}
+
+.tlist,.plist,.hist,.route,.rvl{list-style:none;margin:0;padding:0}
+.tlist li{background:var(--sf);border:1px solid var(--ln);border-left:5px solid var(--sec);border-radius:10px;margin-bottom:8px}
+.tlist summary{list-style:none;cursor:pointer;padding:11px 14px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.tlist summary::-webkit-details-marker{display:none}
+.tn{font-weight:700}.ts{color:var(--mut);font-size:.8rem;white-space:nowrap}
+.notes{padding:0 14px 12px;font-size:.92rem;line-height:1.6}
+.sA{--sec:var(--sA)}.sB{--sec:var(--sB)}.sC{--sec:var(--sC)}.sD{--sec:var(--sD)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:12px 20px;border-radius:12px;border:0;background:var(--rail);color:var(--onrail);font-weight:700;text-decoration:none;cursor:pointer;width:100%;margin-top:12px}
+.btn.sm{min-height:42px;padding:8px 16px;width:auto;margin-top:0}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ln)}
+.btn.ghost.flag{box-shadow:inset 0 0 0 2px var(--amber);color:var(--amber)}
+.btn.danger{color:var(--stop);margin-top:28px}
+.btn:disabled{opacity:.45;cursor:default}
+.lnk{background:none;border:0;padding:0;color:var(--rail);font-weight:700;text-decoration:underline;cursor:pointer;margin-top:6px}
+
+.cleared{display:flex;gap:12px;align-items:center;background:var(--goT);border-radius:12px;padding:14px;margin-top:12px}
+.resume{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--sf);border:1.5px solid var(--amber);border-radius:12px;padding:12px 14px;margin-bottom:6px}
+.resume b{display:block}.resume span{font-size:.875rem;color:var(--mut)}
+
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:16px;margin-top:22px}
+.pnum{display:flex;align-items:baseline;gap:6px}.pnum b{font-family:var(--fd);font-size:2.4rem;font-weight:800}.pnum span{color:var(--mut)}
+.bars{display:grid;gap:7px;margin-top:8px}
+.br{display:grid;grid-template-columns:8.5em 1fr 3em;gap:8px;align-items:center;font-size:.85rem}
+.br i{height:8px;background:var(--sf2);border-radius:4px;overflow:hidden;display:block}.br em{display:block;height:100%;background:var(--sec)}
+.br small{text-align:right;font-variant-numeric:tabular-nums}
+
+.route{position:relative;margin-top:10px}
+.route::before{content:"";position:absolute;left:11px;top:6px;bottom:6px;width:12px;background:linear-gradient(to right,var(--mut) 0 2px,transparent 2px 10px,var(--mut) 10px 12px),repeating-linear-gradient(to bottom,var(--ln) 0 3px,transparent 3px 10px)}
+.grp{font-family:var(--fd);font-weight:800;padding:14px 0 8px 44px;color:var(--mut);font-size:.9rem;position:relative}
+.stn{position:relative;padding-left:44px}
+.node{position:absolute;left:8px;top:16px;width:18px;height:18px;border-radius:50%;background:var(--sf);box-shadow:inset 0 0 0 3px var(--mut);z-index:1}
+.stn.done .node{background:var(--go);box-shadow:0 0 0 3px var(--bg)}
+.stn.now .node{background:var(--board);box-shadow:inset 0 0 0 3px var(--bink),0 0 0 3px var(--bg)}
+.sb{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 4px 12px;cursor:pointer;border-bottom:1px solid var(--ln)}
+.sb b{font-family:var(--fd);display:block}.sb span{display:block;color:var(--mut);font-size:.9rem}.sb small{display:block;font-size:.8rem;margin-top:2px;color:var(--go);font-weight:700}
+.stn.now .sb small{color:var(--amber)}
+.stn.now .sb b{background:var(--board);color:var(--bink);display:inline-block;padding:0 6px;border-radius:3px}
+
+.sh{display:flex;justify-content:space-between;align-items:baseline;border-left:5px solid var(--sec);padding-left:10px}
+.sh span{font-family:var(--fb);font-size:.85rem;color:var(--mut);font-weight:400}
+.plist li{background:var(--sf);border:1px solid var(--ln);border-radius:10px;margin-bottom:8px}
+.pt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:none;border:0;padding:13px 14px;text-align:left;cursor:pointer;font-weight:700}
+.pt small{font-weight:400;font-size:.8rem;color:var(--mut);white-space:nowrap}
+.pt small.good{color:var(--go);font-weight:700}.pt small.mid{color:var(--amber);font-weight:700}.pt small.low{color:var(--stop);font-weight:700}
+.plist details summary{cursor:pointer;color:var(--rail);font-size:.85rem;padding:0 14px 10px;font-weight:700}
+.ai select{flex:1;min-width:0;min-height:42px;border-radius:10px;border:1.5px solid var(--ln);background:var(--sf);padding:6px 10px}
+
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mk{background:var(--sf);border:1.5px solid var(--ln);border-radius:12px;padding:14px;text-align:left;cursor:pointer;min-height:88px}
+.mk b{display:block;font-family:var(--fd)}.mk span{color:var(--mut);font-size:.85rem}
+.mk.main{grid-column:1/-1;background:var(--rail);border-color:var(--rail);color:var(--onrail)}.mk.main span{color:inherit;opacity:.85}
+.hist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--ln)}
+.hist small{display:block;color:var(--mut);font-size:.8rem}.hist b{font-family:var(--fd);font-size:1.2rem;white-space:nowrap}.hist b small{display:inline;font-size:.8rem}
+.spark{width:100%;height:auto;margin-top:4px}.spark .tgt{stroke:var(--go);stroke-dasharray:5 4}.spark .sl{fill:none;stroke:var(--rail);stroke-width:2.5}.spark .sd{fill:var(--rail)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.stats div{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:12px;text-align:center}
+.stats b{display:block;font-family:var(--fd);font-size:1.4rem}.stats span{font-size:.8rem;color:var(--mut)}
+.glance th{font-weight:400}
+
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--sf);border-top:1px solid var(--ln);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+.tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.72rem;color:var(--mut);text-decoration:none;padding:4px 0;font-weight:700}
+.tabs svg,.ib svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs a[aria-current="page"]{color:var(--ink)}
+.tabs a[aria-current="page"] svg{stroke:var(--rail);stroke-width:2.2}
+
+#quiz{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#quiz[hidden]{display:none}
+.qh{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--sf);border-bottom:1px solid var(--ln)}
+.qt{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{background:none;border:0;width:42px;height:42px;display:grid;place-items:center;border-radius:10px;cursor:pointer}
+.tm{font-variant-numeric:tabular-nums;font-weight:700;padding:0 6px}.tm.low{color:var(--stop)}
+.qp{height:4px;background:var(--sf2)}.qp i{display:block;height:100%;background:var(--board)}
+.qb{flex:1;overflow:auto;padding:16px 18px 24px;max-width:640px;width:100%;margin:0 auto;-webkit-overflow-scrolling:touch}
+.qm{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:.85rem;color:var(--mut);margin-bottom:10px}
+.tag{border-left:4px solid var(--sec);padding:1px 8px;background:var(--sf);border-radius:3px;color:var(--ink);font-size:.8rem}
+.qx{font-size:1.06rem;margin:6px 0 14px}.pre{white-space:pre-wrap}
+.psg{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:8px 12px;margin-bottom:12px}
+.psg summary{cursor:pointer;font-weight:700;color:var(--rail)}.ptx{font-size:.95rem;line-height:1.65;margin-top:6px;max-width:68ch}
+.vis{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:10px;margin-bottom:12px;overflow-x:auto}
+.chart{width:100%;max-width:440px;height:auto;display:block;margin:0 auto}
+.chart .ax{font-size:11px;fill:var(--mut)}.chart .val{font-size:11px;font-weight:700;fill:var(--ink)}.chart .lg{font-size:12px;fill:var(--ink)}.chart .pl{font-size:11px;font-weight:700;fill:#fff}
+.chart .grid{stroke:var(--ln);stroke-width:1}.chart .bar{fill:var(--sB)}.chart .ln{fill:none;stroke:var(--sB);stroke-width:2.5}.chart .dot{fill:var(--sA)}
+.pie.p0{fill:#1D3A6E}.pie.p1{fill:#0D6E64}.pie.p2{fill:#7A3E8E}.pie.p3{fill:#A54E28}.pie.p4{fill:#5B6B7F}
+.vc{fill-opacity:.12;stroke-width:2}.v0{fill:var(--sA);stroke:var(--sA)}.v1{fill:var(--sB);stroke:var(--sB)}.v2{fill:var(--sC);stroke:var(--sC)}
+.cap{font-size:.8rem;color:var(--mut);text-align:center;margin:4px 0 0}
+.tw{overflow-x:auto}
+.dt{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums;margin-top:6px}
+.dt th,.dt td{padding:7px 8px;border-bottom:1px solid var(--ln);text-align:right}.dt th:first-child{text-align:left}.dt thead th{font-weight:700;color:var(--mut);font-size:.8rem}
+.dt tbody th{font-weight:700}
+.opts{display:grid;gap:9px}
+.op{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;background:var(--sf);border:1.5px solid var(--ln);border-radius:12px;padding:12px 14px;min-height:52px;cursor:pointer}
+.ol{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.85rem;background:var(--sf2)}
+.ot{padding-top:1px}
+.op.sel{border-color:var(--rail);background:var(--sf2)}.op.sel .ol{background:var(--rail);color:var(--onrail)}
+.op.ok{border-color:var(--go);background:var(--goT)}.op.ok .ol{background:var(--go);color:#fff}
+.op.no{border-color:var(--stop);background:var(--stopT)}.op.no .ol{background:var(--stop);color:#fff}
+.fbx{margin-top:14px;border-radius:12px;padding:12px 14px;border-left:5px solid var(--mut);background:var(--sf)}
+.fbx.good{border-color:var(--go)}.fbx.bad{border-color:var(--stop)}.fbx.skip{border-color:var(--amber)}
+.fbx p{margin:6px 0 0}
+.aiex{margin-top:8px;font-size:.95rem}
+.qf{display:flex;gap:8px;padding:10px 14px;background:var(--sf);border-top:1px solid var(--ln);justify-content:flex-end}
+.qf .btn{margin-top:0;flex:1}
+.pal{position:absolute;left:0;right:0;bottom:0;max-height:75%;background:var(--sf);border-top:1px solid var(--ln);border-radius:16px 16px 0 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;box-shadow:0 -10px 30px rgba(0,0,0,.18)}
+.palh{display:flex;justify-content:space-between;align-items:center;gap:8px}.palh span{font-size:.8rem;color:var(--mut);display:flex;align-items:center;gap:6px}
+.k{display:inline-block;width:12px;height:12px;border-radius:3px}.k.ans{background:var(--rail)}.k.fl{box-shadow:inset 0 0 0 2px var(--amber)}
+.palg{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px;overflow:auto;margin:10px 0;padding:2px}
+.pb{height:40px;border-radius:8px;border:1.5px solid var(--ln);background:var(--sf);cursor:pointer;font-variant-numeric:tabular-nums}
+.pb.ans{background:var(--rail);border-color:var(--rail);color:var(--onrail)}.pb.fl{box-shadow:inset 0 0 0 2.5px var(--amber)}.pb.cur{outline:2px solid var(--board);outline-offset:1px}
+.res{text-align:left}
+.score{display:flex;align-items:baseline;gap:8px;margin:10px 0 4px}.score b{font-family:var(--fd);font-size:3.2rem;font-weight:800;line-height:1}.score span{color:var(--mut)}
+.sig{display:flex;gap:12px;align-items:center;background:var(--goT);border-radius:12px;padding:14px;margin-bottom:8px}.sig b{display:block}.sig span:not(.lamp){font-size:.9rem;color:var(--mut)}
+.sig.anim .lamp{animation:lampOn .9s ease-out both}
+@keyframes lampOn{0%{background:var(--amber);transform:scale(.7)}60%{transform:scale(1.25)}100%{background:var(--go);transform:scale(1)}}
+.rv{background:var(--sf);border:1px solid var(--ln);border-left:5px solid var(--mut);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.rv.good{border-left-color:var(--go)}.rv.bad{border-left-color:var(--stop)}.rv.skip{border-left-color:var(--amber)}
+.rv .ans{font-size:.9rem;margin:4px 0}.rv .ex{font-size:.92rem;color:var(--mut);margin:4px 0 0}
+.modal{position:fixed;inset:0;z-index:40;background:rgba(10,14,20,.45);display:grid;place-items:center;padding:20px}
+.mbox{background:var(--sf);border-radius:14px;padding:18px;max-width:380px;width:100%}.mbox p{margin:0 0 14px}.mbox .row{justify-content:flex-end}
+#auth{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+#auth[hidden]{display:none}
+.authbox{max-width:420px;margin:0 auto;padding:28px 20px 40px}
+.board.sm{max-width:240px;margin:0 auto 22px;padding:10px 14px}.board.sm .en{font-size:2.2rem;margin:0}.board.sm .hi{font-size:1rem}
+#af label{display:block;font-weight:700;font-size:.9rem;margin-top:14px}
+#af input{display:block;width:100%;margin-top:6px;min-height:48px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--ln);background:var(--sf);color:var(--ink);font:inherit}
+#af input:focus{border-color:var(--rail);outline:none}
+.err{color:var(--stop);font-weight:700;font-size:.9rem;margin:12px 0 0;min-height:1em}
+.authbox .lnk{display:block;margin:18px auto 0}.lnk.quiet{color:var(--mut);font-weight:400}
+@media (prefers-reduced-motion:reduce){.sig.anim .lamp{animation:none}}
+@media (min-width:700px){.wrap{padding-top:24px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="1.5" width="10" height="16" rx="5" fill="#121212"/><circle cx="12" cy="6.5" r="2.6" fill="#1B9E55"/><circle cx="12" cy="12.5" r="2.6" fill="#3a3a3a"/><rect x="11" y="17.5" width="2" height="5" fill="#121212"/></svg>Line Clear 40</div><div id="chip" aria-label="Current streak"></div></header>
+<main id="view"></main>
+<nav class="tabs" aria-label="Sections">
+<a href="#today" data-v="today"></a><a href="#route" data-v="route"></a><a href="#practice" data-v="practice"></a><a href="#mocks" data-v="mocks"></a><a href="#review" data-v="review"></a>
+</nav>
+<div id="quiz" hidden></div>
+<script src="config.js"></script>
+<script>
+/* Combines two copies of a user's progress (e.g. phone and laptop) without losing anything.
+   Used by both the server and the app, so they always agree. */
+(function (root) {
+  function mergeState(a, b) {
+    if (!a || typeof a !== 'object') return b || null;
+    if (!b || typeof b !== 'object') return a;
+    const ua = a.updatedAt || 0, ub = b.updatedAt || 0;
+    const newer = ua >= ub ? a : b;
+    const out = { v: 1, updatedAt: Math.max(ua, ub) };
+    // Days cleared: keep every day from both; if both cleared the same day, keep the earlier record.
+    out.days = Object.assign({}, b.days || {}, a.days || {});
+    for (const d in a.days || {}) {
+      const x = a.days[d], y = (b.days || {})[d];
+      if (y && y.date && x && x.date && y.date < x.date) out.days[d] = y;
+    }
+    // Study dates drive the streak: union of both.
+    out.dates = Array.from(new Set([].concat(a.dates || [], b.dates || []))).sort();
+    // Topic accuracy: keep the copy with more attempts.
+    out.topic = {};
+    const keys = new Set([].concat(Object.keys(a.topic || {}), Object.keys(b.topic || {})));
+    keys.forEach(function (t) {
+      const x = (a.topic || {})[t], y = (b.topic || {})[t];
+      out.topic[t] = !x ? y : !y ? x : (x[0] >= y[0] ? x : y);
+    });
+    // Mistake book: the most recently updated copy wins.
+    out.mistakes = (newer.mistakes || []).slice(-150);
+    // Test history: union, de-duplicated, oldest first.
+    const seen = new Set();
+    out.mocks = [].concat(a.mocks || [], b.mocks || []).filter(function (m) {
+      const k = [m.ts || '', m.date, m.title, m.c, m.w].join('|');
+      if (seen.has(k)) return false; seen.add(k); return true;
+    }).sort(function (x, y) {
+      const kx = (x.date || '') + String(x.ts || 0).padStart(15, '0'), ky = (y.date || '') + String(y.ts || 0).padStart(15, '0');
+      return kx < ky ? -1 : kx > ky ? 1 : 0;
+    }).slice(-60);
+    out.best = Math.max(a.best || 0, b.best || 0);
+    return out;
+  }
+  if (typeof module !== 'undefined' && module.exports) module.exports = { mergeState: mergeState };
+  else root.mergeState = mergeState;
+})(this);
+
+</script>
+<script>
+/* ===== Line Clear 40 — question engine ===== */
+let R = Math.random;
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const ri=(a,b)=>a+Math.floor(R()*(b-a+1));
+const pick=a=>a[Math.floor(R()*a.length)];
+function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));const t=a[i];a[i]=a[j];a[j]=t;}return a;}
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){const t=a%b;a=b;b=t;}return a;};
+const lcm2=(a,b)=>a/gcd(a,b)*b;
+const fm=n=>{if(typeof n==='string')return n;if(Number.isInteger(n))return n.toLocaleString('en-IN');return (+n.toFixed(2)).toLocaleString('en-IN',{maximumFractionDigits:2});};
+const fr=(a,b)=>{const g=gcd(a,b);a/=g;b/=g;if(b<0){a=-a;b=-b;}return b===1?String(a):a+'/'+b;};
+const rt=(a,b)=>{const g=gcd(a,b);return (a/g)+' : '+(b/g);};
+const LT=i=>String.fromCharCode(65+((i%26)+26)%26);
+const LI=c=>c.charCodeAt(0)-65;
+const shiftW=(w,k)=>w.split('').map(c=>LT(LI(c)+k)).join('');
+const pct=(x)=>fm(x)+'%';
+
+function mc(c,wr,f){f=f||fm;const cs=f(c);const seen=new Set([cs]);const o=[cs];
+  for(const w of wr){if(o.length>=4)break;if(w===undefined||w===null)continue;if(typeof w==='number'&&(!isFinite(w)||(w<0&&typeof c==='number'&&c>=0)))continue;const s=f(w);if(!seen.has(s)){seen.add(s);o.push(s);}}
+  let k=1;while(o.length<4&&typeof c==='number'&&k<60){for(const w of [c+k,c-k,c+2*k]){if(o.length>=4)break;if(w<0&&c>=0)continue;const s=f(w);if(!seen.has(s)){seen.add(s);o.push(s);}}k++;}
+  const ord=shuf(o.map((_,i)=>i));return {o:ord.map(i=>o[i]),a:ord.indexOf(0)};}
+function Q(q,m,e,v){return {q,o:m.o,a:m.a,e,v};}
+
+/* ---------- charts (generated markup only) ---------- */
+function svgBars(labels,vals,title){const W=340,H=210,pl=38,pb=28,pt=20;const max=Math.ceil(Math.max(...vals)*1.15/10)*10;const bw=(W-pl-8)/labels.length;
+  let s=`<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Bar chart">`;
+  for(let i=0;i<=4;i++){const y=pt+(H-pt-pb)*(1-i/4);s+=`<line x1="${pl}" x2="${W-6}" y1="${y}" y2="${y}" class="grid"/><text x="${pl-6}" y="${y+4}" class="ax" text-anchor="end">${Math.round(max*i/4)}</text>`;}
+  labels.forEach((l,i)=>{const h=(H-pt-pb)*vals[i]/max;const x=pl+i*bw+bw*.18,w=bw*.64,y=H-pb-h;s+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="2" class="bar"/><text x="${(x+w/2).toFixed(1)}" y="${(y-5).toFixed(1)}" class="val" text-anchor="middle">${vals[i]}</text><text x="${(x+w/2).toFixed(1)}" y="${H-pb+17}" class="ax" text-anchor="middle">${l}</text>`;});
+  return s+`</svg><p class="cap">${title}</p>`;}
+function svgLine(labels,vals,title){const W=340,H=210,pl=38,pb=28,pt=22;const mn=Math.floor(Math.min(...vals)*.8/10)*10,max=Math.ceil(Math.max(...vals)*1.1/10)*10;const step=(W-pl-24)/(labels.length-1);
+  const Y=v=>pt+(H-pt-pb)*(1-(v-mn)/(max-mn));let s=`<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Line graph">`;
+  for(let i=0;i<=4;i++){const v=mn+(max-mn)*i/4;const y=Y(v);s+=`<line x1="${pl}" x2="${W-6}" y1="${y}" y2="${y}" class="grid"/><text x="${pl-6}" y="${y+4}" class="ax" text-anchor="end">${Math.round(v)}</text>`;}
+  s+=`<polyline class="ln" points="${vals.map((v,i)=>(pl+12+i*step).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`;
+  vals.forEach((v,i)=>{const x=pl+12+i*step;s+=`<circle cx="${x.toFixed(1)}" cy="${Y(v).toFixed(1)}" r="3.5" class="dot"/><text x="${x.toFixed(1)}" y="${(Y(v)-8).toFixed(1)}" class="val" text-anchor="middle">${v}</text><text x="${x.toFixed(1)}" y="${H-pb+17}" class="ax" text-anchor="middle">${labels[i]}</text>`;});
+  return s+`</svg><p class="cap">${title}</p>`;}
+function svgPie(labels,pcts,title){const cx=92,cy=95,r=82;let a0=-Math.PI/2;let s=`<svg viewBox="0 0 340 190" class="chart" role="img" aria-label="Pie chart">`;
+  pcts.forEach((p,i)=>{const a1=a0+p/100*2*Math.PI;const lg=p>50?1:0;const x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);
+    s+=`<path d="M${cx},${cy} L${x0.toFixed(2)},${y0.toFixed(2)} A${r},${r} 0 ${lg} 1 ${x1.toFixed(2)},${y1.toFixed(2)} Z" class="pie p${i}"/>`;const am=(a0+a1)/2;
+    s+=`<text x="${(cx+r*.64*Math.cos(am)).toFixed(1)}" y="${(cy+r*.64*Math.sin(am)+4).toFixed(1)}" class="pl" text-anchor="middle">${p}%</text>`;a0=a1;});
+  labels.forEach((l,i)=>{const y=28+i*26;s+=`<rect x="196" y="${y-11}" width="13" height="13" rx="2" class="pie p${i}"/><text x="216" y="${y}" class="lg">${l}</text>`;});
+  return s+`</svg><p class="cap">${title}</p>`;}
+function svgScatter(pts,title,xl,yl){const W=340,H=220,pl=40,pb=34,pt=12;const X=x=>pl+(W-pl-12)*x/10,Y=y=>pt+(H-pt-pb)*(1-y/100);
+  let s=`<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Scatter plot">`;
+  for(let i=0;i<=5;i++){const y=Y(i*20);s+=`<line x1="${pl}" x2="${W-8}" y1="${y}" y2="${y}" class="grid"/><text x="${pl-6}" y="${y+4}" class="ax" text-anchor="end">${i*20}</text>`;}
+  for(let i=0;i<=10;i+=2){s+=`<text x="${X(i)}" y="${H-pb+16}" class="ax" text-anchor="middle">${i}</text>`;}
+  pts.forEach(p=>{s+=`<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="4" class="dot"/>`;});
+  s+=`<text x="${(W+pl)/2}" y="${H-4}" class="ax" text-anchor="middle">${xl}</text>`;
+  return s+`</svg><p class="cap">${title} (y-axis: ${yl})</p>`;}
+function svgVenn2(a,b,oa,ab,ob){return `<svg viewBox="0 0 340 190" class="chart" role="img" aria-label="Venn diagram"><circle cx="135" cy="95" r="75" class="vc v0"/><circle cx="205" cy="95" r="75" class="vc v1"/><text x="100" y="22" class="lg" text-anchor="middle">${a}</text><text x="240" y="22" class="lg" text-anchor="middle">${b}</text><text x="100" y="100" class="val" text-anchor="middle">${oa}</text><text x="170" y="100" class="val" text-anchor="middle">${ab}</text><text x="240" y="100" class="val" text-anchor="middle">${ob}</text></svg>`;}
+function svgVenn3(n,r){return `<svg viewBox="0 0 340 220" class="chart" role="img" aria-label="Venn diagram with three sets"><circle cx="140" cy="88" r="62" class="vc v0"/><circle cx="200" cy="88" r="62" class="vc v1"/><circle cx="170" cy="140" r="62" class="vc v2"/>
+<text x="70" y="40" class="lg" text-anchor="middle">${n[0]}</text><text x="270" y="40" class="lg" text-anchor="middle">${n[1]}</text><text x="170" y="216" class="lg" text-anchor="middle">${n[2]}</text>
+<text x="112" y="74" class="val" text-anchor="middle">${r.a}</text><text x="228" y="74" class="val" text-anchor="middle">${r.b}</text><text x="170" y="180" class="val" text-anchor="middle">${r.c}</text>
+<text x="170" y="62" class="val" text-anchor="middle">${r.ab}</text><text x="133" y="134" class="val" text-anchor="middle">${r.ac}</text><text x="207" y="134" class="val" text-anchor="middle">${r.bc}</text><text x="170" y="108" class="val" text-anchor="middle">${r.abc}</text></svg>`;}
+function htmlTable(head,rows,cap){return `<div class="tw"><table class="dt"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>i?`<td>${c}</td>`:`<th>${c}</th>`).join('')}</tr>`).join('')}</tbody></table></div><p class="cap">${cap}</p>`;}
+
+/* ---------- topics ---------- */
+const SEC={A:{name:'Basic Science & Mathematics',short:'Maths & Science',marks:30},B:{name:'Data Analysis & Interpretation',short:'Data analysis',marks:30},C:{name:'Logical Capability & English RC',short:'Logic & reading',marks:20},D:{name:'Mental Reasoning',short:'Mental reasoning',marks:20}};
+const T={};
+function topic(id,sec,name,notes,gen,bank,fixed){T[id]={id,sec,name,notes,gen,bank,fixed:!!fixed};}
+
+/* ===== Mathematics ===== */
+topic('m_num','A','Number system',
+`Unit digit: powers of 2, 3, 7, 8 repeat every 4; 4 and 9 every 2; 0, 1, 5, 6 never change. Divide the power by 4 and use the remainder (0 means the 4th power).<br>Divisibility: 3 and 9, digit sum; 4, last two digits; 8, last three; 11, (odd-place sum − even-place sum) is 0 or a multiple of 11.<br>Dividend = divisor × quotient + remainder.`,
+()=>{const k=ri(0,3);
+ if(k===0){const b=pick([2,3,4,7,8,9,2,3,7,8]),n=ri(21,99);let u=1;for(let i=0;i<n;i++)u=u*b%10;
+  return Q(`What is the unit digit of ${b}<sup>${n}</sup>?`,mc(u,shuf([0,1,2,3,4,5,6,7,8,9].filter(d=>d!==u))),`Unit digits of powers of ${b} repeat in a short cycle. ${n} ÷ 4 leaves remainder ${n%4}${n%4===0?', so use the 4th power':''}. The unit digit is ${u}.`);}
+ if(k===1){const d=pick([7,8,9,11,12,13]),N=ri(1000,99999),r=N%d;
+  return Q(`What is the remainder when ${fm(N)} is divided by ${d}?`,mc(r,shuf([...Array(d).keys()].filter(x=>x!==r))),`${fm(N)} = ${d} × ${fm(Math.floor(N/d))} + ${r}.`);}
+ if(k===2){const d=pick([7,9,11,13,17]);let N=ri(1000,9999);if(N%d===0)N++;const add=d-N%d;
+  return Q(`What is the least number that must be added to ${fm(N)} to make it exactly divisible by ${d}?`,mc(add,[N%d,add+1,add-1,d-1].filter(x=>x>0&&x!==add)),`${fm(N)} ÷ ${d} leaves remainder ${N%d}. Add ${d} − ${N%d} = ${add}.`);}
+ const m=11*ri(1000,9000);const w=new Set();while(w.size<3){const x=m+ri(1,10);if(x%11)w.add(x);}
+ const ds=String(m).split('').map(Number);let od=0,ev=0;ds.forEach((d,i)=>{if(i%2===0)od+=d;else ev+=d;});
+ return Q(`Which of these numbers is divisible by 11?`,mc(m,[...w],x=>String(x)),`For ${m}: alternate-digit sums are ${od} and ${ev}; their difference ${od-ev} is 0 or a multiple of 11, so it is divisible by 11.`);});
+
+topic('m_lcm','A','LCM and HCF',
+`HCF × LCM = product of the two numbers.<br>Least number leaving the same remainder r when divided by a, b, c = LCM(a, b, c) + r.<br>Events repeating every a, b, c units coincide again after LCM(a, b, c).<br>HCF of fractions = HCF(numerators) / LCM(denominators).`,
+()=>{const k=ri(0,4);
+ if(k===0){const h=ri(3,24);const [p,q]=pick([[2,3],[3,4],[3,5],[4,5],[5,6],[5,7],[2,7],[7,8],[4,7]]);const a=h*p,b=h*q;
+  return Q(`What is the HCF of ${a} and ${b}?`,mc(h,[h*2,p*q,h*p*q,Math.max(p,q)*h/ gcd(h,2)]),`${a} = ${h} × ${p} and ${b} = ${h} × ${q}. ${p} and ${q} have no common factor, so HCF = ${h}.`);}
+ if(k===1){const tr=pick([[12,18,30],[8,12,20],[15,20,25],[6,9,15],[10,12,18],[14,21,28],[16,24,36],[9,12,15],[18,24,40]]);const l=tr.reduce(lcm2);
+  return Q(`What is the LCM of ${tr.join(', ')}?`,mc(l,[l*2,l/2,tr.reduce(gcd),l+tr[0]]),`Prime factorise and take the highest power of each prime: LCM = ${l}.`);}
+ if(k===2){const h=ri(4,15);const [p,q]=pick([[2,3],[3,4],[3,5],[4,5],[5,7],[2,9]]);const l=h*p*q;
+  return Q(`The product of two numbers is ${fm(h*l)} and their HCF is ${h}. What is their LCM?`,mc(l,[l*2,h*l/2,l+h,l-h]),`LCM = product ÷ HCF = ${fm(h*l)} ÷ ${h} = ${l}.`);}
+ if(k===3){const tr=pick([[6,8,12],[4,6,9],[5,6,8],[6,9,12],[8,10,12],[9,12,18]]);const l=tr.reduce(lcm2);const r=ri(1,Math.min(...tr)-1);
+  return Q(`What is the least number which, when divided by ${tr.join(', ')}, leaves a remainder of ${r} in each case?`,mc(l+r,[l,l-r,2*l+r,l+r+1]),`LCM(${tr.join(', ')}) = ${l}. Add the remainder: ${l} + ${r} = ${l+r}.`);}
+ const tr=pick([[6,8,12],[10,15,20],[12,15,18],[8,12,16],[9,12,15],[20,30,45]]);const l=tr.reduce(lcm2);
+ return Q(`Three signals change at intervals of ${tr.join(', ')} seconds. If they change together now, after how many seconds will they next change together?`,mc(l,[l*2,l/2,tr[0]*tr[1],tr[2]*2]),`They coincide after LCM(${tr.join(', ')}) = ${l} seconds.`);});
+
+topic('m_ratio','A','Ratio and proportion',
+`Share of A when x is divided in a : b : c = x × a/(a+b+c).<br>A : B = p : q and B : C = r : s gives A : C = pr : qs.<br>Mean proportional of a and b = √(ab). Fourth proportional to a, b, c = bc/a.`,
+()=>{const k=ri(0,3);
+ if(k===0){const t=pick([[2,3,5],[1,2,3],[3,4,5],[2,5,7],[4,5,6],[3,5,8]]);const s=ri(4,60)*10;const tot=s*(t[0]+t[1]+t[2]);
+  return Q(`₹${fm(tot)} is divided among A, B and C in the ratio ${t.join(' : ')}. What is C's share?`,mc(s*t[2],[s*t[1],s*t[0],s*(t[2]+1),tot/3]),`One part = ${fm(tot)} ÷ ${t[0]+t[1]+t[2]} = ${fm(s)}. C gets ${t[2]} parts = ₹${fm(s*t[2])}.`);}
+ if(k===1){const p=ri(2,7),q=ri(2,9),r=ri(2,7),s=ri(2,9);if(p===q||r===s||p*r===q*s)return T.m_ratio.gen();
+  const c=rt(p*r,q*s);return Q(`If A : B = ${p} : ${q} and B : C = ${r} : ${s}, what is A : C?`,mc(c,[rt(p*s,q*r),rt(p,s),rt(p*r+1,q*s),rt(q*s,p*r),rt(p+r,q+s),rt(p*r,q*s+1)],x=>x),`A : C = (${p} × ${r}) : (${q} × ${s}) = ${c}.`);}
+ if(k===2){const x=ri(3,12);const [a,b]=pick([[2,3],[3,5],[4,7],[5,8],[3,4]]);const n=ri(2,12);const c=rt(a*x+n,b*x+n);
+  return Q(`Two numbers are in the ratio ${a} : ${b}. If ${n} is added to each, the ratio becomes ${c}. What is the smaller number?`,mc(a*x,[b*x,a*x+n,a*(x+1),a*x-1]),`Let the numbers be ${a}k and ${b}k. Solving (${a}k + ${n}) : (${b}k + ${n}) = ${c} gives k = ${x}, so the smaller number is ${a*x}.`);}
+ const kk=ri(1,4),m=ri(2,6);let n=ri(2,9);if(n===m)n++;const a=kk*m*m,b=kk*n*n;
+ return Q(`What is the mean proportional between ${a} and ${b}?`,mc(kk*m*n,[(a+b)/2,kk*m*n*2,kk*(m+n),a*b/ (kk*m)]),`Mean proportional = √(${a} × ${b}) = √${a*b} = ${kk*m*n}.`);});
+
+topic('m_avg','A','Averages',
+`Average = sum ÷ count.<br>If one item is added and the average of n items moves from A to B, the new item = (n+1)B − nA.<br>Average of first n natural numbers = (n+1)/2. Consecutive numbers: the average is the middle term.`,
+()=>{const k=ri(0,3);
+ if(k===0){const n=ri(5,20),A=ri(20,60),d=pick([1,2,3,-1,-2]);const B=A+d;const x=(n+1)*B-n*A;
+  return Q(`The average of ${n} numbers is ${A}. When one more number is added, the average becomes ${B}. What is the added number?`,mc(x,[B,x+d,x-2*d,A+n*d]),`New number = ${n+1} × ${B} − ${n} × ${A} = ${(n+1)*B} − ${n*A} = ${x}.`);}
+ if(k===1){const n=ri(20,40),A=ri(35,55),d=pick([.5,1,1.5,2]);const t=A+(n+1)*d;
+  return Q(`The average weight of ${n} students is ${A} kg. When the teacher's weight is included, the average rises by ${d} kg. What is the teacher's weight?`,mc(t,[A+n*d,A+d,t+d,t-(n+1)*d/2]),`Teacher = old average + (n + 1) × rise = ${A} + ${n+1} × ${d} = ${fm(t)} kg.`);}
+ if(k===2){const A=ri(10,40)*2+(R()<.5?1:0);const kind=A%2?'odd':'even';const big=A+4;
+  return Q(`The average of five consecutive ${kind} numbers is ${A}. What is the largest of them?`,mc(big,[A+2,A+5,A+8,A+3]),`Consecutive ${kind} numbers step by 2, and the average is the middle term ${A}. Largest = ${A} + 4 = ${big}.`);}
+ const n=ri(10,99);return Q(`What is the average of the first ${n} natural numbers?`,mc((n+1)/2,[n/2,(n-1)/2,n*(n+1)/2,(n+2)/2]),`Average = (n + 1)/2 = ${n+1}/2 = ${fm((n+1)/2)}.`);});
+
+topic('m_pct','A','Percentages',
+`Successive changes a% and b%: net = a + b + ab/100 (use − for a fall).<br>Price up p% → cut consumption by p/(100+p) × 100% to keep spending the same.<br>If A is p% more than B, B is p/(100+p) × 100% less than A.<br>Growth for n years: P(1 + r/100)<sup>n</sup>.`,
+()=>{const k=ri(0,4);
+ if(k===0){const p=pick([12,15,18,24,35,45,64,72,125]),x=ri(2,40)*25;const c=p*x/100;
+  return Q(`What is ${p}% of ${fm(x)}?`,mc(c,[c*10,c/2,c+p,x*(100-p)/100]),`${p}/100 × ${fm(x)} = ${fm(c)}.`);}
+ if(k===1){const a=pick([10,20,25,30,40,50]),b=pick([10,20,25,30,40]);const n=a-b-a*b/100;const f=v=>v===0?'No change':(v>0?fm(v)+'% increase':fm(-v)+'% decrease');
+  return Q(`A price is first increased by ${a}% and then decreased by ${b}%. What is the net effect?`,mc(n,[a-b,a-b+a*b/100,-(a+b)/2,b-a],f),`Net = ${a} − ${b} − (${a} × ${b})/100 = ${fm(n)}%.`);}
+ if(k===2){const p=pick([25,20,50,10,60,100]);const c=p/(100+p)*100;
+  return Q(`The price of diesel rises by ${p}%. By what percentage must consumption be cut so that spending stays the same?`,mc(c,[p,p/2,100-p,c+5],pct),`Cut = ${p}/(100 + ${p}) × 100 = ${fm(c)}%.`);}
+ if(k===3){const P=pick([8000,10000,20000,40000,12000,6400]),r=pick([5,10,20]);const v=Math.round(P*(1+r/100)**2);
+  return Q(`The population of a town is ${fm(P)}. It grows by ${r}% every year. What will it be after 2 years?`,mc(v,[P*(1+2*r/100),v+P*r/100,Math.round(P*(1+r/100)),v-100]),`${fm(P)} × (1 + ${r}/100)² = ${fm(v)}.`);}
+ const y=ri(4,40)*10,x=y*pick([15,20,25,30,40,60,75,120,150])/100;
+ return Q(`${fm(x)} is what percent of ${fm(y)}?`,mc(x/y*100,[y/x*100,x/y*10,x/y*100+5,100-x/y*100],pct),`(${fm(x)} ÷ ${fm(y)}) × 100 = ${fm(x/y*100)}%.`);});
+
+topic('m_pl','A','Profit, loss and discount',
+`Profit% = profit/CP × 100. SP = CP × (100 + profit%)/100.<br>SP = MP × (100 − discount%)/100.<br>Two successive discounts a% and b% = a + b − ab/100.<br>False weight: profit% = (true − false)/false × 100.`,
+()=>{const k=ri(0,4);
+ if(k===0){const cp=ri(4,40)*25,p=pick([5,10,12,15,20,25,30,-10,-20,-25]);const sp=cp*(1+p/100);const f=v=>v===0?'No profit, no loss':(v>0?fm(v)+'% profit':fm(-v)+'% loss');
+  return Q(`An article bought for ₹${fm(cp)} is sold for ₹${fm(sp)}. What is the profit or loss percent?`,mc(p,[-p,p/2,(sp-cp)/sp*100,p+5],f),`${p>=0?'Profit':'Loss'} = ₹${fm(Math.abs(sp-cp))}; ${fm(Math.abs(sp-cp))}/${fm(cp)} × 100 = ${fm(Math.abs(p))}%.`);}
+ if(k===1){const mp=ri(5,60)*20,d=pick([5,10,15,20,25,30]);const sp=mp*(100-d)/100;
+  return Q(`The marked price of a lamp is ₹${fm(mp)}. It is sold at a ${d}% discount. What is the selling price?`,mc(sp,[mp*d/100,mp-d,sp+mp*.05,mp*(100+d)/100]),`SP = ${fm(mp)} × ${100-d}/100 = ₹${fm(sp)}.`);}
+ if(k===2){const a=pick([10,20,25,30]),b=pick([5,10,15,20]);const c=a+b-a*b/100;
+  return Q(`Two successive discounts of ${a}% and ${b}% are equal to a single discount of:`,mc(c,[a+b,a+b+a*b/100,(a+b)/2,c-1],pct),`${a} + ${b} − (${a} × ${b})/100 = ${fm(c)}%.`);}
+ if(k===3){const m=pick([20,25,40,50]),d=pick([10,20,25]);const p=((1+m/100)*(1-d/100)-1)*100;const f=v=>Math.abs(v)<1e-9?'No profit, no loss':(v>0?fm(v)+'% profit':fm(-v)+'% loss');
+  return Q(`A shopkeeper marks goods ${m}% above cost price and gives a ${d}% discount. What is the result?`,mc(p,[m-d,m-d+m*d/100,-p,m/2],f),`Take CP = 100. MP = ${100+m}, SP = ${100+m} × ${100-d}/100 = ${fm((100+m)*(100-d)/100)}. Result: ${f(p)}.`);}
+ const w=pick([900,800,950,960,875]);const p=(1000-w)/w*100;
+ return Q(`A dealer claims to sell at cost price but uses a ${w} g weight in place of 1 kg. What is his gain percent?`,mc(p,[(1000-w)/10,(1000-w)/1000*100+1,p+2,p/2],pct),`Gain% = (1000 − ${w})/${w} × 100 = ${fm(p)}%.`);});
+
+topic('m_tsd','A','Time, speed and distance',
+`km/h × 5/18 = m/s; m/s × 18/5 = km/h.<br>Train passing a pole: time = length/speed. Passing a platform: (train + platform)/speed.<br>Opposite directions: add speeds; same direction: subtract.<br>Equal distances at x and y: average speed = 2xy/(x + y).`,
+()=>{const k=ri(0,4);
+ if(k===0){const j=ri(2,8),v=18*j,t=ri(8,30),L=5*j*t;
+  return Q(`A train ${L} m long runs at ${v} km/h. How long does it take to pass a signal post?`,mc(t,[L/v,t*2,t+5,Math.round(L/(v*18/5))]) ,`${v} km/h = ${v} × 5/18 = ${5*j} m/s. Time = ${L}/${5*j} = ${t} s.`);}
+ if(k===1){const j=ri(2,6),v=18*j,t=ri(15,40),tot=5*j*t,L=Math.round(tot*ri(35,60)/100/10)*10,P=tot-L;
+  return Q(`A train ${L} m long at ${v} km/h crosses a platform in ${t} seconds. What is the length of the platform?`,mc(P,[tot,L,P+50,P-30]),`Distance covered = ${5*j} × ${t} = ${tot} m = train + platform. Platform = ${tot} − ${L} = ${P} m.`);}
+ if(k===2){const j=ri(5,10),s=18*j,v1=ri(Math.ceil(s/3),Math.floor(s*2/3)),v2=s-v1,t=ri(6,15),Lt=5*j*t,L1=Math.round(Lt*.55/10)*10,L2=Lt-L1;
+  return Q(`Two trains ${L1} m and ${L2} m long run on parallel tracks in opposite directions at ${v1} km/h and ${v2} km/h. How long do they take to cross each other?`,mc(t,[Math.abs(Lt/((v1-v2)*5/18))||t*3,t*2,t+4,Math.round(Lt/s)]),`Relative speed = ${v1} + ${v2} = ${s} km/h = ${5*j} m/s. Time = (${L1} + ${L2})/${5*j} = ${t} s.`);}
+ if(k===3){const [x,y]=pick([[40,60],[30,60],[60,90],[20,30],[45,90],[36,45],[48,72]]);const a=2*x*y/(x+y);
+  return Q(`A goods train goes from A to B at ${x} km/h and returns at ${y} km/h. What is its average speed for the whole journey?`,mc(a,[(x+y)/2,a+2,y-x,a-3]),`Average speed = 2xy/(x + y) = 2 × ${x} × ${y}/${x+y} = ${fm(a)} km/h.`);}
+ const j=ri(1,10);return Q(`What is ${18*j} km/h in metres per second?`,mc(5*j,[18*j*18/5,5*j*2,5*j+5,18*j/10]),`${18*j} × 5/18 = ${5*j} m/s.`);});
+
+topic('m_work','A','Time and work',
+`If A takes a days and B takes b days, together they take ab/(a + b) days.<br>A pipe filling in a hours and a leak emptying in b hours: net time ab/(b − a).<br>Men × days (× hours) = constant work.<br>If A is twice as efficient as B, A takes half B's time.`,
+()=>{const k=ri(0,3);
+ if(k===0){const [a,b]=pick([[12,24],[10,15],[20,30],[6,12],[15,30],[12,36],[18,36],[20,60],[24,40]]);const t=a*b/(a+b);
+  return Q(`A can finish a job in ${a} days and B in ${b} days. Working together, how many days will they take?`,mc(t,[(a+b)/2,b-a,t+2,a*b/(b-a)]),`Together = ${a} × ${b}/(${a} + ${b}) = ${fm(t)} days.`);}
+ if(k===1){const [a,b]=pick([[10,15],[12,18],[6,9],[20,30],[8,12],[4,6],[12,20]]);const t=a*b/(b-a);
+  return Q(`A pipe fills a tank in ${a} hours. A leak empties the full tank in ${b} hours. If both are open, how long does the tank take to fill?`,mc(t,[a*b/(a+b),b-a,t+a,t/2]),`Net = ${a} × ${b}/(${b} − ${a}) = ${fm(t)} hours.`);}
+ if(k===2){const m1=ri(4,20),d1=ri(6,30);const divs=[m1*2];for(let m=2;m<=60;m++)if(m!==m1&&(m1*d1)%m===0)divs.push(m);const m2=pick(divs);const d2=m1*d1/m2;
+  return Q(`${m1} workers can lay a stretch of track in ${d1} days. How many days will ${m2} workers take for the same work?`,mc(d2,[d1*m2/m1,d2+2,Math.abs(d1-(m2-m1))||d2+3,d2*2]),`Workers × days is constant: ${m1} × ${d1} = ${m2} × d, so d = ${fm(d2)}.`);}
+ const t=ri(2,12)*2;return Q(`A is twice as efficient as B. Together they finish a job in ${t} days. How long would A alone take?`,mc(1.5*t,[3*t,2*t,t,t/2]),`Rates 2 : 1. Total work = 3 × ${t} = ${3*t} units at B's rate. A does 2 units a day, so A alone takes ${3*t}/2 = ${fm(1.5*t)} days.`);});
+
+topic('m_alg','A','Algebra and linear equations',
+`Move terms across and divide: ax + b = c gives x = (c − b)/a.<br>(a + b)² = a² + 2ab + b², so a² + b² = (a + b)² − 2ab.<br>If x + 1/x = k, then x² + 1/x² = k² − 2.<br>Age problems: write both present ages with one variable.`,
+()=>{const k=ri(0,4);
+ if(k===0){const x=ri(-9,15),a=ri(2,9),b=ri(-20,20),c=a*x+b;
+  return Q(`Solve: ${a}x ${b<0?'−':'+'} ${Math.abs(b)} = ${c}`,mc(x,[-x,x+1,(c+b)/a,x-2]),`${a}x = ${c} ${b<0?'+':'−'} ${Math.abs(b)} = ${c-b}, so x = ${x}.`);}
+ if(k===1){const x=ri(20,90),y=ri(5,x-5);
+  return Q(`The sum of two numbers is ${x+y} and their difference is ${x-y}. What is the larger number?`,mc(x,[y,x+y-x/2,(x+y)/2,x+1]),`Larger = (sum + difference)/2 = (${x+y} + ${x-y})/2 = ${x}.`);}
+ if(k===2){const kk=ri(3,9);return Q(`If x + 1/x = ${kk}, what is x² + 1/x²?`,mc(kk*kk-2,[kk*kk,kk*kk+2,2*kk,kk*kk-1]),`Square both sides: x² + 2 + 1/x² = ${kk*kk}, so x² + 1/x² = ${kk*kk-2}.`);}
+ if(k===3){const s=ri(5,15),p=ri(2,Math.floor(s*s/4)-1);return Q(`If a + b = ${s} and ab = ${p}, what is a² + b²?`,mc(s*s-2*p,[s*s+2*p,s*s-p,s*s,2*p]),`a² + b² = (a + b)² − 2ab = ${s*s} − ${2*p} = ${s*s-2*p}.`);}
+ const x=ri(3,10);const [p,q]=pick([[3,5],[2,3],[4,7],[5,6],[3,4]]);const n=ri(2,10);const c=rt(p*x+n,q*x+n);
+ return Q(`The present ages of A and B are in the ratio ${p} : ${q}. After ${n} years the ratio will be ${c}. What is A's present age?`,mc(p*x,[q*x,p*x+n,p*(x+1),p*x-n]),`Let ages be ${p}k and ${q}k. (${p}k + ${n})/(${q}k + ${n}) = ${c.replace(' : ','/')} gives k = ${x}. A = ${p*x} years.`);});
+
+topic('m_ap','A','Arithmetic progression',
+`nth term: a + (n − 1)d.<br>Sum of n terms: n/2 × [2a + (n − 1)d] = n/2 × (first + last).<br>Number of terms from a to l: (l − a)/d + 1.<br>Sum of first n odd numbers = n²; sum of first n natural numbers = n(n + 1)/2.`,
+()=>{const k=ri(0,4);
+ if(k===0){const a=ri(-5,20),d=pick([2,3,4,5,6,7,-2,-3]),n=ri(10,40);const t=a+(n-1)*d;
+  return Q(`What is the ${n}th term of the AP ${a}, ${a+d}, ${a+2*d}, …?`,mc(t,[a+n*d,t-d,a*n,t+2*d]),`a + (n − 1)d = ${a} + ${n-1} × ${d} = ${t}.`);}
+ if(k===1){const a=ri(1,15),d=ri(2,6),n=ri(8,25);const s=n*(2*a+(n-1)*d)/2;
+  return Q(`What is the sum of the first ${n} terms of ${a}, ${a+d}, ${a+2*d}, …?`,mc(s,[n*(2*a+n*d)/2,s-a,n*(a+(n-1)*d),s+d]),`S = ${n}/2 × [2 × ${a} + ${n-1} × ${d}] = ${fm(s)}.`);}
+ if(k===2){const a=ri(3,20),d=ri(2,9),n=ri(12,60);const l=a+(n-1)*d;
+  return Q(`How many terms are there in the AP ${a}, ${a+d}, ${a+2*d}, …, ${l}?`,mc(n,[n-1,n+1,Math.round(l/d),n+2]),`(${l} − ${a})/${d} + 1 = ${n-1} + 1 = ${n}.`);}
+ if(k===3){const n=ri(10,40);return Q(`What is the sum of the first ${n} odd natural numbers?`,mc(n*n,[n*(n+1),n*(n+1)/2,n*n-1,2*n*n]),`Sum of first n odd numbers = n² = ${n*n}.`);}
+ const k2=pick([3,4,6,7,8,9,11,12,13]);const c=Math.floor(99/k2)-Math.floor(9/k2);
+ return Q(`How many two-digit numbers are divisible by ${k2}?`,mc(c,[c+1,c-1,Math.floor(99/k2),Math.floor(90/k2)+2]),`Multiples of ${k2} up to 99: ${Math.floor(99/k2)}; up to 9: ${Math.floor(9/k2)}. Two-digit ones: ${c}.`);});
+
+topic('m_geo','A','Geometry',
+`Angles of a triangle sum to 180°. Sum of interior angles of an n-sided polygon = (n − 2) × 180°.<br>Each exterior angle of a regular n-gon = 360°/n.<br>Pythagorean triples: 3-4-5, 5-12-13, 8-15-17, 7-24-25.<br>Complementary angles sum to 90°, supplementary to 180°.`,
+()=>{const k=ri(0,4);
+ if(k===0){const t=pick([[1,2,3],[2,3,4],[1,3,5],[2,3,5],[3,4,5],[4,5,6],[1,4,7],[2,5,8],[3,5,7]]);const s=t[0]+t[1]+t[2];if(180%s)return T.m_geo.gen();const c=180*t[2]/s;
+  return Q(`The angles of a triangle are in the ratio ${t.join(' : ')}. What is the largest angle?`,mc(c,[180*t[1]/s,c+10,90,c-15],v=>fm(v)+'°'),`One part = 180/${s} = ${180/s}°. Largest = ${t[2]} × ${180/s} = ${c}°.`);}
+ if(k===1){const n=ri(5,12);return Q(`What is the sum of the interior angles of a polygon with ${n} sides?`,mc((n-2)*180,[n*180,(n-1)*180,(n-3)*180,360],v=>fm(v)+'°'),`(n − 2) × 180° = ${n-2} × 180° = ${(n-2)*180}°.`);}
+ if(k===2){const n=pick([5,6,8,9,10,12,15,18,20,24,36]);const e=360/n;
+  return Q(`Each exterior angle of a regular polygon is ${e}°. How many sides does it have?`,mc(n,[n+2,n-1,180/e,n*2]),`Sides = 360/${e} = ${n}.`);}
+ if(k===3){const t=pick([[3,4,5],[5,12,13],[8,15,17],[7,24,25],[20,21,29]]);const m=pick([1,2,3,4]);
+  return Q(`The two shorter sides of a right triangle are ${t[0]*m} cm and ${t[1]*m} cm. What is the hypotenuse?`,mc(t[2]*m,[(t[0]+t[1])*m,t[2]*m+2,t[1]*m+1,t[2]*m-1],v=>fm(v)+' cm'),`√(${t[0]*m}² + ${t[1]*m}²) = ${t[2]*m} cm.`);}
+ const a=ri(10,80);return Q(`An angle is ${a}°. What is the difference between its supplement and its complement?`,mc(90,[180-a,90-a,a,180]),`(180 − ${a}) − (90 − ${a}) = 90°. This is always 90°.`);});
+
+topic('m_trig','A','Trigonometry',
+`sin 30° = 1/2, sin 45° = 1/√2, sin 60° = √3/2; cos is the reverse order; tan 30° = 1/√3, tan 45° = 1, tan 60° = √3.<br>sin²θ + cos²θ = 1; sec²θ − tan²θ = 1; cosec²θ − cot²θ = 1.<br>Heights: tan θ = height/distance.`,
+()=>{const k=ri(0,2);
+ if(k===0){const it=pick([
+   ['sin 30° + cos 60°','1',['1/2','√3','2']],['tan 45° × cot 45°','1',['0','√3','2']],['sin² 60° + cos² 60°','1',['3/4','1/2','2']],['2 sin 30° cos 30°','√3/2',['1/2','1','√3']],
+   ['sec² 30° − tan² 30°','1',['4/3','1/3','0']],['sin 60° cos 30° + cos 60° sin 30°','1',['√3/2','1/2','0']],['tan² 60°','3',['√3','1/3','9']],['cos 0° + sin 90°','2',['1','0','√2']],['(1 − cos²θ) / sin²θ  (θ ≠ 0°)','1',['tan²θ','0','cos²θ']]]);
+  return Q(`Find the value of: ${it[0]}`,mc(it[1],it[2],x=>x),`Use the standard values and identities: ${it[0]} = ${it[1]}.`);}
+ if(k===1){const a=pick([45,60,30]);let d,h,f;if(a===45){d=ri(2,20)*5;h=fm(d);f=`tan 45° = 1, so height = distance`;}else if(a===60){d=ri(2,12)*5;h=d+'√3';f=`tan 60° = √3, so height = ${d}√3`;}else{const m=ri(2,10);d=3*m;h=m+'√3';f=`tan 30° = 1/√3, so height = ${d}/√3 = ${m}√3`;}
+  const wr=a===45?[d*2+'',d+'√3',Math.round(d/2)+'']:a===60?[fm(d),d+'/√3',d*2+'']:[d+'√3',fm(d),Math.round(d/2)+''];
+  return Q(`From a point ${d} m from the foot of a tower, the angle of elevation of its top is ${a}°. What is the height of the tower?`,mc(h+' m',wr.map(x=>x+' m'),x=>x),`${f} m.`);}
+ const t=pick([[3,4,5],[5,12,13],[8,15,17],[7,24,25]]);
+ return Q(`If sin θ = ${t[0]}/${t[2]} (θ acute), what is tan θ?`,mc(`${t[0]}/${t[1]}`,[`${t[1]}/${t[0]}`,`${t[1]}/${t[2]}`,`${t[2]}/${t[1]}`],x=>x),`Opposite ${t[0]}, hypotenuse ${t[2]}, so adjacent = ${t[1]}. tan θ = ${t[0]}/${t[1]}.`);});
+
+topic('m_mens','A','Area and volume',
+`Circle: area πr², circumference 2πr (π = 22/7).<br>Cylinder volume πr²h; cone ⅓πr²h; sphere 4/3 πr³.<br>Cube: volume a³, total surface 6a². Cuboid volume lbh.<br>Sides up by p% → area up by (2p + p²/100)%.`,
+()=>{const k=ri(0,4);
+ if(k===0){const m=ri(1,4),r=7*m;return Q(`What is the area of a circle of radius ${r} cm? (π = 22/7)`,mc(154*m*m,[44*m,308*m*m,77*m*m,154*m]),`22/7 × ${r} × ${r} = ${154*m*m} cm².`);}
+ if(k===1){const h=ri(2,20);return Q(`What is the volume of a cylinder with radius 7 cm and height ${h} cm? (π = 22/7)`,mc(154*h,[44*h,154*h/3,308*h,154+h]),`πr²h = 22/7 × 49 × ${h} = ${154*h} cm³.`);}
+ if(k===2){const a=ri(3,15);return Q(`What is the total surface area of a cube of side ${a} cm?`,mc(6*a*a,[a*a*a,4*a*a,12*a,6*a]),`6a² = 6 × ${a*a} = ${6*a*a} cm².`);}
+ if(k===3){const p=pick([10,20,50,30]);const c=2*p+p*p/100;return Q(`Each side of a square increases by ${p}%. By what percent does its area increase?`,mc(c,[2*p,p,p*p/100,c+10],pct),`(1 + ${p}/100)² − 1 = ${fm(c)}%.`);}
+ const L=ri(5,30),B=ri(3,L);return Q(`The perimeter of a rectangle is ${2*(L+B)} m and its length is ${L} m. What is its area?`,mc(L*B,[2*(L+B),L*(L+B),L*B+L,(L+B)*(L+B)/4]),`Breadth = ${L+B} − ${L} = ${B}. Area = ${L} × ${B} = ${L*B} m².`);});
+
+topic('m_prob','A','Probability',
+`P(event) = favourable outcomes / total outcomes.<br>Two dice: 36 outcomes. Sum 7 has 6 ways; sum s has 6 − |s − 7| ways.<br>n coins: P(at least one head) = 1 − 1/2<sup>n</sup>.<br>Cards: 52 cards, 4 suits of 13, 12 face cards, 4 of each rank.`,
+()=>{const k=ri(0,3);
+ if(k===0){const s=ri(2,12);const c=6-Math.abs(s-7);return Q(`Two dice are thrown. What is the probability that the sum is ${s}?`,mc(fr(c,36),[fr(c,6),fr(c+1,36),fr(s,36),fr(Math.max(1,c-1),36),fr(c+2,36),fr(1,12),fr(1,9)],x=>x),`Ways to get ${s}: ${c} out of 36, so ${fr(c,36)}.`);}
+ if(k===1){const n=ri(2,4),t=2**n;const v=R()<.5;if(v)return Q(`${n} coins are tossed together. What is the probability of getting at least one head?`,mc(fr(t-1,t),[fr(1,t),fr(1,2),fr(n,t),fr(1,3),fr(3,8)],x=>x),`P = 1 − P(no head) = 1 − 1/${t} = ${fr(t-1,t)}.`);
+  return Q(`${n} coins are tossed together. What is the probability of exactly one head?`,mc(fr(n,t),[fr(1,t),fr(t-1,t),fr(1,2),fr(1,3),fr(n+1,t),fr(1,8)],x=>x),`Exactly one head can happen in ${n} ways out of ${t}: ${fr(n,t)}.`);}
+ if(k===2){const it=pick([['a king','1/13',['1/4','1/52','4/13']],['a heart','1/4',['1/13','13/52 × 2','1/2']],['a face card','3/13',['1/13','4/13','3/52']],['a red king','1/26',['1/13','1/52','2/13']],['an ace or a king','2/13',['1/13','1/26','4/13']],['a black card','1/2',['1/4','1/13','26/13']]]);
+  return Q(`One card is drawn from a well-shuffled pack of 52. What is the probability that it is ${it[0]}?`,mc(it[1],it[2],x=>x),`Count the favourable cards and divide by 52: ${it[1]}.`);}
+ const r=ri(2,9),b=ri(2,9),g=ri(2,9),t=r+b+g;const v=R()<.5;
+ return Q(`A bag has ${r} red, ${b} blue and ${g} green balls. One ball is picked at random. What is the probability that it is ${v?'red':'not green'}?`,mc(v?fr(r,t):fr(r+b,t),v?[fr(r,t-r),fr(1,3),fr(b,t),fr(r,t+1),fr(r+1,t),fr(g,t)]:[fr(g,t),fr(r,t),fr(r+b,t+1),fr(b,t),fr(r+b+1,t),fr(1,2)],x=>x),`Favourable ${v?r:r+b} out of ${t}.`);});
+
+topic('m_stat','A','Statistics',
+`Mean = sum ÷ count. Median = middle value after sorting (average of the two middle values for an even count). Mode = most frequent value. Range = max − min.<br>Empirical relation: Mode ≈ 3 Median − 2 Mean.`,
+()=>{const k=ri(0,4);const n=ri(5,8);const a=[];for(let i=0;i<n;i++)a.push(ri(10,60));const s=a.slice().sort((x,y)=>x-y);const sum=a.reduce((x,y)=>x+y,0);
+ const med=n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2;
+ if(k===0)return Q(`Find the mean of: ${a.join(', ')}`,mc(sum/n,[med,sum/(n-1),(s[0]+s[n-1])/2,sum/n+1]),`Sum = ${sum}, count = ${n}. Mean = ${fm(sum/n)}.`);
+ if(k===1)return Q(`Find the median of: ${a.join(', ')}`,mc(med,[sum/n,a[Math.floor(n/2)],s[Math.floor(n/2)+1],(s[0]+s[n-1])/2]),`Sorted: ${s.join(', ')}. Median = ${fm(med)}.`);
+ if(k===2){const m=pick(a);const b=a.concat([m,m]);const bb=shuf(b);const cnt={};bb.forEach(x=>cnt[x]=(cnt[x]||0)+1);const mode=+Object.keys(cnt).sort((x,y)=>cnt[y]-cnt[x])[0];
+  if(Object.values(cnt).filter(c=>c===cnt[mode]).length>1)return T.m_stat.gen();return Q(`Find the mode of: ${bb.join(', ')}`,mc(mode,bb.filter(x=>x!==mode)),`${mode} appears ${cnt[mode]} times, more than any other value.`);}
+ if(k===3)return Q(`Find the range of: ${a.join(', ')}`,mc(s[n-1]-s[0],[s[n-1],sum/n,s[n-1]-s[1],s[n-2]-s[0]]),`Range = ${s[n-1]} − ${s[0]} = ${s[n-1]-s[0]}.`);
+ const mean=ri(20,60),md=mean+pick([-4,-2,2,3,5]);return Q(`In a moderately skewed distribution, the mean is ${mean} and the median is ${md}. Using the empirical relation, what is the mode?`,mc(3*md-2*mean,[3*mean-2*md,(mean+md)/2,2*md-mean,md]),`Mode = 3 × ${md} − 2 × ${mean} = ${3*md-2*mean}.`);});
+
+/* ===== Basic science ===== */
+topic('s_units','A','Units and measurements',
+`Base SI quantities: length (m), mass (kg), time (s), current (A), temperature (K), amount (mol), luminous intensity (cd).<br>Derived: force N, energy J, power W, pressure Pa, charge C, potential V, resistance Ω, frequency Hz.<br>1 kWh = 3.6 × 10⁶ J; 1 hp ≈ 746 W; 1 km/h = 5/18 m/s.`,
+()=>{const k=ri(0,3);
+ const U=[['force','newton'],['energy','joule'],['power','watt'],['pressure','pascal'],['electric current','ampere'],['resistance','ohm'],['potential difference','volt'],['electric charge','coulomb'],['frequency','hertz'],['temperature','kelvin'],['luminous intensity','candela'],['amount of substance','mole']];
+ if(k===0){const it=pick(U);return Q(`What is the SI unit of ${it[0]}?`,mc(it[1],shuf(U.filter(u=>u[1]!==it[1]).map(u=>u[1])),x=>x),`The SI unit of ${it[0]} is the ${it[1]}.`);}
+ if(k===1){const it=pick([['1 kilowatt-hour equals','3.6 × 10⁶ J',['3.6 × 10³ J','1000 J','36 × 10⁶ J']],['1 horsepower is about','746 W',['1000 W','550 W','100 W']],['1 nanometre equals','10⁻⁹ m',['10⁻⁶ m','10⁻¹² m','10⁻³ m']],['A light-year is a unit of','distance',['time','speed','luminous intensity']],['1 calorie is about','4.2 J',['1 J','42 J','0.24 J']],['1 km/h equals','5/18 m/s',['18/5 m/s','1000 m/s','1/36 m/s']]]);
+  return Q(`${it[0]}:`,mc(it[1],it[2],x=>x),`${it[0]} ${it[1]}.`);}
+ if(k===2){const it=pick([['mass',['force','velocity','area']],['time',['speed','work','density']],['length',['pressure','volume','momentum']],['electric current',['voltage','resistance','power']]]);
+  return Q(`Which of these is a base (fundamental) physical quantity?`,mc(it[0],it[1],x=>x),`Base quantities are length, mass, time, current, temperature, amount of substance and luminous intensity. ${it[0][0].toUpperCase()+it[0].slice(1)} is one of them.`);}
+ const it=pick([['momentum','kg m/s',['kg m/s²','N/m','J s']],['acceleration','m/s²',['m/s','m²/s','N/kg²']],['density','kg/m³',['kg/m²','g m³','N/m³']],['work','J (N m)',['N/m','W/s','kg m']]]);
+ return Q(`Which is the correct SI unit of ${it[0]}?`,mc(it[1],it[2],x=>x),`The SI unit of ${it[0]} is ${it[1]}.`);});
+
+topic('s_density','A','Mass, weight and density',
+`Density = mass/volume. Water ≈ 1 g/cm³ = 1000 kg/m³. Objects less dense than water float.<br>Weight = mg (a force, in N); mass (kg) is the same everywhere.<br>On the Moon, g is about 1/6 of Earth's, so weight is 1/6.<br>Relative density = density of substance ÷ density of water (no unit).`,
+()=>{const k=ri(0,3);
+ if(k===0){const r=pick([2,3,5,7,8,11,13]);const v=ri(4,30);const m=r*v;return Q(`A metal block has mass ${m} g and volume ${v} cm³. What is its density?`,mc(r,[m*v,v/m,r+1,r*10],x=>fm(x)+' g/cm³'),`Density = ${m}/${v} = ${r} g/cm³.`);}
+ if(k===1){const m=ri(2,90);return Q(`What is the weight of a ${m} kg mass on Earth? (g = 10 m/s²)`,mc(m*10,[m,m/10,m*9,m*100],x=>fm(x)+' N'),`W = mg = ${m} × 10 = ${m*10} N.`);}
+ if(k===2){const m=6*ri(5,15);return Q(`A person has mass ${m} kg on Earth. What is the mass on the Moon?`,mc(m+' kg',[(m/6)+' kg',(m*10/6)+' N',(m*6)+' kg'],x=>x),`Mass does not change with location; only weight changes. It stays ${m} kg.`);}
+ const d=pick([2700,7800,11300,8900,1260,920,800]);return Q(`A substance has density ${fm(d)} kg/m³. What is its relative density?`,mc(d/1000,[d/100,d,1000/d],x=>fm(x)),`Relative density = ${fm(d)}/1000 = ${fm(d/1000)}. ${d<1000?'It will float in water.':'It will sink in water.'}`);});
+
+topic('s_work','A','Work, power and energy',
+`Work = force × displacement (× cos θ). Unit joule.<br>Power = work/time. Unit watt.<br>Kinetic energy = ½mv²; potential energy = mgh.<br>Double the speed → KE becomes 4 times. KE = p²/2m.`,
+()=>{const k=ri(0,4);
+ if(k===0){const F=ri(5,60),d=ri(2,20);return Q(`A force of ${F} N moves a trolley ${d} m in the direction of the force. How much work is done?`,mc(F*d,[F+d,F/d,F*d/2,F*d*10],x=>fm(x)+' J'),`W = F × d = ${F} × ${d} = ${F*d} J.`);}
+ if(k===1){const W=ri(2,40)*50,t=pick([2,4,5,10,20,25]);return Q(`A machine does ${fm(W)} J of work in ${t} s. What is its power?`,mc(W/t,[W*t,W/t/2,W-t,W/t*2],x=>fm(x)+' W'),`P = W/t = ${fm(W)}/${t} = ${fm(W/t)} W.`);}
+ if(k===2){const m=ri(2,20),v=ri(2,20);const e=m*v*v/2;return Q(`What is the kinetic energy of a ${m} kg body moving at ${v} m/s?`,mc(e,[m*v,m*v*v,m*v/2,e*2],x=>fm(x)+' J'),`KE = ½ × ${m} × ${v}² = ${fm(e)} J.`);}
+ if(k===3){const m=ri(2,30),h=ri(2,25);return Q(`What is the potential energy of a ${m} kg load raised ${h} m? (g = 10 m/s²)`,mc(m*h*10,[m*h,m*h*100,m*10+h,m*h*5],x=>fm(x)+' J'),`PE = mgh = ${m} × 10 × ${h} = ${m*h*10} J.`);}
+ const f=pick([2,3,4]);return Q(`If the speed of a vehicle becomes ${f} times, its kinetic energy becomes:`,mc(f*f+' times',[f+' times',f*f*f+' times',(f/2)+' times'],x=>x),`KE ∝ v². So it becomes ${f}² = ${f*f} times.`);});
+
+topic('s_fric','A','Friction',
+`Friction opposes relative motion between surfaces in contact. Static friction > sliding friction > rolling friction.<br>Limiting friction = μ × normal reaction. It depends on the surfaces and the normal force, not on the area of contact.<br>Lubricants and ball bearings reduce friction; friction turns kinetic energy into heat.`,null,[
+ {q:'Friction always acts:',o:['Opposite to the direction of relative motion','In the direction of motion','Perpendicular to the surface','Only on moving bodies, never at rest'],a:0,e:'Friction opposes relative motion (or the tendency of motion) between surfaces in contact.'},
+ {q:'Which of the following reduces friction?',o:['Ball bearings','Treads on tyres','Sand on a slippery track','Rough soles on shoes'],a:0,e:'Ball bearings replace sliding with rolling, and rolling friction is much smaller.'},
+ {q:'Compared with sliding (kinetic) friction, static friction is generally:',o:['Greater','Smaller','Equal','Zero'],a:0,e:'It takes more force to start an object moving than to keep it moving, so static friction is larger.'},
+ {q:'The force of friction between two surfaces does NOT depend on:',o:['The area of contact','The nature of the surfaces','The normal force','Whether the surfaces are lubricated'],a:0,e:'For dry surfaces, friction depends on the surfaces and the normal force, not on the apparent area of contact.'},
+ {q:'A box weighing 50 N rests on a floor with coefficient of friction 0.4. What horizontal force is just needed to start it moving?',o:['20 N','50 N','12.5 N','125 N'],a:0,e:'Limiting friction = μN = 0.4 × 50 = 20 N.'},
+ {q:'Rolling friction is usually:',o:['Less than sliding friction','More than sliding friction','Equal to static friction','Independent of the surfaces'],a:0,e:'That is why wheels make moving loads easier.'},
+ {q:'Brakes slow a train mainly by converting kinetic energy into:',o:['Heat','Light','Potential energy','Sound only'],a:0,e:'Friction at the brake blocks converts kinetic energy into heat.'},
+ {q:'A block of mass 10 kg is pushed with just enough force to keep it sliding at constant speed. If μ = 0.3 and g = 10 m/s², what is the friction force?',o:['30 N','3 N','100 N','33 N'],a:0,e:'At constant speed, applied force = friction = μmg = 0.3 × 10 × 10 = 30 N.'}]);
+
+topic('s_motion','A','Speed, velocity and relative velocity',
+`Speed is scalar; velocity has direction. Average speed = total distance/total time.<br>Same direction: relative velocity = v₁ − v₂; opposite: v₁ + v₂.<br>v = u + at; s = ut + ½at²; v² = u² + 2as.<br>Free fall from rest: v = gt, h = ½gt².`,
+()=>{const k=ri(0,4);
+ if(k===0){const a=ri(2,8),u=ri(0,10),t=ri(2,10);return Q(`A train starts at ${u} m/s and accelerates uniformly at ${a} m/s² for ${t} s. What is its final velocity?`,mc(u+a*t,[a*t,u*t+a,u+a+t,(u+a*t)*2],x=>fm(x)+' m/s'),`v = u + at = ${u} + ${a} × ${t} = ${u+a*t} m/s.`);}
+ if(k===1){const v1=ri(40,90),v2=ri(20,v1-5);const same=R()<.5;const c=same?v1-v2:v1+v2;
+  return Q(`Two trains move on parallel tracks in ${same?'the same':'opposite'} direction${same?'':'s'} at ${v1} km/h and ${v2} km/h. What is the speed of one relative to the other?`,mc(c,[same?v1+v2:v1-v2,(v1+v2)/2,v1,c+10],x=>fm(x)+' km/h'),`${same?'Same direction: subtract':'Opposite directions: add'}. ${c} km/h.`);}
+ if(k===2){const a=pick([2,4,6,8]),t=ri(2,10);return Q(`A body starts from rest with acceleration ${a} m/s². How far does it travel in ${t} s?`,mc(a*t*t/2,[a*t,a*t*t,a*t/2,a*t*t/4],x=>fm(x)+' m'),`s = ½at² = ½ × ${a} × ${t*t} = ${a*t*t/2} m.`);}
+ if(k===3){const d1=ri(2,12)*10,t1=ri(1,4),d2=ri(2,12)*10,t2=ri(1,4);const v=(d1+d2)/(t1+t2);
+  return Q(`A car covers ${d1} km in ${t1} h and then ${d2} km in ${t2} h. What is its average speed?`,mc(v,[(d1/t1+d2/t2)/2,(d1+d2)/2,v+5,(d1+d2)/(t1*t2)],x=>fm(x)+' km/h'),`Average speed = total distance/total time = ${d1+d2}/${t1+t2} = ${fm(v)} km/h.`);}
+ const t=ri(1,6);return Q(`A stone is dropped from rest. What is its speed after ${t} s? (g = 10 m/s²)`,mc(10*t,[5*t*t,10*t*t,10+t,5*t],x=>fm(x)+' m/s'),`v = gt = 10 × ${t} = ${10*t} m/s.`);});
+
+topic('s_heat','A','Heat and temperature',
+`°F = (9/5)°C + 32; K = °C + 273. −40° is the same on both Celsius and Fahrenheit scales.<br>Heat Q = mcΔT; specific heat of water ≈ 4200 J/kg °C.<br>During melting or boiling, temperature stays constant (latent heat).<br>Conduction (solids), convection (fluids), radiation (no medium needed).`,
+()=>{const k=ri(0,4);
+ if(k===0){const c=pick([-40,-10,0,10,15,20,25,30,35,40,45,50,60,75,100]);return Q(`Convert ${c}°C to Fahrenheit.`,mc(9*c/5+32,[9*c/5,5*(c-32)/9,c+32,9*c/5+30],x=>fm(x)+'°F'),`°F = 9/5 × ${c} + 32 = ${fm(9*c/5+32)}°F.`);}
+ if(k===1){const c=pick([5,10,20,25,35,40,45,60,65,80]);const f=9*c/5+32;return Q(`Convert ${f}°F to Celsius.`,mc(c,[f-32,9*(f-32)/5,c+5,(f-32)/2],x=>fm(x)+'°C'),`°C = 5/9 × (${f} − 32) = ${c}°C.`);}
+ if(k===2){const c=ri(-50,150);return Q(`What is ${c}°C on the Kelvin scale?`,mc(c+273,[c-273,c+237,c+373,273-c],x=>fm(x)+' K'),`K = °C + 273 = ${c+273} K.`);}
+ if(k===3){const m=pick([.5,1,2,3]),dt=ri(1,5)*10;const q=m*4200*dt;return Q(`How much heat is needed to raise ${m} kg of water by ${dt}°C? (c = 4200 J/kg °C)`,mc(q,[q/m,4200*dt/10,q*2,m*4200],x=>fm(x)+' J'),`Q = mcΔT = ${m} × 4200 × ${dt} = ${fm(q)} J.`);}
+ const it=pick([['At what temperature do the Celsius and Fahrenheit scales read the same?','−40°',['0°','40°','−32°']],['While ice is melting, its temperature:','Remains constant',['Rises steadily','Falls','Rises then falls']],['Heat reaches Earth from the Sun mainly by:','Radiation',['Conduction','Convection','Evaporation']],['Water boils at 100°C at sea level. In kelvin this is:','373 K',['273 K','212 K','100 K']],['In liquids and gases, heat is mainly transferred by:','Convection',['Conduction','Radiation only','Insulation']]]);
+ return Q(it[0],mc(it[1],it[2],x=>x),`${it[0]} ${it[1]}.`);});
+
+topic('s_elec','A','Basic electricity',
+`Ohm's law V = IR. Power P = VI = I²R = V²/R.<br>Series: R = R₁ + R₂ + …; parallel: 1/R = 1/R₁ + 1/R₂ (two resistors: R₁R₂/(R₁ + R₂)). n equal resistors in parallel: R/n.<br>Energy (units, kWh) = watts × hours ÷ 1000.<br>Ammeter in series, voltmeter in parallel; a fuse has a low melting point.`,
+()=>{const k=ri(0,4);
+ if(k===0){const I=ri(1,10),Rr=ri(2,40);const v=R()<.5;if(v)return Q(`A current of ${I} A flows through a ${Rr} Ω resistor. What is the voltage across it?`,mc(I*Rr,[Rr/I,I+Rr,I*Rr*2,I*I*Rr],x=>fm(x)+' V'),`V = IR = ${I} × ${Rr} = ${I*Rr} V.`);
+  return Q(`A ${I*Rr} V supply drives a current of ${I} A through a resistor. What is its resistance?`,mc(Rr,[I*Rr*I,I,Rr+I,Rr*2],x=>fm(x)+' Ω'),`R = V/I = ${I*Rr}/${I} = ${Rr} Ω.`);}
+ if(k===1){const [a,b]=pick([[6,3],[12,6],[4,4],[10,15],[20,30],[12,4],[6,12],[8,8]]);const p=a*b/(a+b);return Q(`Resistors of ${a} Ω and ${b} Ω are connected in parallel. What is the equivalent resistance?`,mc(p,[a+b,(a+b)/2,Math.abs(a-b)||1,p*2],x=>fm(x)+' Ω'),`R = ${a} × ${b}/(${a} + ${b}) = ${fm(p)} Ω.`);}
+ if(k===2){const W=pick([40,60,100,200,500,1000,1500,2000]),h=ri(2,10),d=pick([10,15,30]),r=pick([5,6,7,8]);const u=W*h*d/1000;
+  return Q(`A ${W} W appliance runs ${h} hours a day for ${d} days. At ₹${r} per unit, what is the cost?`,mc(u*r,[u,W*h*d*r/100,u*r*2,W*h*r/1000],x=>'₹'+fm(x)),`Units = ${W} × ${h} × ${d}/1000 = ${fm(u)} kWh. Cost = ${fm(u)} × ${r} = ₹${fm(u*r)}.`);}
+ if(k===3){const V=pick([220,230,110,12,24]),Rr=pick([2,4,10,11,20,22,44,55,110]);if(V<100&&Rr>40)return T.s_elec.gen();const P=V*V/Rr;
+  return Q(`What power is consumed by a ${Rr} Ω heater on a ${V} V supply?`,mc(P,[V/Rr,V*Rr,P/2,V*V*Rr/1000],x=>fm(x)+' W'),`P = V²/R = ${V}²/${Rr} = ${fm(P)} W.`);}
+ const it=pick([['An ammeter is connected in a circuit:','In series',['In parallel','Across the battery','Either way']],['A fuse wire should have:','A low melting point',['A high melting point','Very low resistance only','A thick insulation']],['The SI unit of electrical resistance is:','Ohm',['Volt','Ampere','Watt']],['If the voltage across a fixed resistor doubles, the power becomes:','4 times',['2 times','Half','Unchanged']],['Five equal 10 Ω resistors in parallel give:','2 Ω',['50 Ω','10 Ω','0.5 Ω']]]);
+ return Q(it[0],mc(it[1],it[2],x=>x),`${it[0]} ${it[1]}.`);});
+
+topic('s_lever','A','Levers and simple machines',
+`Lever balance: effort × effort arm = load × load arm. Mechanical advantage (MA) = load/effort.<br>Class 1 (fulcrum in middle): see-saw, scissors, crowbar, pliers. Class 2 (load in middle): nutcracker, wheelbarrow, bottle opener. Class 3 (effort in middle): tweezers, forearm, fishing rod.<br>Inclined plane MA = length/height. Single fixed pulley MA = 1; single movable pulley MA = 2.<br>Efficiency = output work/input work × 100.`,
+()=>{const k=ri(0,3);
+ if(k===0){const L=ri(2,20)*50,la=pick([10,20,25,30,40]),ea=pick([50,80,100,120,150,200]);const E=L*la/ea;if(!Number.isInteger(E*2))return T.s_lever.gen();
+  return Q(`A load of ${L} N is ${la} cm from the fulcrum of a lever. What effort is needed at ${ea} cm from the fulcrum?`,mc(E,[L*ea/la,L/la,E*2,L-E],x=>fm(x)+' N'),`Effort × ${ea} = ${L} × ${la}, so effort = ${fm(E)} N.`);}
+ if(k===1){const it=pick([['scissors','First class'],['a see-saw','First class'],['a crowbar','First class'],['a nutcracker','Second class'],['a wheelbarrow','Second class'],['a bottle opener','Second class'],['tweezers','Third class'],['the human forearm','Third class'],['a fishing rod','Third class']]);
+  return Q(`What class of lever is ${it[0]}?`,mc(it[1],['First class','Second class','Third class','Not a lever'].filter(x=>x!==it[1]),x=>x),`${it[0][0].toUpperCase()+it[0].slice(1)} is a ${it[1].toLowerCase()} lever.`);}
+ if(k===2){const h=ri(1,5),l=h*pick([2,3,4,5,6]);return Q(`A ramp is ${l} m long and rises ${h} m. What is its ideal mechanical advantage?`,mc(l/h,[h/l,l*h,l-h,l+h],x=>fm(x)),`MA = length/height = ${l}/${h} = ${l/h}.`);}
+ const L=ri(4,40)*25,E=L/pick([2,4,5]);return Q(`A machine lifts a ${L} N load with an effort of ${E} N. What is its mechanical advantage?`,mc(L/E,[E/L,L-E,L*E/100],x=>fm(x)),`MA = load/effort = ${L}/${fm(E)} = ${fm(L/E)}.`);});
+
+/* ===== Data analysis & interpretation ===== */
+const STN=['Rampur','Sitapur','Devgarh','Kalyani','Nandpur','Haripur'];
+topic('d_table','B','Tabular data',
+`Read the units first (thousands, lakh, crore). Percentage change = (new − old)/old × 100.<br>For "which is highest" questions, compare quickly by rounding before computing.<br>Average of a column = column total ÷ number of rows.`,
+()=>{const c0=shuf([...Array(71).keys()].map(i=>(i+20)*10)).slice(0,5);const rows=STN.slice(0,5).map((_,i)=>[c0[i],ri(20,90)*10,ri(20,90)*10]);const xi=ri(0,4);const base=pick([300,400,500,600,800]),p=pick([5,10,15,20,25,30,40]);rows[xi][1]=base;rows[xi][2]=base*(1+p/100);
+ const v=`${htmlTable(['Station','2022','2023','2024'],rows.map((r,i)=>[STN[i],...r.map(fm)]),'Passengers handled (in thousands)')}`;const k=ri(0,4);const S=STN[xi];
+ if(k===0)return Q(`By what percentage did the passengers at ${S} increase from 2023 to 2024?`,mc(p,[p*base/rows[xi][2],p+5,p/2,(rows[xi][2]-base)/10],pct),`(${fm(rows[xi][2])} − ${base})/${base} × 100 = ${p}%.`,v);
+ if(k===1){const t=rows[xi].reduce((a,b)=>a+b,0);return Q(`What is the total number of passengers (in thousands) handled by ${S} over the three years?`,mc(t,[t-rows[xi][0],t+100,rows[xi][2]*3,t-50]),`${rows[xi].map(fm).join(' + ')} = ${fm(t)}.`,v);}
+ if(k===2){const s=rows.reduce((a,r)=>a+r[2],0);return Q(`What is the average number of passengers (in thousands) per station in 2024?`,mc(s/5,[s/4,s/5+10,s/6,s/5-10]),`Total for 2024 = ${fm(s)}; ÷ 5 = ${fm(s/5)}.`,v);}
+ if(k===3){let yi=(xi+ri(1,4))%5;return Q(`What is the ratio of passengers at ${STN[xi]} in 2022 to those at ${STN[yi]} in 2022?`,mc(rt(rows[xi][0],rows[yi][0]),[rt(rows[yi][0],rows[xi][0]),rt(rows[xi][0]+10,rows[yi][0]),rt(rows[xi][1],rows[yi][1]),rt(rows[xi][0],rows[yi][0]+10),rt(rows[xi][0]+20,rows[yi][0])],x=>x),`${fm(rows[xi][0])} : ${fm(rows[yi][0])} = ${rt(rows[xi][0],rows[yi][0])}.`,v);}
+ const tot=rows.map(r=>r[0]+r[1]+r[2]);const mx=Math.max(...tot);if(tot.filter(t=>t===mx).length>1)return T.d_table.gen();const w=tot.indexOf(mx);
+ return Q(`Which station handled the most passengers over the three years combined?`,mc(STN[w],STN.slice(0,5).filter(s=>s!==STN[w]),x=>x),`Totals: ${tot.map((t,i)=>STN[i]+' '+fm(t)).join(', ')}. Highest: ${STN[w]}.`,v);});
+
+const MON=['Jan','Feb','Mar','Apr','May','Jun'];
+topic('d_bar','B','Bar charts',
+`Write the bar values down before you calculate; most bar-chart questions are differences, averages, ratios or "by what % is A more than B".<br>"A is what % more than B" = (A − B)/B × 100 — divide by B, the one you compare against.`,
+()=>{const n=5;const lab=MON.slice(0,n);const vals=lab.map(()=>ri(4,19)*5);const v=svgBars(lab,vals,'Tickets sold (in lakh)');const k=ri(0,3);
+ const mx=Math.max(...vals),mn=Math.min(...vals),sum=vals.reduce((a,b)=>a+b,0);
+ if(k===0)return Q(`What is the difference between the highest and the lowest monthly sales (in lakh)?`,mc(mx-mn,[mx,mx-mn+5,mx-vals[2],sum/n-mn]),`${mx} − ${mn} = ${mx-mn} lakh.`,v);
+ if(k===1)return Q(`What are the average monthly ticket sales (in lakh) over the ${n} months?`,mc(sum/n,[sum/(n-1),sum/n+5,(mx+mn)/2,sum/n-2]),`Sum = ${sum}; ÷ ${n} = ${fm(sum/n)} lakh.`,v);
+ if(k===2){const i=ri(0,n-1);let j=ri(0,n-1);if(vals[i]<=vals[j]||i===j)return T.d_bar.gen();const p=(vals[i]-vals[j])/vals[j]*100;
+  return Q(`By what percentage are the sales in ${lab[i]} more than in ${lab[j]}?`,mc(p,[(vals[i]-vals[j])/vals[i]*100,vals[i]-vals[j],p+10,vals[i]/vals[j]*100],pct),`(${vals[i]} − ${vals[j]})/${vals[j]} × 100 = ${fm(p)}%.`,v);}
+ const av=sum/n;const c=vals.filter(x=>x>av).length;return Q(`In how many months were sales above the ${n}-month average?`,mc(c,[n-c,c+1,Math.max(0,c-1),n]),`Average = ${fm(av)}. Months above it: ${c}.`,v);});
+
+const YRS=['2019','2020','2021','2022','2023','2024'];
+topic('d_line','B','Line graphs',
+`Read the slope: the steepest rising segment is the largest increase.<br>Percentage change between two points = (later − earlier)/earlier × 100.<br>Check the y-axis start; graphs often do not begin at zero.`,
+()=>{const vals=[ri(10,20)*5];for(let i=1;i<6;i++)vals.push(Math.max(20,vals[i-1]+pick([-15,-10,-5,5,10,15,20,25])));const v=svgLine(YRS,vals,'Freight loaded (million tonnes)');const k=ri(0,2);
+ if(k===0){const inc=vals.map((x,i)=>i?x-vals[i-1]:-1e9);const mx=Math.max(...inc);if(inc.filter(x=>x===mx).length>1||mx<=0)return T.d_line.gen();const y=YRS[inc.indexOf(mx)];
+  return Q(`In which year was the increase over the previous year the largest?`,mc(y,YRS.slice(1).filter(x=>x!==y),x=>x),`Year-on-year changes: ${inc.slice(1).map((x,i)=>YRS[i+1]+' '+(x>0?'+':'')+x).join(', ')}. Largest rise: ${y}.`,v);}
+ if(k===1){const i=ri(0,3),j=ri(i+1,5);const p=(vals[j]-vals[i])/vals[i]*100;const f=x=>Math.abs(x)<1e-9?'No change':(x>0?fm(x)+'% increase':fm(-x)+'% decrease');
+  return Q(`What was the percentage change in freight from ${YRS[i]} to ${YRS[j]}?`,mc(p,[(vals[j]-vals[i])/vals[j]*100,vals[j]-vals[i],-p,p+5],f),`(${vals[j]} − ${vals[i]})/${vals[i]} × 100 = ${fm(p)}%.`,v);}
+ const s=vals.reduce((a,b)=>a+b,0);return Q(`What was the average annual freight over the six years?`,mc(s/6,[s/5,s/6+5,(Math.max(...vals)+Math.min(...vals))/2,s/6-5]),`Sum = ${s}; ÷ 6 = ${fm(s/6)} million tonnes.`,v);});
+
+topic('d_pie','B','Pie charts',
+`Amount for a sector = total × percentage/100.<br>Central angle = percentage × 3.6°.<br>Differences and ratios can be done on percentages first, then converted once.`,
+()=>{const labs=['Track renewal','Rolling stock','Signalling','Stations','Safety'];let p;do{p=[];let rem=100;for(let i=0;i<4;i++){const x=ri(2,Math.min(8,rem/5-(4-i)*2))*5;p.push(x);rem-=x;}p.push(rem);}while(p.some(x=>x<5)||p[4]>45);
+ const T0=pick([2400,3600,4800,6000,7200,12000]);const v=svgPie(labs,p,`Budget of ₹${fm(T0)} crore by head`);const k=ri(0,3);const i=ri(0,4);let j=(i+ri(1,4))%5;
+ if(k===0)return Q(`How much (in ₹ crore) is allotted to ${labs[i]}?`,mc(T0*p[i]/100,[T0*p[i]/1000,T0*p[j]/100,T0*p[i]/100+60,p[i]*36]),`${fm(T0)} × ${p[i]}/100 = ₹${fm(T0*p[i]/100)} crore.`,v);
+ if(k===1)return Q(`What is the central angle of the ${labs[i]} sector?`,mc(p[i]*3.6,[p[i]*3,p[i]*3.6+18,p[i]*4,360-p[i]*3.6],x=>fm(x)+'°'),`${p[i]} × 3.6 = ${fm(p[i]*3.6)}°.`,v);
+ if(k===2){if(p[i]===p[j])return T.d_pie.gen();return Q(`What is the difference (in ₹ crore) between the amounts for ${labs[i]} and ${labs[j]}?`,mc(Math.abs(p[i]-p[j])*T0/100,[Math.abs(p[i]-p[j]),(p[i]+p[j])*T0/100,Math.abs(p[i]-p[j])*T0/100+T0/20]),`(${Math.max(p[i],p[j])} − ${Math.min(p[i],p[j])})% of ${fm(T0)} = ₹${fm(Math.abs(p[i]-p[j])*T0/100)} crore.`,v);}
+ if(p[i]===p[j])return T.d_pie.gen();return Q(`What is the ratio of the amount for ${labs[i]} to that for ${labs[j]}?`,mc(rt(p[i],p[j]),[rt(p[j],p[i]),rt(p[i]+5,p[j]),rt(p[i],p[j]+5),rt(p[i]+10,p[j]),rt(p[i],p[j]+10)],x=>x),`${p[i]} : ${p[j]} = ${rt(p[i],p[j])}.`,v);});
+
+topic('d_scatter','B','Scatter plots',
+`Each dot is one observation (x, y). Count dots in a region by drawing an imaginary line.<br>Dots rising left to right: positive correlation; falling: negative; no pattern: no correlation.`,
+()=>{const tr=pick(['pos','neg','none']);const pts=[];for(let i=0;i<12;i++){const x=ri(1,10);let y=tr==='pos'?15+7*x+ri(-10,10):tr==='neg'?90-7*x+ri(-10,10):ri(15,90);y=Math.max(5,Math.min(98,y));pts.push([x,y]);}
+ const k=ri(0,1);const th=pick([40,50,60,70]);if(k===0)pts.forEach(p=>{if(Math.abs(p[1]-th)<5)p[1]=th+(p[1]>=th?5:-5);});const v=svgScatter(pts,'Hours of practice per week vs mock score','Hours per week','score');
+ if(k===0){const c=pts.filter(p=>p[1]>th).length;
+  return Q(`How many candidates scored more than ${th}?`,mc(c,[12-c,c+1,Math.max(0,c-1),c+2]),`Count the dots above the ${th} line: ${c}.`,v);}
+ const m={pos:'Positive correlation',neg:'Negative correlation',none:'No clear correlation'};
+ return Q(`What kind of relationship does the scatter plot show between practice hours and score?`,mc(m[tr],Object.values(m).filter(x=>x!==m[tr]).concat(['Perfect linear relation']),x=>x),`The dots ${tr==='pos'?'rise':tr==='neg'?'fall':'show no pattern'} from left to right: ${m[tr].toLowerCase()}.`,v);});
+
+topic('d_venn','B','Venn diagrams',
+`n(A ∪ B) = n(A) + n(B) − n(A ∩ B).<br>Only A = n(A) − n(A ∩ B). Neither = total − n(A ∪ B).<br>Three sets: exactly two = sum of the three pair-only regions; at least two = exactly two + all three.`,
+()=>{if(R()<.5){const oa=ri(10,60),ob=ri(10,60),ab=ri(5,40),ne=ri(5,30),tot=oa+ob+ab+ne;const v=svgVenn2('Metro','Bus',oa,ab,ob)+`<p class="cap">Commuters surveyed: ${tot}. Numbers show each region.</p>`;const k=ri(0,3);
+  if(k===0)return Q(`How many commuters use neither the metro nor the bus?`,mc(ne,[tot-oa-ob,ne+ab,oa+ob+ab,ne+5]),`${tot} − (${oa} + ${ab} + ${ob}) = ${ne}.`,v);
+  if(k===1)return Q(`How many commuters use the metro?`,mc(oa+ab,[oa,oa+ab+ob,ab,oa+ob]),`Metro = only metro + both = ${oa} + ${ab} = ${oa+ab}.`,v);
+  if(k===2)return Q(`How many commuters use exactly one of the two?`,mc(oa+ob,[oa+ob+ab,ab,tot-ne,oa+ob-ab]),`${oa} + ${ob} = ${oa+ob}.`,v);
+  return Q(`How many commuters use at least one of the two?`,mc(oa+ob+ab,[oa+ob,tot,oa+ob+2*ab,ab]),`${oa} + ${ab} + ${ob} = ${oa+ob+ab}.`,v);}
+ const r={a:ri(5,30),b:ri(5,30),c:ri(5,30),ab:ri(2,15),ac:ri(2,15),bc:ri(2,15),abc:ri(1,10)};const v=svgVenn3(['Maths','Reasoning','English'],r)+`<p class="cap">Candidates who cleared each section's cut-off</p>`;const k=ri(0,2);
+ if(k===0)return Q(`How many candidates cleared exactly two sections?`,mc(r.ab+r.ac+r.bc,[r.ab+r.ac+r.bc+r.abc,r.a+r.b+r.c,r.abc,r.ab+r.bc]),`${r.ab} + ${r.ac} + ${r.bc} = ${r.ab+r.ac+r.bc}.`,v);
+ if(k===1)return Q(`How many candidates cleared Maths?`,mc(r.a+r.ab+r.ac+r.abc,[r.a,r.a+r.ab+r.ac,r.a+r.abc,r.a+r.ab+r.ac+r.abc+r.bc]),`${r.a} + ${r.ab} + ${r.ac} + ${r.abc} = ${r.a+r.ab+r.ac+r.abc}.`,v);
+ return Q(`How many candidates cleared at least two sections?`,mc(r.ab+r.ac+r.bc+r.abc,[r.ab+r.ac+r.bc,r.abc,r.a+r.b+r.c,r.ab+r.ac+r.bc+2*r.abc]),`Exactly two (${r.ab+r.ac+r.bc}) + all three (${r.abc}) = ${r.ab+r.ac+r.bc+r.abc}.`,v);});
+
+topic('d_multi','B','Multi-source data',
+`Link the sources step by step: total → department count (from the pie) → split by ratio (from the table).<br>Part of a ratio a : b = count × a/(a + b).`,
+()=>{const labs=['Operations','Commercial','Engineering','Mechanical','Accounts'];let p;do{p=[];let rem=100;for(let i=0;i<4;i++){const x=ri(2,7)*5;p.push(x);rem-=x;}p.push(rem);}while(p[4]<5||p[4]>40);
+ const tot=2400;const rat=labs.map(()=>pick([[1,1],[2,1],[3,1],[5,3],[3,2],[7,5],[5,1]]));
+ const v=svgPie(labs,p,'Distribution of 2,400 staff by department')+htmlTable(['Department','Men : women'],labs.map((l,i)=>[l,rat[i][0]+' : '+rat[i][1]]),'Gender ratio in each department');
+ const i=ri(0,4);const n=tot*p[i]/100;const w=n*rat[i][1]/(rat[i][0]+rat[i][1]);const m=n-w;const k=ri(0,1);
+ if(k===0)return Q(`How many women work in ${labs[i]}?`,mc(w,[m,n,n/2,w+20]),`${labs[i]} staff = 2,400 × ${p[i]}% = ${fm(n)}. Women = ${fm(n)} × ${rat[i][1]}/${rat[i][0]+rat[i][1]} = ${fm(w)}.`,v);
+ return Q(`How many more men than women work in ${labs[i]}?`,mc(m-w,[m,w,n-2*m,m-w+20]),`${labs[i]} = ${fm(n)} staff: men ${fm(m)}, women ${fm(w)}. Difference = ${fm(m-w)}.`,v);});
+
+topic('d_ds','B','Data sufficiency',
+`Test each statement alone first, then together. "Sufficient" means it gives exactly one answer.<br>A statement that leaves two possible values (like x² = 9) is not sufficient.`,null,[
+ {q:'What is the value of x?<br>I. 3x + 2 = 11<br>II. x² = 9',o:['I alone is sufficient','II alone is sufficient','Either I or II alone is sufficient','Both I and II together are needed','Neither is sufficient'],a:0,e:'I gives x = 3. II gives x = 3 or −3, which is not a single answer.'},
+ {q:'Is the integer n even?<br>I. n² is even<br>II. n + 5 is odd',o:['I alone is sufficient','II alone is sufficient','Either I or II alone is sufficient','Both I and II together are needed','Neither is sufficient'],a:2,e:'If n² is even, n is even. If n + 5 is odd, n is even. Each alone answers it.'},
+ {q:'What is the speed of the train?<br>I. It crosses a pole in 12 seconds<br>II. Its length is 240 m',o:['I alone is sufficient','II alone is sufficient','Either I or II alone is sufficient','Both I and II together are needed','Neither is sufficient'],a:3,e:'You need both: speed = 240/12 = 20 m/s.'},
+ {q:"What is Ravi's age?<br>I. Ravi is 4 years older than Sita<br>II. Sita's age is half of Mohan's",o:['I alone is sufficient','II alone is sufficient','Either I or II alone is sufficient','Both I and II together are needed','Neither is sufficient'],a:4,e:"No actual age is given anywhere, so even together the statements can't fix Ravi's age."},
+ {q:'How many students are in the class?<br>I. Raj is 12th from the top and 18th from the bottom<br>II. There are 4 more boys than girls',o:['I alone is sufficient','II alone is sufficient','Either I or II alone is sufficient','Both I and II together are needed','Neither is sufficient'],a:0,e:'From I: 12 + 18 − 1 = 29. II gives only a difference.'},
+ {q:'What is the area of the rectangle?<br>I. Its length is 8 cm<br>II. Its length is twice its breadth',o:['I alone is sufficient','II alone is sufficient','Either I or II alone is sufficient','Both I and II together are needed','Neither is sufficient'],a:3,e:'Together: breadth 4 cm, area 32 cm². Neither alone is enough.'},
+ {q:'On which day of the week was Asha born?<br>I. Her brother was born on a Friday, three days after her<br>II. She was born in March',o:['I alone is sufficient','II alone is sufficient','Either I or II alone is sufficient','Both I and II together are needed','Neither is sufficient'],a:0,e:'Three days before Friday is Tuesday. II adds nothing about the weekday.'}],true);
+
+topic('d_arr','B','Data arrangement and inference',
+`Sort values before finding median, rank or "second highest".<br>Successive percentage changes compound: +10% then −10% is a 1% fall, not zero.<br>An inference must follow from the data alone; reject options that need outside facts.`,null,[
+ {q:'Monthly footfalls (lakh) at five stations: A 4.2, B 3.8, C 5.1, D 3.8, E 4.9. Which station has the median footfall?',o:['A','B','E','C'],a:0,e:'Sorted: 3.8, 3.8, 4.2, 4.9, 5.1. The middle value 4.2 belongs to A.'},
+ {q:'Ticket sales rose 10% in January and fell 10% in February. Compared with the start of January, sales at the end of February were:',o:['1% lower','Unchanged','1% higher','10% lower'],a:0,e:'1.10 × 0.90 = 0.99, a 1% fall.'},
+ {q:'Every train that stops at Junction X also stops at Station Y. Train 101 does not stop at Y. What can be concluded?',o:['Train 101 does not stop at X','Train 101 stops at X','No train stops at Y','Every train stops at Y'],a:0,e:'If it stopped at X it would have to stop at Y. It does not, so it cannot stop at X.'},
+ {q:'Three readings in ascending order have a middle value of 15, a range of 10 and a mean of 16. What is the largest reading?',o:['21.5','25','20','18'],a:0,e:'a + c = 48 − 15 = 33 and c − a = 10, so c = 21.5 (a = 11.5).'},
+ {q:'The scores of six trainees are 62, 75, 58, 75, 81 and 69. What is the second-highest score?',o:['75','81','69','62'],a:0,e:'Sorted descending: 81, 75, 75, 69, 62, 58. The second-highest value is 75.'},
+ {q:'A report says: "Revenue grew in every quarter, but profit fell in Q3." Which must be true?',o:['Costs rose faster than revenue in Q3','Revenue fell in Q3','Profit fell in every quarter','Q3 had the lowest revenue'],a:0,e:'Profit = revenue − costs. Revenue rose yet profit fell, so costs must have risen more than revenue.'}]);
+
+topic('d_curve','B','Statistical curves and distributions',
+`Normal curve: symmetric, mean = median = mode. About 68% of values lie within 1 SD of the mean, 95% within 2 SD, 99.7% within 3 SD.<br>Long right tail: positively skewed (mean > median > mode). Long left tail: negatively skewed.`,null,[
+ {q:'In a normal distribution, the mean, median and mode are:',o:['Equal','Mean > median > mode','Mode > median > mean','Unrelated'],a:0,e:'A normal curve is symmetric, so all three coincide.'},
+ {q:'About what percentage of values lie within one standard deviation of the mean in a normal distribution?',o:['68%','50%','95%','99.7%'],a:0,e:'68–95–99.7 rule: about 68% within ±1 SD.'},
+ {q:'A distribution with a long tail to the right is called:',o:['Positively skewed','Negatively skewed','Symmetric','Bimodal'],a:0,e:'The tail points to the positive side.'},
+ {q:'In a positively skewed distribution, generally:',o:['Mean > Median > Mode','Mode > Median > Mean','Mean = Median = Mode','Median > Mean > Mode'],a:0,e:'Extreme high values pull the mean to the right of the median.'},
+ {q:'About what percentage of values lie within two standard deviations of the mean in a normal distribution?',o:['95%','68%','99.7%','80%'],a:0,e:'68–95–99.7 rule: about 95% within ±2 SD.'},
+ {q:'Test scores have mean 60 and SD 8 and are normally distributed. About what percentage of candidates scored between 52 and 68?',o:['68%','95%','34%','50%'],a:0,e:'52 and 68 are one SD either side of the mean, so about 68%.'}]);
+
+/* ===== Logical capability ===== */
+const SY=['Only I follows','Only II follows','Both I and II follow','Neither follows','Either I or II follows'];
+topic('l_syl','C','Syllogism',
+`Draw quick Venn circles. "All A are B" puts A inside B; "Some" means overlap; "No" means separate.<br>A conclusion follows only if it is true in every possible diagram.<br>"Either I or II": when I and II are a complementary pair (Some/No about the same two terms) and neither definitely follows.`,null,[
+ {q:'Statements: All pens are books. Some books are bags.<br>Conclusions: I. Some bags are pens. II. Some books are pens.',o:SY,a:1,e:'All pens are inside books, so some books are pens (II). Bags may or may not touch pens, so I does not follow.'},
+ {q:'Statements: All cats are dogs. All dogs are lions.<br>Conclusions: I. All cats are lions. II. Some lions are cats.',o:SY,a:2,e:'Cats ⊂ dogs ⊂ lions. All cats are lions, and therefore some lions are cats.'},
+ {q:'Statements: No apple is a mango. Some mangoes are grapes.<br>Conclusions: I. Some grapes are not apples. II. No grape is an apple.',o:SY,a:0,e:'The grapes that are mangoes cannot be apples, so some grapes are not apples. Other grapes might be apples, so II does not follow.'},
+ {q:'Statements: Some trains are buses. No bus is a car.<br>Conclusions: I. Some trains are not cars. II. Some cars are trains.',o:SY,a:0,e:'Trains that are buses cannot be cars, so I follows. II is only a possibility.'},
+ {q:'Statements: All stations are platforms. No platform is a track.<br>Conclusions: I. No station is a track. II. Some tracks are stations.',o:SY,a:0,e:'Stations sit inside platforms, which are separate from tracks. So no station is a track; II contradicts it.'},
+ {q:'Statements: Some engines are coaches. Some coaches are wagons.<br>Conclusions: I. Some engines are wagons. II. No engine is a wagon.',o:SY,a:4,e:'Neither is certain, but they are a complementary pair about the same terms (Some / No), so one of them must be true.'},
+ {q:'Statements: All signals are lights. Some lights are red.<br>Conclusions: I. Some signals are red. II. All lights are signals.',o:SY,a:3,e:'The red lights may lie outside the signals, and lights can be more than signals. Neither follows.'},
+ {q:'Statements: Only a few tickets are passes. All passes are cards.<br>Conclusions: I. Some tickets are cards. II. All tickets being cards is a possibility.',o:SY,a:2,e:'Tickets that are passes are cards (I). The non-pass tickets could also be cards, so II is possible.'},
+ {q:'Statements: No rail is a road. All roads are paths.<br>Conclusions: I. Some paths are not rails. II. Some rails are paths.',o:SY,a:0,e:'Paths that are roads cannot be rails, so I follows. II is only possible.'},
+ {q:'Statements: All A are B. Some C are A.<br>Conclusions: I. Some C are B. II. Some B are C.',o:SY,a:2,e:'The C that are A are inside B, so some C are B and some B are C.'}],true);
+
+topic('l_rc','C','Reading comprehension',
+`Read the questions first, then the passage. Main-idea answers cover the whole passage, not one detail.<br>For inference, pick what the passage supports, not what is merely true in real life.<br>Tone and structure questions: look at linking words (yet, however, therefore) and how the passage ends.`,null,[]);
+const RC=[
+{p:`For most of the nineteenth century, trains were controlled by men standing beside the track and waving flags or lamps. The method depended entirely on the alertness of individuals, and it failed whenever fog, darkness or fatigue intervened. Mechanical semaphore arms, raised and lowered by levers in a signal cabin, made instructions visible from a greater distance and, more importantly, tied them to a fixed place. Later, interlocking linked the levers so that a signalman physically could not set a signal to clear while the points ahead were set against it. Colour-light signals brought brightness and a range of aspects, but the deeper change was conceptual: safety moved from the memory of a person into the design of the system. Modern electronic interlocking continues that idea. The signalman is still essential, but the system is built on the assumption that people will occasionally err, and it is arranged so that a single error cannot by itself cause a collision.`,
+ qs:[['Which statement best expresses the main idea of the passage?','Railway signalling has steadily moved the guarantee of safety from individual alertness into the design of the system.',['Colour-light signals were the most important invention in railway history.','Signalmen are no longer needed on modern railways.','Fog and darkness were the main causes of nineteenth-century accidents.'],'The passage traces each stage as a shift of safety from memory to system design.'],
+  ['According to the passage, what did interlocking achieve?','It prevented a signal from being cleared while the points ahead were set against it.',['It made signals visible through fog.','It replaced levers with electronic switches.','It let one signalman control several stations.'],'Stated directly in the fourth sentence.'],
+  ['Which of these designs follows the same principle the passage describes?','A lift whose doors cannot open unless the car is level with a floor',['A poster reminding workers to wear helmets','A bonus for drivers with clean safety records','A training course on fatigue for night staff'],'Only the lift builds safety into the mechanism itself, so a single human error cannot cause harm.'],
+  ['How is the passage mainly organised?','As a chronological account leading to a general conclusion',['As a comparison of two competing theories','As a problem followed by unrelated solutions','As a personal story of one signalman'],'It moves through time (flags, semaphores, interlocking, colour lights, electronics) and ends with the general principle.']]},
+{p:`Mangrove forests grow where few trees can: in salty, waterlogged mud that is flooded and drained by the tide twice a day. Their tangled roots slow the movement of water, so that waves arriving from the sea lose much of their energy before they reach the land behind. The same roots trap sediment, which allows some mangrove coasts to build up gradually rather than wash away. Beneath the surface, the waterlogged soil holds large amounts of carbon, because the dead leaves and roots that fall into it decompose slowly. The forests also shelter the young of many fish and crabs, which is why fishing communities near mangroves often depend on them without realising it. Yet mangroves are frequently cleared for aquaculture ponds, ports and housing, often because their benefits are spread out and slow to appear, whereas the gains from clearing them are immediate and belong to someone in particular.`,
+ qs:[['What is the central point of the passage?','Mangroves give important but widely spread benefits, which leaves them open to clearing for quick, concentrated gains.',['Mangroves are the only trees that can grow in salt water.','Aquaculture is the main cause of coastal erosion.','Fishing communities should move away from mangrove coasts.'],'The passage lists benefits, then explains why they still lose out.'],
+  ['Why does mangrove soil store a lot of carbon, according to the passage?','Fallen leaves and roots decompose slowly in the waterlogged soil.',['The trees absorb carbon from seawater through their roots.','Tides carry carbon in from the sea.','Fish and crabs bury organic matter in the mud.'],'Stated in the fourth sentence.'],
+  ['Which statement would the author most likely agree with?','People who benefit from mangroves may not realise they depend on them.',['Clearing mangroves never brings any economic gain.','Mangroves grow best in fresh water.','Coasts with mangroves never lose land.'],'The passage says fishing communities depend on them "without realising it".'],
+  ['The tone of the passage is best described as:','Explanatory, with a note of concern',['Humorous and casual','Angry and accusatory','Purely statistical'],'It explains calmly, then ends on a concern about clearing.']]},
+{p:`Long before they were written down, many of the world's great stories lived in the voices of performers. A singer reciting an epic in a village square did not simply repeat memorised lines. He knew the main episodes, a stock of familiar phrases and the rhythm of the verse, and from these he rebuilt the tale each night, lengthening a battle for an eager crowd or shortening a lament when the hour grew late. Scholars once regarded such variation as corruption of a single true text. Today many see it differently: in an oral tradition there may be no single original at all, only a family of performances, each shaped by its audience. Writing fixed one version and allowed it to travel without its teller, but it also removed the listener's quiet influence on how the story was told.`,
+ qs:[['What is the main idea of the passage?','In oral traditions, stories were rebuilt in each performance, so variation was a feature rather than a flaw.',['Written epics are more accurate than oral ones.','Village audiences preferred long battle scenes.','Scholars have always valued oral performance over written texts.'],'The passage contrasts the old view of variation as corruption with the newer view.'],
+  ['According to the passage, what did a performer rely on?','The main episodes, familiar phrases and the rhythm of the verse',['A written script hidden from the audience','Word-for-word memory of an original text','Lines suggested by the audience'],'Stated in the third sentence.'],
+  ['Which modern situation is closest to the performer described?','A teacher who explains the same lesson differently to each class, depending on its questions',['A printer producing identical copies of a book','A student reciting a poem exactly as printed','A recorded announcement played at every station'],'Like the singer, the teacher rebuilds the same material to suit each audience.'],
+  ["The sentence beginning 'Scholars once regarded such variation…' serves to:",'Introduce an older view that the passage then revises',["Give the author's final conclusion",'Provide statistical evidence','Describe a performance in detail'],'The next sentence begins "Today many see it differently", revising that view.']]},
+{p:`We tend to admire effort that is visible and dramatic: the all-night study session, the sudden transformation. Yet most skills are built by something far less impressive. A person who practises for forty minutes every day will usually outperform one who practises for five hours once a week, even though the second spends slightly more time in total. The reason is partly biological, since memory is strengthened by repeated retrieval spread over time, and partly psychological, since a daily habit removes the need to decide, each time, whether to begin. The difficulty is that steady progress is hard to see from one day to the next. It is only when we look back over weeks that the accumulated change becomes obvious, which is why so many people abandon a routine just before it would have begun to reward them.`,
+ qs:[['Which statement best summarises the passage?','Regular, spaced practice builds skill better than occasional intense effort, though its progress is slow to notice.',['Five hours of weekly practice is the ideal routine.','Visible effort is the best sign of future success.','Memory cannot be improved through practice.'],'The passage argues for daily practice and explains why people give up on it.'],
+  ['Which reason does the passage give for the advantage of daily practice?','Repeated retrieval spread over time strengthens memory.',['Daily practice always takes more total time.','Short sessions are less tiring for the eyes.','Weekly practice wipes out earlier learning.'],'The biological reason is stated in the fourth sentence.'],
+  ['A candidate has 40 days before an exam. Based on the passage, which plan is best?','A fixed daily session that regularly revisits earlier topics',['Long study sessions only at weekends','Covering everything in the final week','Studying only when feeling motivated'],'Daily, spaced retrieval is exactly what the passage recommends.'],
+  ['Why, according to the passage, do people often abandon routines?','Progress is hard to see day to day, so they quit before results show.',['Routines are biologically harmful.','Daily practice is more expensive.','They have already mastered the skill.'],'Stated in the last two sentences.']]},
+{p:`During a thunderstorm, the flash of lightning and the crack of thunder are produced at almost the same instant, yet we nearly always see the flash first. The explanation lies in the difference between the speeds of light and sound. Light travels through air at close to three hundred thousand kilometres per second, so it reaches an observer a few kilometres away practically at once. Sound, in contrast, covers only about a third of a kilometre each second. By counting the seconds between flash and rumble, an observer can therefore estimate the distance of the strike: roughly one kilometre for every three seconds. The method is approximate, because the speed of sound changes slightly with temperature, and a long lightning channel produces sound from many points at different distances, which is why thunder often rolls instead of arriving as a single crack.`,
+ qs:[['What is the main idea of the passage?','Lightning is seen before thunder is heard because light is far faster than sound, which also gives a rough way to judge distance.',['Thunder is produced some time after lightning.','Sound travels faster than light in cold air.','Lightning always strikes about three kilometres away.'],'The passage explains the delay and its practical use.'],
+  ['An observer counts 9 seconds between a flash and its thunder. About how far away was the strike?','About 3 km',['About 9 km','About 1 km','About 27 km'],'Roughly 1 km for every 3 seconds: 9 ÷ 3 = 3 km.'],
+  ['Why does thunder often "roll", according to the passage?','Sound arrives from many points along a long lightning channel at different distances.',['Light reflects off the clouds.','The flash and the sound are produced at different times.','Sound travels faster in cold air.'],'Stated in the final sentence.'],
+  ['The passage is best described as:','An explanation of a natural event with a practical application',['A story about a storm','An argument against a common belief','A set of safety instructions'],'It explains why, then shows how to estimate distance.']]}];
+T.l_rc.bank=[];RC.forEach((P,pi)=>P.qs.forEach(q=>T.l_rc.bank.push({p:P.p,pi,q:q[0],o:[q[1],...q[2]],a:0,e:q[3]})));
+
+topic('l_bin','C','Binary logic',
+`"If P then Q": Q false means P false (contrapositive). Q true tells you nothing about P.<br>Negation of "All X are Y" is "Some X are not Y"; of "Some X are Y" is "No X is Y".<br>Truth-teller/liar puzzles: assume one case, follow it, and reject any contradiction.`,null,[
+ {q:'"If it rains, the match is cancelled." The match was not cancelled. Which must be true?',o:['It did not rain','It rained','The match was postponed','Nothing can be concluded'],a:0,e:'If it had rained, the match would have been cancelled. It was not, so it did not rain.'},
+ {q:'"If the signal is green, the train moves." The train moved. What can be concluded about the signal?',o:['Nothing certain','It was green','It was red','It was yellow'],a:0,e:'The train might have moved for another reason. Q true says nothing about P.'},
+ {q:'A always tells the truth and B always lies. Who could say "I am the liar"?',o:['Neither of them','Only A','Only B','Both of them'],a:0,e:'A would be lying and B would be telling the truth. Neither is possible.'},
+ {q:'The statement "All trains are on time" is false. Which must be true?',o:['At least one train is not on time','No train is on time','All trains are late','Some trains are on time'],a:0,e:'The negation of "all are" is "at least one is not".'},
+ {q:'What is the negation of "Some passengers have tickets"?',o:['No passenger has a ticket','Some passengers do not have tickets','All passengers have tickets','Most passengers have tickets'],a:0,e:'The negation of "some are" is "none are".'},
+ {q:'P says: "Q is a liar." Q says: "P and I are both truth-tellers." Each is either always truthful or always lying. What are they?',o:['P truthful, Q liar','P liar, Q truthful','Both truthful','Both liars'],a:0,e:'If Q were truthful, P would be truthful too, but then "Q is a liar" would be true: a contradiction. So Q lies, and P (who says so) is truthful.'},
+ {q:'Which is logically equivalent to "If a person is a station master, then he has passed the CBT"?',o:['If a person has not passed the CBT, he is not a station master','If a person has passed the CBT, he is a station master','If a person is not a station master, he has not passed the CBT','Every person who passed the CBT is a station master'],a:0,e:'The contrapositive (not Q → not P) is equivalent to the original.'}]);
+
+topic('l_clock','C','Clocks',
+`Angle between hands at h:m = |30h − 5.5m| (take 360 minus it if over 180).<br>Hands coincide 22 times a day, are at right angles 44 times, opposite 22 times.<br>Mirror image time = 11:60 − actual time (for times after 1:00).<br>Coincide between h and h+1 at 60h/11 minutes past h.`,
+()=>{const k=ri(0,3);
+ if(k===0){const h=ri(1,12),m=pick([0,5,10,15,20,25,30,35,40,45,50,55,12,24,36,48]);let a=Math.abs(30*(h%12)-5.5*m);if(a>180)a=360-a;
+  return Q(`What is the angle between the hour and minute hands at ${h}:${String(m).padStart(2,'0')}?`,mc(a,[Math.abs(30*h-6*m)%360,a+15,360-a,Math.abs(a-30)],x=>fm(x)+'°'),`|30 × ${h%12} − 5.5 × ${m}| = ${fm(Math.abs(30*(h%12)-5.5*m))}°${Math.abs(30*(h%12)-5.5*m)>180?`; 360 − that = ${fm(a)}°`:''}.`);}
+ if(k===1){const h=ri(1,11),m=ri(1,11)*5;let t=720-(h*60+m);const H=Math.floor(t/60)||12,M=t%60;const f=(a,b)=>`${a}:${String(b).padStart(2,'0')}`;
+  return Q(`A clock shows ${f(h,m)}. What time does its mirror image show?`,mc(f(H,M),[f(12-h,m),f(H,60-M===60?0:60-M),f(h,60-m),f(H===12?1:H+1,M),f(12-h||12,(m+30)%60),f(H,(M+5)%60),f(H===1?12:H-1,M)].filter(x=>x!==f(h,m)),x=>x),`Mirror time = 11:60 − ${f(h,m)} = ${f(H,M)}.`);}
+ if(k===2){const h=ri(1,10);const tot=60*h;const w=Math.floor(tot/11),r=tot%11;const s=`${w} ${r}/11 minutes past ${h}`;
+  return Q(`At what time between ${h} and ${h+1} o'clock do the two hands of a clock coincide?`,mc(s,[`${w+1} ${r}/11 minutes past ${h}`,`${5*h} minutes past ${h}`,`${w} ${(r+5)%11||1}/11 minutes past ${h}`],x=>x),`Minutes past ${h} = 60 × ${h}/11 = ${w} ${r}/11.`);}
+ const it=pick([['How many times do the hands of a clock coincide in a day?','22',['24','12','44']],['How many times in a day are the hands of a clock at right angles?','44',['48','22','24']],['How many times in a day do the hands point in opposite directions?','22',['24','11','44']],['How many degrees does the minute hand turn in one minute?','6°',['0.5°','1°','30°']],['How many degrees does the hour hand turn in one minute?','0.5°',['6°','1°','5°']]]);
+ return Q(it[0],mc(it[1],it[2],x=>x),`${it[1]}.`);});
+
+const DN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+topic('l_cal','C','Calendars',
+`Odd days: an ordinary year has 1 odd day, a leap year 2. So the same date moves 1 weekday forward next year (2 if Feb 29 falls in between).<br>Leap year: divisible by 4; century years only if divisible by 400 (2000 yes, 1900 no).<br>Day after N days: move N mod 7 days forward.`,
+()=>{const k=ri(0,3);
+ if(k===0){const d=ri(0,6),n=ri(20,200);return Q(`Today is ${DN[d]}. What day of the week will it be after ${n} days?`,mc(DN[(d+n)%7],DN.filter(x=>x!==DN[(d+n)%7]),x=>x),`${n} mod 7 = ${n%7}. ${DN[d]} + ${n%7} days = ${DN[(d+n)%7]}.`);}
+ if(k===1){const y=ri(2024,2028),m1=ri(0,11),d1=ri(1,28),m2=ri(0,11),d2=ri(1,28);const a=new Date(Date.UTC(y,m1,d1)),b=new Date(Date.UTC(y,m2,d2));if(m1===m2)return T.l_cal.gen();
+  const diff=Math.round((b-a)/864e5);return Q(`If ${d1} ${MN[m1]} ${y} is a ${DN[a.getUTCDay()]}, what day of the week is ${d2} ${MN[m2]} ${y}?`,mc(DN[b.getUTCDay()],DN.filter(x=>x!==DN[b.getUTCDay()]),x=>x),`The dates are ${Math.abs(diff)} days apart; ${Math.abs(diff)} mod 7 = ${Math.abs(diff)%7}. Count ${diff>=0?'forward':'back'} from ${DN[a.getUTCDay()]}: ${DN[b.getUTCDay()]}.`);}
+ if(k===2){const y=ri(2023,2030);const a=new Date(Date.UTC(y,0,1)),b=new Date(Date.UTC(y+1,0,1));const leap=(y%4===0&&y%100!==0)||y%400===0;
+  return Q(`1 January ${y} is a ${DN[a.getUTCDay()]}. What day is 1 January ${y+1}?`,mc(DN[b.getUTCDay()],DN.filter(x=>x!==DN[b.getUTCDay()]),x=>x),`${y} is ${leap?'a leap year (2 odd days)':'an ordinary year (1 odd day)'}, so move ${leap?2:1} day${leap?'s':''} forward: ${DN[b.getUTCDay()]}.`);}
+ const it=pick([['2000',['1900','2100','1800']],['2024',['2100','1900','2023']],['1600',['1700','1800','1900']],['2400',['2200','2300','2100']]]);
+ return Q(`Which of these is a leap year?`,mc(it[0],it[1],x=>x),`Century years are leap years only if divisible by 400; others if divisible by 4. ${it[0]} qualifies.`);});
+
+topic('l_assume','C','Assumptions',
+`An assumption is something the speaker takes for granted without stating it. It is not the conclusion and not a restatement.<br>Test: if the assumption were false, would the statement still make sense? If not, it is implicit.`,null,[
+ {q:'"Railways should open more online ticket counters to cut queues at stations." Which assumption is implicit?',o:['Many passengers would use online counters','Queues exist only at big stations','Online counters are free to build','Passengers dislike travelling by train'],a:0,e:'The plan cuts queues only if people actually switch to online counters.'},
+ {q:'Notice: "Passengers are requested to keep their belongings safe." Which assumption is implicit?',o:['Passengers read and may act on such notices','Theft never happens at stations','Railway staff will guard all luggage','Passengers carry no belongings'],a:0,e:'Putting up a notice only makes sense if people read and heed it.'},
+ {q:'Advertisement: "Join our coaching and clear the exam in 40 days." Which assumption is implicit?',o:['Some candidates want to prepare in a short time','Every candidate will clear the exam','The exam is very easy','Self-study is not allowed'],a:0,e:'The pitch assumes there are candidates looking for quick preparation.'},
+ {q:'"The government plans to electrify all remaining routes by next year." Which assumption is implicit?',o:['It is feasible to complete the work within a year','Diesel engines will be banned','All routes are already electrified','Electricity is free'],a:0,e:"A plan with a one-year deadline assumes it can be done in that time."},
+ {q:'Sign: "Lift under maintenance. Please use the stairs." Which assumption is implicit?',o:['People reading the sign can use the stairs','The lift will never work again','Stairs are faster than the lift','Nobody uses the lift'],a:0,e:'Directing people to the stairs assumes they are able to use them.'},
+ {q:'"Carry a valid ID proof to the exam centre." Which assumption is implicit?',o:['Candidates possess some valid ID','The exam is held online','IDs are issued at the centre','Only some candidates need ID'],a:0,e:'The instruction assumes candidates have an ID to carry.'}]);
+
+topic('l_blood','C','Blood relations and family tree',
+`Draw the tree: men as squares, women as circles, marriage as a horizontal line, children below.<br>Start from the end of the sentence ("…my grandfather's only son") and work back.<br>If gender is not given, do not assume it.`,null,[
+ {q:'Pointing to a man, Riya says, "He is the son of my grandfather\'s only son." How is the man related to Riya?',o:['Brother','Cousin','Uncle','Father'],a:0,e:"Grandfather's only son is Riya's father; his son is Riya's brother."},
+ {q:"A is B's sister. C is B's mother. D is C's father. How is A related to D?",o:['Granddaughter','Daughter','Niece','Grandmother'],a:0,e:"A is C's daughter, and C is D's daughter, so A is D's granddaughter."},
+ {q:'P + Q means P is the father of Q; P − Q means P is the sister of Q; P × Q means P is the mother of Q. What does A × B + C mean?',o:['A is the grandmother of C','A is the mother of C','A is the sister of C','A is the aunt of C'],a:0,e:"A is B's mother and B is C's father, so A is C's grandmother."},
+ {q:'Introducing a woman, Amit says, "Her mother is the only daughter of my mother." How is the woman related to Amit?',o:['Niece','Sister','Daughter','Cousin'],a:0,e:"The only daughter of Amit's mother is Amit's sister. Her daughter is Amit's niece."},
+ {q:"Y is the husband of X's father's sister. How is Y related to X?",o:['Uncle','Father','Cousin','Brother-in-law'],a:0,e:"X's father's sister is X's aunt; her husband is X's uncle."},
+ {q:'In a family of six (A–F): A and B are a married couple, A being male. D is the only son of C. C is the brother of A. E is the sister of D. B is the daughter-in-law of F, whose husband has died. How is E related to C?',o:['Daughter','Niece','Sister','Wife'],a:0,e:"E is the sister of D, and D is C's son, so E is C's daughter."},
+ {q:'Same family: A and B are a married couple, A male. C is the brother of A. B is the daughter-in-law of F, whose husband has died. How is F related to C?',o:['Mother','Grandmother','Aunt','Sister-in-law'],a:0,e:"B is F's daughter-in-law, so A is F's son. C is A's brother, so F is C's mother."},
+ {q:"Raj is the only son of Kiran's brother's wife. Kiran's gender is not given. How is Kiran related to Raj?",o:['Uncle or aunt','Uncle','Aunt','Cousin'],a:0,e:"Raj is the son of Kiran's brother, so Kiran is his father's sibling. Without gender, uncle or aunt."}]);
+
+topic('l_puzzle','C','Logic puzzles',
+`Fix the most certain clue first (extreme positions, "middle", definite days).<br>Make a small grid and fill it, testing the remaining cases.<br>Re-check every clue against your final arrangement.`,null,[
+ {q:'P, Q, R, S and T sit in a row facing north. R is in the middle. P is at the extreme left. T is immediately right of R. Q is not next to P. Who is second from the left?',o:['S','Q','T','R'],a:0,e:'P 1, R 3, T 4. Q cannot be at 2 (next to P), so Q is 5 and S is 2.'},
+ {q:'A is taller than B but shorter than C. D is taller than C. E is the shortest. Who is the tallest?',o:['D','C','A','B'],a:0,e:'D > C > A > B > E.'},
+ {q:'Trains W, X, Y and Z depart on Monday, Tuesday, Wednesday and Thursday, one per day. W departs on Monday. X departs after Y. Z departs the day just before X. On which day does Y depart?',o:['Tuesday','Wednesday','Thursday','Monday'],a:0,e:'Only Y Tue, Z Wed, X Thu fits all clues.'},
+ {q:'Three boxes are labelled Apples, Oranges and Mixed, and every label is wrong. You pick a fruit from the box labelled Mixed and it is an apple. What does the box labelled Oranges contain?',o:['Mixed fruit','Apples','Oranges','Cannot be determined'],a:0,e:'The "Mixed" box must hold only apples. The "Oranges" box cannot hold oranges or apples, so it holds mixed fruit.'},
+ {q:'Six friends A–F sit around a round table facing the centre. A is opposite D. B is immediately to the right of A. C is opposite B. E is not next to A. Who is immediately to the left of A?',o:['F','E','C','B'],a:0,e:"A's two neighbours are B and one other seat. E cannot sit next to A, and C is opposite B, so F takes A's other side."},
+ {q:'In a five-storey building (floor 1 at the bottom), U lives on floor 1 and T on floor 2. W lives on the top floor and X just below W. V lives on a floor above T. Who lives on floor 3?',o:['V','X','W','U'],a:0,e:'U 1, T 2, W 5, X 4, so V is on 3.'}]);
+
+/* ===== Mental reasoning ===== */
+topic('r_analogy','D','Analogy',
+`Find the exact rule in the first pair (square, cube, +1, letter shift, position value) and apply the same rule to the second.<br>For letters, write positions: A1 … Z26. Opposite letter pairs add to 27 (A–Z, B–Y …).`,
+()=>{const k=ri(0,2);
+ if(k===0){const F=[['n²',n=>n*n],['n³',n=>n*n*n],['n² + 1',n=>n*n+1],['n² − 1',n=>n*n-1],['n(n + 1)',n=>n*(n+1)],['2n + 1',n=>2*n+1]];const fi=ri(0,F.length-1);const f=F[fi];let x=ri(3,9),y=ri(3,12);if(x===y)y++;
+  return Q(`${x} : ${f[1](x)} :: ${y} : ?`,mc(f[1](y),F.filter((_,i)=>i!==fi).map(g=>g[1](y)),String),`The rule is ${f[0]}: ${x} → ${f[1](x)}, so ${y} → ${f[1](y)}.`);}
+ if(k===1){const s=pick([1,2,3,4,5,-1,-2,-3]);const a=[ri(0,25),ri(0,25),ri(0,25)].map(LT).join('');const b=shiftW(a,s);const c=[ri(0,25),ri(0,25),ri(0,25)].map(LT).join('');const d=shiftW(c,s);
+  return Q(`${a} : ${b} :: ${c} : ?`,mc(d,[shiftW(c,s+1),shiftW(c,-s),shiftW(c,s).slice(0,2)+shiftW(c[2],s+1)],x=>x),`Each letter moves ${s>0?s+' forward':(-s)+' back'}. ${c} → ${d}.`);}
+ const w=[ri(0,25),ri(0,25)].map(LT);const op=w.map(c=>LT(25-LI(c))).join('');const z=[ri(0,25),ri(0,25)].map(LT);const ans=z.map(c=>LT(25-LI(c))).join('');
+ return Q(`${w.join('')} : ${op} :: ${z.join('')} : ?`,mc(ans,[shiftW(ans,1),z.join('').split('').reverse().join(''),shiftW(ans,-1),ans.split('').reverse().join(''),shiftW(ans,2)],x=>x),`Each letter is replaced by its opposite (positions add to 27): ${z.join('')} → ${ans}.`);});
+
+topic('r_numser','D','Number series',
+`Check differences first; if they grow, check the second differences.<br>Then try ratios (×2, ×3), squares/cubes (±k), and alternating rules (two series interleaved).<br>When stuck, check if each term = previous × a + b.`,
+()=>{const k=ri(0,6);let s,nx,rule;
+ if(k===0){const a=ri(2,40),d=pick([3,4,6,7,9,11,13,-4,-7]);s=[0,1,2,3,4].map(i=>a+i*d);nx=a+5*d;rule=d>0?`add ${d} each time`:`subtract ${-d} each time`;if(Math.min(...s,nx)<0)return T.r_numser.gen();}
+ else if(k===1){const a=ri(1,7),r=pick([2,3]);s=[0,1,2,3,4].map(i=>a*r**i);nx=a*r**5;rule=`multiply by ${r}`;}
+ else if(k===2){const st=ri(2,8),c=pick([0,1,-1,2,3]);s=[0,1,2,3,4].map(i=>(st+i)**2+c);nx=(st+5)**2+c;rule=`n² ${c<0?'−':'+'} ${Math.abs(c)} for n = ${st}, ${st+1}, …`;}
+ else if(k===3){const a=ri(2,20),d=ri(1,5),inc=pick([1,2,3]);s=[a];let dd=d;for(let i=1;i<5;i++){s.push(s[i-1]+dd);dd+=inc;}nx=s[4]+dd;rule=`differences increase by ${inc} (${d}, ${d+inc}, ${d+2*inc}, …)`;}
+ else if(k===4){const a=ri(1,6),m=pick([2,3]),c=pick([1,-1,2]);s=[a];for(let i=1;i<5;i++)s.push(s[i-1]*m+c);nx=s[4]*m+c;rule=`× ${m} ${c<0?'−':'+'} ${Math.abs(c)}`;}
+ else if(k===5){const st=ri(1,5),c=pick([0,1,-1]);s=[0,1,2,3,4].map(i=>(st+i)**3+c);nx=(st+5)**3+c;rule=`n³ ${c<0?'−':'+'} ${Math.abs(c)}`;}
+ else{const a=ri(1,10),d1=ri(2,6),b=ri(20,40),d2=ri(2,5);s=[a,b,a+d1,b-d2,a+2*d1];nx=b-2*d2;rule=`two series alternate: ${a}, ${a+d1}, ${a+2*d1}, … and ${b}, ${b-d2}, ${b-2*d2}`;}
+ if(R()<.3&&k!==6){const i=ri(1,3);const ans=s[i];const t=s.slice();t[i]='?';return Q(`Find the missing number: ${t.join(', ')}, ${nx}`,mc(ans,[ans+1,ans-2,ans+3,ans*2]),`Rule: ${rule}. The missing term is ${ans}.`);}
+ return Q(`What comes next? ${s.join(', ')}, ?`,mc(nx,[nx+1,nx-2,nx+ (s[4]-s[3]),nx*2,nx-1]),`Rule: ${rule}. Next term: ${nx}.`);});
+
+topic('r_letser','D','Letter series',
+`Convert letters to numbers (A1 … Z26) and find the steps.<br>Common patterns: fixed jump, growing jump (+1, +2, +3), pairs moving in opposite directions (AZ, BY, CX).`,
+()=>{const k=ri(0,2);
+ if(k===0){const s=pick([2,3,4,5,-2,-3]);const a=ri(0,25);const t=[0,1,2,3,4].map(i=>LT(a+i*s));const nx=LT(a+5*s);
+  return Q(`What comes next? ${t.join(', ')}, ?`,mc(nx,[LT(a+5*s+1),LT(a+5*s-1),LT(a+6*s)],x=>x),`Each letter moves ${s>0?s+' forward':(-s)+' back'}. Next: ${nx}.`);}
+ if(k===1){const a=ri(0,6);let p=a;const t=[LT(p)];for(let i=1;i<5;i++){p+=i;t.push(LT(p));}const nx=LT(p+5);
+  return Q(`What comes next? ${t.join(', ')}, ?`,mc(nx,[LT(p+4),LT(p+6),LT(p+5+1)].concat([LT(p+3)]),x=>x),`Jumps grow by one: +1, +2, +3, +4, so next is +5: ${nx}.`);}
+ const a=ri(0,8),d=pick([1,2]);const t=[0,1,2,3].map(i=>LT(a+i*d)+LT(25-a-i*d));const nx=LT(a+4*d)+LT(25-a-4*d);
+ return Q(`What comes next? ${t.join(', ')}, ?`,mc(nx,[LT(a+4*d)+LT(25-a-4*d+1),LT(a+4*d+1)+LT(25-a-4*d),LT(25-a-4*d)+LT(a+4*d)],x=>x),`First letters move +${d}; second letters move −${d} from Z. Next: ${nx}.`);});
+
+const WORDS=['TRAIN','COACH','LEVER','BRAKE','WAGON','METRO','CLEAR','ROUTE','GUARD','TOKEN','BOARD','POINT','SHUNT','CABIN','TRACK','LIGHT','PLANE','SPEED','STEAM','SLEEP'];
+topic('r_code','D','Coding and decoding',
+`Write the alphabet with positions. Check: fixed shift (+k), reversal, opposite letters (A↔Z), or position sums.<br>Compare letter by letter between the word and its code before guessing.`,
+()=>{const k=ri(0,3);let w1=pick(WORDS),w2=pick(WORDS);while(w2===w1)w2=pick(WORDS);
+ if(k===0){const s=pick([1,2,3,-1,-2]);const c1=shiftW(w1,s),c2=shiftW(w2,s);
+  return Q(`If ${w1} is coded as ${c1}, how is ${w2} coded?`,mc(c2,[shiftW(w2,s+1),shiftW(w2,-s),c2.split('').reverse().join('')],x=>x),`Each letter is shifted ${s>0?s+' forward':(-s)+' back'}. ${w2} → ${c2}.`);}
+ if(k===1){const r=w=>w.split('').reverse().join('');const c1=r(w1),c2=r(w2);return Q(`If ${w1} is written as ${c1}, how is ${w2} written?`,mc(c2,[shiftW(c2,1),w2,c2.slice(1)+c2[0]],x=>x),`The letters are reversed. ${w2} → ${c2}.`);}
+ if(k===2){const s=pick([1,2]);const r=w=>w.split('').reverse().join('');const c1=shiftW(r(w1),s),c2=shiftW(r(w2),s);return Q(`If ${w1} is coded as ${c1}, how is ${w2} coded?`,mc(c2,[shiftW(w2,s),r(w2),shiftW(r(w2),-s)],x=>x),`Reverse the word, then shift each letter +${s}. ${w2} → ${c2}.`);}
+ const v=w=>w.split('').reduce((a,c)=>a+LI(c)+1,0);return Q(`If ${w1} = ${v(w1)} (sum of letter positions), what is ${w2}?`,mc(v(w2),[v(w2)+1,v(w2)-2,v(w2)+5]),`${w2.split('').map(c=>LI(c)+1).join(' + ')} = ${v(w2)}.`);});
+
+topic('r_rank','D','Ranking',
+`Total = position from left + position from right − 1.<br>Position from the other end = total − position + 1.<br>People between two persons = total − (sum of their positions from their respective ends), when they do not overlap.`,
+()=>{const k=ri(0,3);
+ if(k===0){const a=ri(5,30),b=ri(5,30);return Q(`In a queue, Meena is ${a}th from the front and ${b}th from the back. How many people are in the queue?`,mc(a+b-1,[a+b,a+b+1,a+b-2]),`${a} + ${b} − 1 = ${a+b-1}.`);}
+ if(k===1){const n=ri(30,60),p=ri(5,n-5);return Q(`In a class of ${n} students, Arun ranks ${p}th from the top. What is his rank from the bottom?`,mc(n-p+1,[n-p,n-p+2,p+1]),`${n} − ${p} + 1 = ${n-p+1}.`);}
+ if(k===2){const n=ri(30,60),p=ri(5,15),q=ri(5,15);const btw=n-p-q;if(btw<1)return T.r_rank.gen();return Q(`In a row of ${n} people, A is ${p}th from the left and B is ${q}th from the right. How many people stand between A and B?`,mc(btw,[btw+1,btw-1,btw+2]),`${n} − (${p} + ${q}) = ${btw}.`);}
+ const a=ri(5,15),b=ri(8,20),na=ri(a+5,a+20);return Q(`A is ${a}th from the left and B is ${b}th from the right in a row. They swap places, and A becomes ${na}th from the left. How many are in the row?`,mc(na+b-1,[na+b,a+b-1,na+a-1]),`After the swap, A stands where B stood: ${na}th from left and ${b}th from right. Total = ${na} + ${b} − 1 = ${na+b-1}.`);});
+
+topic('r_arr','D','Arrangements',
+`Draw the line or circle first. Facing north: your right is the viewer's right. Facing the centre of a circle, left and right swap compared with facing out.<br>Place fixed people first (ends, middle, opposite), then fill the rest.`,null,[
+ {q:'J, K, L, M and N sit in a row facing north. L sits at the right end. J sits second to the left of L. K sits between J and N. Who sits immediately right of J?',o:['M','K','L','N'],a:0,e:'L 5, J 3. K between J and N means K 2, N 1, so M is 4, just right of J.'},
+ {q:'P, Q, R and S sit around a square table facing the centre. P is opposite R. Q is immediately to the left of P. Who is immediately to the right of P?',o:['S','Q','R','Cannot be determined'],a:0,e:"P's neighbours are Q and S. Q is on one side, so S is on the other."},
+ {q:'In a queue, Asha is 9th from the front and Bina is 15th from the back. There are 3 people between them, with Asha ahead. How many are in the queue?',o:['27','26','28','24'],a:0,e:'Bina is 9 + 4 = 13th from the front. Total = 13 + 15 − 1 = 27.'},
+ {q:'Seven people sit in a row facing north. K is 4th from the left and L is 2nd to the right of K. What is L\'s position from the right end?',o:['2nd','3rd','1st','4th'],a:0,e:'L is 6th from the left, so 7 − 6 + 1 = 2nd from the right.'},
+ {q:'Five cabins A–E stand in a line. B is to the right of A but left of C. D is at the left end. E is between A and B. Which cabin is in the middle?',o:['E','A','B','C'],a:0,e:'D, A, E, B, C. The middle is E.'},
+ {q:'Eight friends sit around a circle facing the centre. G is third to the left of H. How many people sit between G and H when counted the other way round?',o:['4','2','3','5'],a:0,e:'Going one way there are 2 people between them; 8 − 2 − 2 = 4 the other way.'}]);
+
+/* ---------- building questions ---------- */
+function make(t,seed){const tp=T[t];R=rng(seed);let q;
+ if(tp.bank){const it=tp.bank[seed%tp.bank.length];q=Object.assign({},it);if(!tp.fixed){const ord=shuf(it.o.map((_,i)=>i));q.o=ord.map(i=>it.o[i]);q.a=ord.indexOf(it.a);}}
+ else q=tp.gen();
+ R=Math.random;q.t=t;q.seed=seed;return q;}
+
+</script>
+<script>
+/* ===== Line Clear 40 — app ===== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=n=>Math.floor(Math.random()*n);
+const KEY='lineclear40.v1',RUN='lineclear40.run';
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const dAdd=(s,n)=>{const [y,m,d]=s.split('-').map(Number);return ymd(new Date(y,m-1,d+n));};
+const nice=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-IN',{day:'numeric',month:'short'});};
+const f2=n=>{const v=Math.round(n*100)/100;return (v<0?'−':'')+Math.abs(v).toString();};
+
+/* ---------- plan ---------- */
+const A1=['m_num','m_lcm','s_units','m_ratio','m_avg','s_density','m_pct','m_pl','s_motion','m_tsd','m_work','s_work','m_alg','m_ap','s_heat','m_geo','m_trig','s_elec','m_mens','m_prob','s_lever','m_stat','s_fric'];
+const A2=['m_pct','m_pl','m_tsd','m_work','s_elec','m_mens','m_prob'];
+const B1=['d_table','d_bar','d_line','d_pie','d_venn','d_scatter','d_ds','d_multi','d_arr','d_curve'];
+const C1=['l_syl','l_rc','l_blood','l_clock','l_rc','l_cal','l_bin','l_rc','l_assume','l_puzzle'];
+const D1=['r_numser','r_code','r_analogy','r_rank','r_letser','r_arr'];
+const PLAN=[];
+for(let d=1;d<=30;d++)PLAN.push({type:'learn',tp:{A:d<=23?A1[d-1]:A2[d-24],B:B1[(d-1)%10],C:C1[(d-1)%10],D:D1[(d-1)%6]},rev:d>23});
+PLAN.push({type:'mock',kind:'A',title:'Sectional test: Maths and science'},{type:'mock',kind:'B',title:'Sectional test: Data analysis'},{type:'mock',kind:'CD',title:'Sectional test: Logic, reading and mental reasoning'},{type:'mock',kind:'full',title:'Full mock 1'},{type:'weak',title:'Weak-topic repair'},{type:'mock',kind:'full',title:'Full mock 2'},{type:'weak',title:'Weak-topic repair'},{type:'mock',kind:'full',title:'Full mock 3'},{type:'mock',kind:'full',title:'Full mock 4'},{type:'final',title:'Final mixed revision'},{type:'mock',kind:'full',exam:true,title:'Final exam'});
+const N=PLAN.length;
+const MOCK={full:{n:100,min:120,title:'Full mock test'},A:{n:30,min:36,title:'Sectional: Maths and science'},B:{n:30,min:36,title:'Sectional: Data analysis'},CD:{n:40,min:48,title:'Sectional: Logic, reading and mental reasoning'}};
+const BY={A:[],B:[],C:[],D:[]};for(const t in T)BY[T[t].sec].push(t);
+const MATH=BY.A.filter(t=>t[0]==='m'),SCI=BY.A.filter(t=>t[0]==='s'),LOGIC=BY.C.filter(t=>t!=='l_rc');
+function dayLabel(d){const P=PLAN[d-1];if(P.type==='learn')return ['A','B','C','D'].map(k=>T[P.tp[k]].name).join(', ');return P.exam?'100 questions, 2 hours, exam marking':P.title;}
+
+/* ---------- state ---------- */
+const blank=()=>({v:1,updatedAt:0,days:{},dates:[],topic:{},mistakes:[],mocks:[],best:0});
+function load(){try{const r=localStorage.getItem(KEY);if(r)return Object.assign(blank(),JSON.parse(r));}catch(e){}return blank();}
+let S=load();
+function writeLocal(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function save(){S.updatedAt=Date.now();S.owner=AU?AU.u:(S.owner||null);writeLocal();queueRemote();queueSync();}
+let dbRef=null,wTimer=null,writing=false,again=false,syncNote='';
+function queueRemote(){if(!dbRef)return;clearTimeout(wTimer);wTimer=setTimeout(pushRemote,1200);}
+async function pushRemote(){if(!dbRef)return;if(writing){again=true;return;}writing=true;try{await dbRef.set({json:JSON.stringify(S),updatedAt:S.updatedAt});syncNote='Progress saved to your Claude account';}catch(e){syncNote='Saved on this device';}writing=false;if(again){again=false;pushRemote();}}
+(async()=>{try{if(!window.claude||!claude.use)return;const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;
+ dbRef=db.doc('data/users/'+id+'/progress');const snap=await dbRef.get();
+ if(snap.exists){const d=snap.data();if(d&&d.json&&(d.updatedAt||0)>(S.updatedAt||0)){S=Object.assign(blank(),JSON.parse(d.json));try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}if(!Z)render();}else if(S.updatedAt>(d.updatedAt||0))pushRemote();}
+ else if(S.updatedAt)pushRemote();
+ syncNote='Progress saved to your Claude account';if(!Z)render();}catch(e){dbRef=null;}})();
+let SAMPLE=null;(async()=>{try{if(window.claude&&claude.use){SAMPLE=await claude.use('sample');if(SAMPLE&&!Z)render();}}catch(e){SAMPLE=null;}})();
+
+
+/* ---------- account and sync (phone + laptop) ---------- */
+const APP_ID='rrb-station-master';
+const CFG=window.LC_CONFIG;
+const API=(CFG&&typeof CFG.api==='string'&&!/YOUR-/i.test(CFG.api))?CFG.api.replace(/\/+$/,''):null;
+const HAS_API=API!==null;
+const AUTHK='lineclear.auth',OFFK='lineclear.offline';
+let AU=(()=>{try{return JSON.parse(localStorage.getItem(AUTHK)||'null');}catch(e){return null;}})();
+const SYNC={state:'idle',last:0,busy:false,again:false,timer:null};
+async function api(p,o){o=o||{};const h={'Content-Type':'application/json'};if(AU)h.Authorization='Bearer '+AU.t;
+ const r=await fetch(API+p,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined});
+ let j={};try{j=await r.json();}catch(e){}if(!r.ok){const e=new Error(j.error||('Server error '+r.status));e.status=r.status;throw e;}return j;}
+function ago(t){const s=Math.round((Date.now()-t)/1000);if(s<60)return 'just now';const m=Math.round(s/60);if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<24)return h+' h ago';return Math.round(h/24)+' d ago';}
+function syncText(){return SYNC.state==='ok'?`synced ${ago(SYNC.last)}`:SYNC.state==='offline'?'not synced (offline). Progress is safe on this device and will sync when you reconnect.':SYNC.state==='busy'?'syncing…':'not synced yet';}
+function queueSync(){if(!HAS_API||!AU)return;clearTimeout(SYNC.timer);SYNC.timer=setTimeout(syncNow,1500);}
+function strip(s){const c=Object.assign({},s);delete c.updatedAt;delete c.owner;return JSON.stringify(c);}
+async function syncNow(){if(!HAS_API||!AU)return;if(SYNC.busy){SYNC.again=true;return;}SYNC.busy=true;SYNC.state='busy';
+ try{const r=await api('/api/progress/'+APP_ID,{method:'PUT',body:{state:Object.assign({},S,{owner:undefined})}});
+  if(r.state){const before=strip(S);const m=mergeState(S,r.state);S=Object.assign(blank(),m);S.owner=AU.u;writeLocal();if(!Z&&strip(S)!==before)render(true);}
+  SYNC.state='ok';SYNC.last=Date.now();}
+ catch(e){if(e.status===401){SYNC.busy=false;signOut(true);return;}SYNC.state='offline';}
+ SYNC.busy=false;if(SYNC.again){SYNC.again=false;syncNow();}
+ const n=document.querySelector('.sync');if(n&&AU&&!Z)n.textContent=(AU.n||AU.u)+': '+syncText();}
+function signOut(expired){AU=null;try{localStorage.removeItem(AUTHK);}catch(e){}S=blank();writeLocal();clearRun();SYNC.state='idle';if(Z){clearInterval(tick);Z=null;$('#quiz').hidden=true;document.body.classList.remove('quizzing');}render();showAuth('in',expired?'Your session expired. Sign in again to keep syncing.':'');}
+function hideAuth(){const el=$('#auth');if(el){el.hidden=true;el.innerHTML='';}}
+function showAuth(mode,note){let el=$('#auth');if(!el){el=document.createElement('div');el.id='auth';document.body.appendChild(el);}el.hidden=false;const reg=mode==='up';
+ el.innerHTML=`<div class="authbox"><div class="board sm"><div class="hi">लाइन क्लियर</div><div class="en">Line Clear</div></div>
+ <h1>${reg?'Create your account':'Sign in'}</h1><p class="lead">Use the same account on your phone and laptop. Your streak, scores and mistake book stay in sync.</p>
+ <form id="af" novalidate>${reg?`<label>Your name<input name="name" autocomplete="name" maxlength="60"></label>`:''}
+ <label>Username<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+ <label>Password<input name="password" type="password" autocomplete="${reg?'new-password':'current-password'}" required></label>
+ ${reg?'<p class="fine">Username: 3–30 letters, numbers, dots or underscores. Password: at least 6 characters.</p>':''}
+ <p class="err" role="alert"></p><button class="btn" type="submit">${reg?'Create account':'Sign in'}</button></form>
+ <button class="lnk" data-a="authmode" data-m="${reg?'in':'up'}">${reg?'Already have an account? Sign in':'New here? Create an account'}</button>
+ <button class="lnk quiet" data-a="offline">Use without an account on this device</button></div>`;
+ if(note)el.querySelector('.err').textContent=note;
+ el.querySelector('#af').addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target,btn=f.querySelector('button'),err=f.querySelector('.err');
+  const body={username:f.username.value.trim(),password:f.password.value};if(reg)body.name=f.name.value.trim();
+  btn.disabled=true;err.textContent='';btn.textContent=reg?'Creating account…':'Signing in…';
+  try{const r=await api(reg?'/api/auth/register':'/api/auth/login',{method:'POST',body});
+   AU={t:r.token,u:r.user.username,n:r.user.name};try{localStorage.setItem(AUTHK,JSON.stringify(AU));localStorage.removeItem(OFFK);}catch(e){}
+   if(S.owner&&S.owner!==AU.u){S=blank();clearRun();}S.owner=AU.u;writeLocal();hideAuth();render();syncNow();}
+  catch(e){err.textContent=e.status?e.message:"Can't reach the server. Check your internet. The free server can take up to a minute to wake up, so try again shortly.";btn.disabled=false;btn.textContent=reg?'Create account':'Sign in';}});}
+function acctCard(){if(!HAS_API)return '';
+ if(!AU)return `<div class="card"><h3>Sync across devices</h3><p class="fine">You're using Line Clear on this device only. Sign in to keep your progress in sync between your phone and laptop.</p><button class="btn sm" data-a="signin">Sign in or create an account</button></div>`;
+ return `<div class="card"><h3>Account</h3><p class="fine">Signed in as <b>${esc(AU.n||AU.u)}</b> (${esc(AU.u)}): ${syncText()}</p><div class="row" style="margin-top:10px"><button class="btn sm" data-a="syncnow">Sync now</button><button class="btn ghost sm" data-a="signout">Sign out</button></div></div>`;}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow();});
+window.addEventListener('online',()=>syncNow());
+
+/* ---------- derived ---------- */
+function streak(){const set=new Set(S.dates);let d=today();if(!set.has(d))d=dAdd(d,-1);let n=0;while(set.has(d)){n++;d=dAdd(d,-1);}return n;}
+function nextDay(){for(let d=1;d<=N;d++)if(!S.days[d])return d;return N+1;}
+function dayDoneToday(){for(const d in S.days)if(S.days[d].date===today())return +d;return 0;}
+function acc(t){const r=S.topic[t];return r&&r[0]?r[1]/r[0]:null;}
+function projected(){const sec={A:[0,0],B:[0,0],C:[0,0],D:[0,0]};let att=0;for(const t in S.topic){if(!T[t])continue;const [a,c]=S.topic[t];sec[T[t].sec][0]+=a;sec[T[t].sec][1]+=c;att+=a;}
+ if(att<20)return null;let m=0;const out={};for(const k in sec){const [a,c]=sec[k];const ac=a?c/a:0;out[k]={a,ac};m+=a?SEC[k].marks*(ac-(1-ac)/3):0;}return {m:Math.max(0,m),sec:out};}
+function weakest(n){return Object.keys(T).filter(t=>S.topic[t]&&S.topic[t][0]>=3).sort((a,b)=>acc(a)-acc(b)).slice(0,n);}
+
+/* ---------- building sets ---------- */
+function pickRC(n,used){used.rcp=used.rcp||new Set();const out=[];let guard=0;while(out.length<n&&guard++<20){let ps=[0,1,2,3,4].filter(p=>!used.rcp.has(p));if(!ps.length){used.rcp.clear();ps=[0,1,2,3,4];}const p=ps[rnd(ps.length)];used.rcp.add(p);
+ const need=n-out.length;const ks=need>=4?[0,1,2,3]:[0,1,2,3].sort(()=>Math.random()-.5).slice(0,need).sort();ks.forEach(k=>out.push({t:'l_rc',seed:p*4+k+20*(1+rnd(5000))}));}return out;}
+function pickItems(t,n,used){if(t==='l_rc')return pickRC(n,used);const tp=T[t];const out=[];
+ if(tp.bank){const L=tp.bank.length;used[t]=used[t]||new Set();for(let i=0;i<n;i++){let c=[...Array(L).keys()].filter(x=>!used[t].has(x));if(!c.length){used[t].clear();c=[...Array(L).keys()];}const x=c[rnd(c.length)];used[t].add(x);out.push({t,seed:x+L*(1+rnd(5000))});}}
+ else for(let i=0;i<n;i++)out.push({t,seed:1+rnd(2e9)});return out;}
+function draw(list,n,used){const out=[];for(let i=0;i<n;i++)out.push(...pickItems(list[rnd(list.length)],1,used));return out;}
+function buildMock(kind){const u={};let it=[];
+ if(kind==='full'||kind==='A')it.push(...draw(MATH,18,u),...draw(SCI,12,u));
+ if(kind==='full'||kind==='B')it.push(...draw(BY.B,30,u));
+ if(kind==='full'||kind==='CD')it.push(...draw(LOGIC,12,u),...pickItems('l_rc',8,u),...draw(BY.D,20,u));return it;}
+function buildDay(d){const P=PLAN[d-1];const u={};let it=[];
+ if(P.type==='learn'){const cnt={A:[6,3],B:[6,3],C:[4,2],D:[4,2]};for(const k of ['A','B','C','D']){const t=P.tp[k];const prev=[...new Set(PLAN.slice(0,d-1).filter(p=>p.type==='learn').map(p=>p.tp[k]))].filter(x=>x!==t);const [n1,n2]=cnt[k];
+   it.push(...pickItems(t,prev.length?n1:n1+n2,u));if(prev.length)it.push(...draw(prev,n2,u));}return it;}
+ if(P.type==='weak'){let w=weakest(6);if(w.length<3)w=Object.keys(T).sort(()=>Math.random()-.5).slice(0,6);for(let i=0;i<30;i++)it.push(...pickItems(w[i%w.length],1,u));return it;}
+ return [...draw(BY.A,9,u),...draw(BY.B,9,u),...draw(LOGIC,4,u),...pickItems('l_rc',2,u),...draw(BY.D,6,u)];}
+
+/* ---------- icons ---------- */
+const IC={
+ today:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="9" rx="1.5"/><path d="M8 14v6M16 14v6"/></svg>',
+ route:'<svg viewBox="0 0 24 24"><path d="M9 3v18M15 3v18M9 6h6M9 10h6M9 14h6M9 18h6"/></svg>',
+ practice:'<svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 11h8M8 15h5"/></svg>',
+ mock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 13V9M10 3h4"/></svg>',
+ review:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v4h4"/></svg>',
+ x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+ grid:'<svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>'};
+
+/* ---------- views ---------- */
+const VIEWS=['today','route','practice','mocks','review'];
+function view(){const h=(location.hash||'').slice(1);return VIEWS.includes(h)?h:'today';}
+function render(keep){const v=view();document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===v?'page':'false'));
+ const st=streak();$('#chip').innerHTML=`<span class="lamp ${dayDoneToday()?'go':(st?'amber':'off')}"></span>${st} day${st===1?'':'s'}`;
+ $('#view').innerHTML=({today:vToday,route:vRoute,practice:vPractice,mocks:vMocks,review:vReview})[v]();if(!keep)window.scrollTo(0,0);}
+window.addEventListener('hashchange',()=>{if(!Z)render();});
+
+function runSaved(){try{const r=localStorage.getItem(RUN);return r?JSON.parse(r):null;}catch(e){return null;}}
+function vToday(){const done=dayDoneToday();const nd=nextDay();const st=streak();const run=runSaved();
+ if(nd>N){const fx=S.days[N];return `<section class="wrap"><div class="boardwrap"><div class="board"><div class="hi">लाइन क्लियर</div><div class="en">Line clear</div><div class="sub">40-day plan and final exam complete</div></div><div class="posts"><span></span><span></span></div></div>
+ <p class="lead">Final exam score: <b>${fx?f2(fx.m):'—'} / 100</b>. Keep taking a full mock every other day until the real exam and keep the mistake book empty.</p><div class="row"><a class="btn" href="#mocks">Take a full mock</a><a class="btn ghost" href="#review">Open mistake book</a></div></section>`;}
+ const d=done||nd;const P=PLAN[d-1];const left=N-(done?d:d-1);
+ let topics='';if(P.type==='learn'){topics=`<ul class="tlist">${['A','B','C','D'].map(k=>{const t=P.tp[k];return `<li class="s${k}"><details><summary><span class="tn">${T[t].name}</span><span class="ts">${SEC[k].short}</span></summary><div class="notes">${T[t].notes}</div></details></li>`;}).join('')}</ul>`;}
+ else topics=`<p class="lead">${P.exam?'A full 100-question paper in 2 hours, marked exactly like the CBT: +1 right, −⅓ wrong, 0 if left. Sit it in one go, at the time of day your real exam starts, with no breaks and no notes.':P.type==='mock'?`${MOCK[P.kind].n} questions in ${MOCK[P.kind].min} minutes, exam rules: +1 right, −⅓ wrong.`:P.type==='weak'?'30 questions from the topics where your accuracy is lowest.':'30 mixed questions across all four sections.'}</p>`;
+ const cta=done?`<div class="cleared"><span class="lamp go big"></span><div><b>Day ${d} cleared.</b> ${d<N?(PLAN[d].exam?`Your final exam is ready tomorrow.`:`Day ${d+1} is ready tomorrow and keeps your streak going.`):''}</div></div>${d<N?`<button class="btn ghost" data-a="day" data-d="${d+1}">${PLAN[d]&&PLAN[d].exam?'Start the final exam now':`Start day ${d+1} early`}</button>`:''}`
+  :`<button class="btn" data-a="day" data-d="${d}">${P.type==='mock'?(P.exam?'Start the final exam':`Start ${P.title.toLowerCase().startsWith('full')?P.title.toLowerCase():'the test'}`):`Start day ${d}: 30 questions`}</button>`;
+ const pr=projected();const lastM=S.mocks.filter(m=>m.kind==='full').slice(-1)[0];
+ return `<section class="wrap">
+ ${run?`<div class="resume"><div><b>Unfinished set</b><span>${esc(run.title)}: question ${run.i+1} of ${run.items.length}</span></div><button class="btn sm" data-a="resume">Resume</button></div>`:''}
+ <div class="boardwrap"><div class="board"><div class="hi">दिन ${d}</div><div class="en">Day ${d}</div><div class="sub">${P.exam?'Final exam: 100 questions, 2 hours':`${left} day${left===1?'':'s'} left on the line`}</div></div><div class="posts"><span></span><span></span></div></div>
+ <div class="streak"><span class="lamp ${done?'go':(st?'amber':'off')}"></span><div><b>${st}-day streak</b><span>${done?'Signal green for today.':(st?'Clear today\'s set to keep it.':'Clear today\'s set to start one.')} Best: ${S.best}</span></div></div>
+ <h2>${P.type==='learn'?(P.rev?'Today\'s line: revision':'Today\'s line'):P.title}</h2>${topics}${cta}
+ <div class="card proj"><h3>Projected score</h3>${pr?`<div class="pnum"><b>${f2(pr.m)}</b><span>/ 100</span></div><div class="bars">${['A','B','C','D'].map(k=>`<div class="br s${k}"><span>${SEC[k].short}</span><i><em style="width:${Math.round((pr.sec[k].ac||0)*100)}%"></em></i><small>${pr.sec[k].a?Math.round(pr.sec[k].ac*100)+'%':'—'}</small></div>`).join('')}</div>
+ <p class="fine">From your accuracy so far, if you attempt every question.${lastM?` Last full mock: ${f2(lastM.m)}.`:''} A score of 98 leaves room for one wrong answer at most, so aim for 99% accuracy before the exam.</p>`:`<p class="fine">Answer 20 questions to see an estimate. A score of 98 with −⅓ marking leaves room for one wrong answer at most.</p>`}</div>
+ ${HAS_API&&AU?`<p class="fine sync">${esc(AU.n||AU.u)}: ${syncText()}</p>`:(syncNote?`<p class="fine sync">${syncNote}</p>`:'')}</section>`;}
+
+function vRoute(){const nd=nextDay();let h=`<section class="wrap"><h1>Your 40-day line</h1><p class="lead">Days 1–30 teach every topic once, with earlier topics mixed back in. Days 31–40 are tests and repair. Day 41 is the final exam: 2 hours, 100 questions.</p><ol class="route">`;
+ for(let d=1;d<=N;d++){if(d===1)h+=`<li class="grp">Learn and practise</li>`;if(d===31)h+=`<li class="grp">Test and repair</li>`;if(PLAN[d-1].exam)h+=`<li class="grp">Exam day</li>`;const r=S.days[d];const cls=r?'done':(d===nd?'now':'');const P=PLAN[d-1];
+  h+=`<li class="stn ${cls}"><span class="node"></span><button class="sb" data-a="${r?'redo':(d===nd?'day':'peek')}" data-d="${d}"><b>Day ${d}${P.exam?' · Final exam':P.type==='mock'?' · Test':''}</b><span>${dayLabel(d)}</span>${r?`<small>Cleared ${nice(r.date)}: ${f2(r.m)} / ${r.n} marks</small>`:(d===nd?'<small>Next stop</small>':'')}</button></li>`;}
+ return h+`</ol></section>`;}
+
+function vPractice(){const opts=Object.keys(T).map(t=>`<option value="${t}">${T[t].name}</option>`).join('');
+ let h=`<section class="wrap"><h1>Practice by topic</h1><p class="lead">Tap a topic for 10 fresh questions. Practice doesn't affect your streak.</p>`;
+ if(SAMPLE)h+=`<div class="card ai"><h3>New questions from Claude</h3><p class="fine">Claude writes 5 original exam-style questions on any topic, for when you've seen the built-in ones too often.</p><div class="row"><select id="aiTopic" aria-label="Topic">${opts}</select><button class="btn sm" data-a="ai">Write 5 questions</button></div><p class="fine" id="aiMsg" role="status"></p></div>`;
+ for(const k of ['A','B','C','D']){h+=`<h2 class="sh s${k}">${SEC[k].name}<span>${SEC[k].marks} marks</span></h2><ul class="plist">`;
+  for(const t of BY[k]){const a=acc(t),n=S.topic[t]?S.topic[t][0]:0;h+=`<li><button class="pt" data-a="drill" data-t="${t}"><span>${T[t].name}</span><small class="${a===null?'':a>=.9?'good':a>=.7?'mid':'low'}">${a===null?'Not tried':Math.round(a*100)+'% of '+n}</small></button><details><summary>Notes</summary><div class="notes">${T[t].notes}</div></details></li>`;}
+  h+=`</ul>`;}
+ return h+`</section>`;}
+
+function spark(ms){if(ms.length<2)return '';const W=300,H=70;const xs=ms.map((_,i)=>8+i*(W-16)/(ms.length-1));const Y=v=>H-8-(H-16)*v/100;
+ return `<svg viewBox="0 0 ${W} ${H}" class="spark" role="img" aria-label="Full mock scores"><line x1="0" x2="${W}" y1="${Y(98)}" y2="${Y(98)}" class="tgt"/><polyline points="${ms.map((m,i)=>xs[i].toFixed(1)+','+Y(m.m).toFixed(1)).join(' ')}" class="sl"/>${ms.map((m,i)=>`<circle cx="${xs[i].toFixed(1)}" cy="${Y(m.m).toFixed(1)}" r="3.5" class="sd"/>`).join('')}</svg><p class="fine">Dashed line: your target of 98.</p>`;}
+function vMocks(){const full=S.mocks.filter(m=>m.kind==='full');
+ return `<section class="wrap"><h1>Mock tests</h1><p class="lead">Same pattern as the CBT: 100 questions, 120 minutes, +1 for a right answer, −⅓ for a wrong one, 0 if you leave it.</p>
+ <div class="mgrid"><button class="mk main" data-a="mock" data-k="full"><b>Full mock</b><span>100 questions · 120 min</span></button>${['A','B','CD'].map(k=>`<button class="mk" data-a="mock" data-k="${k}"><b>${MOCK[k].title.replace('Sectional: ','')}</b><span>${MOCK[k].n} questions · ${MOCK[k].min} min</span></button>`).join('')}</div>
+ <h2>Your scores</h2>${S.mocks.length?spark(full.slice(-10))+`<ul class="hist">${S.mocks.slice().reverse().slice(0,15).map(m=>`<li><span>${esc(m.title)}<small>${nice(m.date)} · ${m.c} right, ${m.w} wrong</small></span><b>${f2(m.m)}<small>/${m.n}</small></b></li>`).join('')}</ul>`:'<p class="fine">No tests yet. Your first sectional test is on day 31, but you can take one any time.</p>'}</section>`;}
+
+function vReview(){const w=weakest(6);let att=0,cor=0;for(const t in S.topic){att+=S.topic[t][0];cor+=S.topic[t][1];}const dd=Object.keys(S.days).length;
+ return `<section class="wrap"><h1>Review</h1>
+ ${acctCard()}
+ <div class="stats"><div><b>${att}</b><span>questions</span></div><div><b>${att?Math.round(cor/att*100)+'%':'—'}</b><span>accuracy</span></div><div><b>${dd}/${N}</b><span>days cleared</span></div></div>
+ <div class="card"><h3>Mistake book</h3><p class="fine">${S.mistakes.length?`${S.mistakes.length} question${S.mistakes.length===1?'':'s'} you got wrong. Answer one correctly here and it leaves the book.`:'Empty. Questions you get wrong land here for a second try.'}</p>${S.mistakes.length?`<button class="btn sm" data-a="mistakes">Retry ${Math.min(20,S.mistakes.length)} mistake${Math.min(20,S.mistakes.length)===1?'':'s'}</button>`:''}</div>
+ <h2>Weakest topics</h2>${w.length?`<ul class="plist">${w.map(t=>`<li><button class="pt" data-a="drill" data-t="${t}"><span>${T[t].name}</span><small class="${acc(t)>=.9?'good':acc(t)>=.7?'mid':'low'}">${Math.round(acc(t)*100)}% of ${S.topic[t][0]}</small></button></li>`).join('')}</ul>`:'<p class="fine">Answer at least 3 questions in a topic to rank it here.</p>'}
+ <h2>Exam at a glance</h2><table class="dt glance"><tbody>${['A','B','C','D'].map(k=>`<tr><th>${SEC[k].name}</th><td>${SEC[k].marks}</td></tr>`).join('')}<tr><th>Total, 120 minutes, −⅓ per wrong answer</th><td>100</td></tr></tbody></table>
+ <p class="fine">Pattern as published for RRB Station Master CEN 08/2026. Check your regional RRB website for official updates.</p>
+ <button class="btn ghost danger" data-a="reset">Reset all progress</button></section>`;}
+
+/* ---------- sessions ---------- */
+let Z=null;
+function startSession(o){const qs=o.items.map(it=>it.ai?Object.assign({},it.ai):make(it.t,it.seed));const n=qs.length;
+ Z=Object.assign({ans:Array(n).fill(null),shown:Array(n).fill(false),flags:Array(n).fill(false),times:Array(n).fill(0),i:0,t0:Date.now()},o,{qs});
+ if(o.minutes&&!Z.end)Z.end=Date.now()+o.minutes*60000;Z.qt=Date.now();openQuiz();}
+function saveRun(){if(!Z)return;try{localStorage.setItem(RUN,JSON.stringify({kind:Z.kind,title:Z.title,day:Z.day,mock:Z.mock,mkind:Z.mkind,minutes:Z.minutes,end:Z.end,items:Z.items,ans:Z.ans,shown:Z.shown,flags:Z.flags,times:Z.times,i:Z.i,t0:Z.t0}));}catch(e){}}
+function clearRun(){try{localStorage.removeItem(RUN);}catch(e){}}
+function startDay(d){const P=PLAN[d-1];if(P.type==='mock'){const it=buildMock(P.kind);startSession({kind:'day',day:d,mock:true,mkind:P.kind,title:`Day ${d}: ${P.title}`,items:it,minutes:MOCK[P.kind].min});}
+ else startSession({kind:'day',day:d,title:`Day ${d}`,items:buildDay(d)});}
+function startMock(k){startSession({kind:'mock',mock:true,mkind:k,title:MOCK[k].title,items:buildMock(k),minutes:MOCK[k].min});}
+function startDrill(t){startSession({kind:'drill',title:T[t].name,items:pickItems(t,t==='l_rc'?8:10,{})});}
+function startMistakes(){const it=S.mistakes.slice().sort(()=>Math.random()-.5).slice(0,20);startSession({kind:'mistakes',title:'Mistake book',items:it});}
+
+let tick=null;
+function openQuiz(){document.body.classList.add('quizzing');$('#quiz').hidden=false;clearInterval(tick);tick=setInterval(updTimer,1000);renderQ();saveRun();}
+function closeQuiz(){clearInterval(tick);Z=null;$('#quiz').hidden=true;$('#quiz').innerHTML='';document.body.classList.remove('quizzing');render();}
+function mmss(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+pad(s%60);}
+function updTimer(){if(!Z||Z.done)return;const el=$('#tm');if(Z.end){const left=Z.end-Date.now();if(el){el.textContent=mmss(left);el.classList.toggle('low',left<5*60000);}if(left<=0)finish();}else if(el)el.textContent=mmss(Date.now()-Z.t0);}
+function stamp(){if(!Z)return;Z.times[Z.i]+=Date.now()-Z.qt;Z.qt=Date.now();}
+function plain(h){const d=document.createElement('div');d.innerHTML=h;return d.textContent.replace(/\s+/g,' ').trim();}
+
+function renderQ(){const q=Z.qs[Z.i],n=Z.qs.length,j0=Z.ans[Z.i],sh=Z.shown[Z.i],tp=T[q.t];const sec=tp?tp.sec:'A';
+ const opt=q.o.map((o,j)=>{let c='op';if(Z.mock){if(j0===j)c+=' sel';}else if(sh){if(j===q.a)c+=' ok';else if(j===j0)c+=' no';}return `<button class="${c}" data-a="pick" data-j="${j}" ${(!Z.mock&&sh)?'aria-disabled="true"':''}><span class="ol">${'ABCDE'[j]}</span><span class="ot"></span></button>`;}).join('');
+ const foot=Z.mock?`<button class="btn ghost sm" data-a="prev" ${Z.i?'':'disabled'}>Previous</button><button class="btn ghost sm ${Z.flags[Z.i]?'flag':''}" data-a="flag">${Z.flags[Z.i]?'Marked':'Mark'}</button><button class="btn sm" data-a="${Z.i<n-1?'next':'submit'}">${Z.i<n-1?'Save and next':'Submit test'}</button>`
+  :(sh?`<button class="btn" data-a="${Z.i<n-1?'next':'finish'}">${Z.i<n-1?'Next question':'See results'}</button>`:`<button class="btn ghost" data-a="skip">Skip and show answer</button>`);
+ $('#quiz').innerHTML=`<div class="qh"><button class="ib" data-a="close" aria-label="Close">${IC.x}</button><div class="qt">${esc(Z.title)}</div>${Z.mock?`<button class="ib" data-a="pal" aria-label="All questions">${IC.grid}</button>`:''}<div class="tm" id="tm"></div></div>
+ <div class="qp"><i style="width:${((Z.i+1)/n*100).toFixed(1)}%"></i></div>
+ <div class="qb" id="qb"><div class="qm"><span>Question ${Z.i+1} of ${n}</span><span class="tag s${sec}">${tp?tp.name:'Claude question'}</span></div>
+ ${q.p?`<details class="psg" ${(Z.i===0||Z.qs[Z.i-1].pi!==q.pi)?'open':''}><summary>${(Z.i===0||Z.qs[Z.i-1].pi!==q.pi)?'Passage':'Passage (same as the last question)'}</summary><div class="ptx">${q.p}</div></details>`:''}${q.v?`<div class="vis">${q.v}</div>`:''}
+ <div class="qx" id="qx"></div><div class="opts">${opt}</div><div id="fb"></div></div>
+ <div class="qf">${foot}</div>${Z.mock&&Z.pal?palette():''}`;
+ if(q.ai){$('#qx').textContent=q.q;$('#qx').classList.add('pre');}else $('#qx').innerHTML=q.q;
+ document.querySelectorAll('#quiz .op .ot').forEach((el,j)=>{if(q.ai)el.textContent=q.o[j];else el.innerHTML=q.o[j];});
+ if(!Z.mock&&sh)showFb();updTimer();$('#qb').scrollTop=0;}
+function showFb(){const q=Z.qs[Z.i],j0=Z.ans[Z.i];const ok=j0===q.a;const fb=$('#fb');
+ fb.innerHTML=`<div class="fbx ${ok?'good':j0===null?'skip':'bad'}" role="status"><b>${ok?'Correct':j0===null?`Answer: ${'ABCDE'[q.a]}`:`Not quite. Answer: ${'ABCDE'[q.a]}`}</b><p class="ex"></p>${(!ok&&SAMPLE)?'<button class="lnk" data-a="explain">Ask Claude to explain this step by step</button><div class="aiex pre" aria-live="polite"></div>':''}</div>`;
+ const ex=fb.querySelector('.ex');if(q.ai)ex.textContent=q.e;else ex.innerHTML=q.e;requestAnimationFrame(()=>fb.scrollIntoView({block:'nearest'}));}
+function palette(){return `<div class="pal" role="dialog" aria-label="All questions"><div class="palh"><b>Questions</b><span><i class="k ans"></i>answered <i class="k fl"></i>marked</span><button class="ib" data-a="pal" aria-label="Close">${IC.x}</button></div><div class="palg">${Z.qs.map((_,i)=>`<button class="pb ${Z.ans[i]!==null?'ans':''} ${Z.flags[i]?'fl':''} ${i===Z.i?'cur':''}" data-a="go" data-i="${i}">${i+1}</button>`).join('')}</div><button class="btn" data-a="submit">Submit test</button></div>`;}
+
+function keyOf(it){return it.ai?'ai:'+it.ai.q:it.t+':'+it.seed;}
+function record(i){const q=Z.qs[i],it=Z.items[i],j=Z.ans[i];if(j===null)return;const ok=j===q.a;const t=q.t;
+ if(t&&T[t]){const r=S.topic[t]||[0,0];r[0]++;if(ok)r[1]++;S.topic[t]=r;}
+ const k=keyOf(it);S.mistakes=S.mistakes.filter(m=>keyOf(m)!==k);if(!ok){S.mistakes.push(it.ai?{ai:{q:q.q,o:q.o,a:q.a,e:q.e,t:q.t,ai:true}}:{t:it.t,seed:it.seed});if(S.mistakes.length>150)S.mistakes.shift();}}
+function choose(j){if(!Z||Z.done)return;if(Z.mock){Z.ans[Z.i]=Z.ans[Z.i]===j?null:j;saveRun();renderQ();return;}
+ if(Z.shown[Z.i])return;stamp();Z.ans[Z.i]=j;Z.shown[Z.i]=true;record(Z.i);save();saveRun();renderQ();}
+function go(i){stamp();Z.i=i;Z.pal=false;saveRun();renderQ();}
+function finish(){if(!Z||Z.done)return;stamp();Z.done=true;clearInterval(tick);
+ if(Z.mock)Z.qs.forEach((_,i)=>record(i));
+ const n=Z.qs.length;let c=0,w=0;const sec={};Z.qs.forEach((q,i)=>{const s=T[q.t]?T[q.t].sec:'A';sec[s]=sec[s]||[0,0,0];sec[s][2]++;if(Z.ans[i]===null)return;if(Z.ans[i]===q.a){c++;sec[s][0]++;}else{w++;sec[s][1]++;}});
+ const m=c-w/3;const before=streak();let first=false;
+ if(Z.kind==='day'&&!S.days[Z.day]){S.days[Z.day]={date:today(),c,w,n,m:+m.toFixed(2)};first=true;if(!S.dates.includes(today()))S.dates.push(today());}
+ if(Z.mock)S.mocks.push({ts:Date.now(),date:today(),kind:Z.mkind,title:Z.title,c,w,n,m:+m.toFixed(2)});if(S.mocks.length>60)S.mocks.shift();
+ S.best=Math.max(S.best||0,streak());save();clearRun();
+ const after=streak();const tq=Z.times.reduce((a,b)=>a+b,0)/Math.max(1,c+w);
+ $('#quiz').innerHTML=`<div class="qh"><button class="ib" data-a="close" aria-label="Close">${IC.x}</button><div class="qt">${esc(Z.title)}</div></div><div class="qb res">
+ ${first?`<div class="sig ${after>before?'anim':''}"><span class="lamp go big"></span><div><b>Day ${Z.day} cleared</b><span>${after}-day streak</span></div></div>`:''}
+ <div class="score"><b>${f2(m)}</b><span>out of ${n}</span></div><p class="lead">${c} right, ${w} wrong (−${f2(w/3)}), ${n-c-w} left. Accuracy ${c+w?Math.round(c/(c+w)*100):0}%.${tq>=1000?` About ${Math.round(tq/1000)} s per answered question; the exam allows 72 s.`:''}</p>
+ <table class="dt"><thead><tr><th>Section</th><th>Right</th><th>Wrong</th><th>Marks</th></tr></thead><tbody>${['A','B','C','D'].filter(k=>sec[k]).map(k=>`<tr><th>${SEC[k].short}</th><td>${sec[k][0]}/${sec[k][2]}</td><td>${sec[k][1]}</td><td>${f2(sec[k][0]-sec[k][1]/3)}</td></tr>`).join('')}</tbody></table>
+ <p class="fine">${m/n>=.98?'Exam-ready pace. Keep it steady.':m/n>=.9?'Close. Clear your mistake book to close the gap to 98.':'Review every wrong answer below before moving on; that is where the marks are.'}</p></div>
+ <div class="qf"><button class="btn ghost" data-a="rev">Review answers</button><button class="btn" data-a="close">Done</button></div>`;}
+function reviewAll(){const h=Z.qs.map((q,i)=>{const j=Z.ans[i];const st=j===null?'skip':j===q.a?'good':'bad';return `<li class="rv ${st}"><div class="qm"><span>Q${i+1}</span><span class="tag s${T[q.t]?T[q.t].sec:'A'}">${T[q.t]?T[q.t].name:''}</span></div>${q.p?`<details class="psg"><summary>Passage</summary><div class="ptx">${q.p}</div></details>`:''}${q.v?`<div class="vis">${q.v}</div>`:''}<div class="qx" data-i="${i}"></div><p class="ans">Your answer: <b>${j===null?'none':'ABCDE'[j]}</b> · Correct: <b>${'ABCDE'[q.a]}</b> <span class="ca" data-i="${i}"></span></p><p class="ex" data-i="${i}"></p></li>`;}).join('');
+ $('#quiz').innerHTML=`<div class="qh"><button class="ib" data-a="close" aria-label="Close">${IC.x}</button><div class="qt">Answers: ${esc(Z.title)}</div></div><div class="qb"><ol class="rvl">${h}</ol></div><div class="qf"><button class="btn" data-a="close">Done</button></div>`;
+ Z.qs.forEach((q,i)=>{const set=(sel,v)=>{const el=document.querySelector(sel+'[data-i="'+i+'"]');if(q.ai)el.textContent=v;else el.innerHTML=v;};set('.qx',q.q);set('.ca','('+q.o[q.a]+')');set('.ex',q.e);});}
+
+async function explain(btn){const q=Z.qs[Z.i];const box=document.querySelector('#fb .aiex');btn.disabled=true;box.textContent='Thinking…';
+ const prompt=`A candidate preparing for the Indian Railways RRB Station Master CBT answered this multiple-choice question wrongly. Explain in simple English, step by step, how to solve it, then give one shortcut or trap to remember. Under 150 words. Plain text only, no markdown.\n\nQuestion: ${q.ai?q.q:plain((q.p?'Passage: '+q.p+'\n':'')+q.q+(q.v?' Data: '+plain(q.v):''))}\nOptions: ${q.o.map((o,j)=>'ABCDE'[j]+') '+(q.ai?o:plain(o))).join('  ')}\nCorrect answer: ${'ABCDE'[q.a]}\nCandidate chose: ${'ABCDE'[Z.ans[Z.i]]}\nReference solution: ${q.ai?q.e:plain(q.e)}`;
+ try{await SAMPLE(prompt,{modelTier:'quick',onText:({text})=>{box.textContent=text;}});btn.remove();}
+ catch(e){box.textContent=e.code==='not_granted'?'Claude was not allowed for this page, so explanations are off.':e.code==='rate_limited'?'Claude is busy right now. Try again in a minute.':'Claude could not answer this time.';btn.disabled=e.code==='not_granted';}}
+async function aiSet(){const t=$('#aiTopic').value,msg=$('#aiMsg'),btn=document.querySelector('[data-a="ai"]');btn.disabled=true;msg.textContent='Claude is writing and checking 5 questions. This can take up to a minute.';
+ const prompt=`You set questions for the Indian Railways RRB Station Master Computer Based Test (CEN 08/2026). Section: ${SEC[T[t].sec].name}. Topic: ${T[t].name}.\nSyllabus notes for this topic: ${plain(T[t].notes)}\nWrite 5 new, original multiple-choice questions at the level of the real exam (mostly moderate, one or two hard). Each must have exactly 4 options and exactly one correct answer. Solve each question yourself before writing it and make sure the marked answer is right and no other option is also right. No figures or images: if data is needed, write a small table inside the question using plain-text lines. For reading comprehension, include a short passage of 90–130 words inside the question text, then the question.\nReturn only JSON: an array of 5 objects, each {"q": question text, "o": [4 option strings], "a": index 0-3 of the correct option, "e": a short worked solution}.`;
+ try{const arr=await SAMPLE.json(prompt,{modelTier:'default',cache:false});const ok=(Array.isArray(arr)?arr:[]).filter(x=>x&&typeof x.q==='string'&&Array.isArray(x.o)&&x.o.length===4&&x.o.every(o=>typeof o==='string')&&Number.isInteger(x.a)&&x.a>=0&&x.a<4).map(x=>({ai:{q:x.q,o:x.o,a:x.a,e:typeof x.e==='string'?x.e:'',t,ai:true}}));
+  if(!ok.length)throw {code:'empty'};msg.textContent='';btn.disabled=false;startSession({kind:'ai',title:'Claude: '+T[t].name,items:ok});}
+ catch(e){btn.disabled=e.code==='not_granted';msg.textContent=e.code==='not_granted'?'Claude was not allowed for this page. You can still use all built-in questions.':e.code==='rate_limited'?'Claude is busy right now. Try again in a minute.':'Claude could not produce usable questions this time. Try again.';}}
+
+/* ---------- events ---------- */
+function ask(msg,ok,cancel){return new Promise(res=>{const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="mbox" role="alertdialog" aria-modal="true"><p></p><div class="row">${cancel===null?'':`<button class="btn ghost sm" data-m="0">${cancel||'Cancel'}</button>`}<button class="btn sm" data-m="1">${ok}</button></div></div>`;m.querySelector('p').textContent=msg;document.body.appendChild(m);m.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;m.remove();res(b.dataset.m==='1');});m.querySelector('[data-m="1"]').focus();});}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+ if(a==='day'){startDay(+b.dataset.d);}
+ else if(a==='peek'){await ask(`Day ${b.dataset.d} unlocks once the days before it are cleared. Its topics are already open in Practice.`,'OK',null);}
+ else if(a==='redo'){const d=+b.dataset.d;const P=PLAN[d-1];if(P.type==='mock')startMock(P.kind);else startSession({kind:'drill',title:`Day ${d} again`,items:buildDay(d)});}
+ else if(a==='drill')startDrill(b.dataset.t);
+ else if(a==='mock')startMock(b.dataset.k);
+ else if(a==='mistakes')startMistakes();
+ else if(a==='ai')aiSet();
+ else if(a==='reset'){if(await ask('Erase your streak, scores and mistake book? This cannot be undone.','Erase progress')){S=blank();clearRun();save();render();}}
+ else if(a==='signin'){showAuth('in');}
+ else if(a==='authmode'){showAuth(b.dataset.m);}
+ else if(a==='offline'){try{localStorage.setItem(OFFK,'1');}catch(e){}hideAuth();render();}
+ else if(a==='syncnow'){await syncNow();render(true);}
+ else if(a==='signout'){if(await ask('Sign out? Your progress stays saved in your account; this device will be cleared.','Sign out'))signOut(false);}
+ else if(a==='resume'){const r=runSaved();if(!r)return render();startSession(Object.assign({},r));}
+ else if(!Z)return;
+ else if(a==='pick'){choose(+b.dataset.j);}
+ else if(a==='next'){go(Z.i+1);}
+ else if(a==='prev'){go(Z.i-1);}
+ else if(a==='go'){go(+b.dataset.i);}
+ else if(a==='flag'){Z.flags[Z.i]=!Z.flags[Z.i];saveRun();renderQ();}
+ else if(a==='pal'){Z.pal=!Z.pal;renderQ();}
+ else if(a==='skip'){stamp();Z.shown[Z.i]=true;saveRun();renderQ();}
+ else if(a==='finish')finish();
+ else if(a==='submit'){const left=Z.ans.filter(x=>x===null).length;if(await ask(left?`${left} question${left===1?' is':'s are'} unanswered. Submit the test now?`:'Submit the test now?','Submit test','Keep going'))finish();}
+ else if(a==='rev')reviewAll();
+ else if(a==='explain')explain(b);
+ else if(a==='close'){if(Z.done)closeQuiz();else if(await ask('Leave this set? You can resume it from Today.','Leave','Stay'))closeQuiz();}
+});
+document.addEventListener('keydown',e=>{if(!Z||Z.done||e.target.matches('input,select,textarea'))return;const k=e.key.toUpperCase();const j='ABCDE'.indexOf(k)>=0?'ABCDE'.indexOf(k):'12345'.indexOf(k);
+ if(j>=0&&j<Z.qs[Z.i].o.length){choose(j);e.preventDefault();}
+ else if(e.key==='Enter'||e.key==='ArrowRight'){const nb=document.querySelector('#quiz [data-a="next"],#quiz [data-a="finish"]');if(nb&&(Z.mock||Z.shown[Z.i])){nb.click();e.preventDefault();}}
+ else if(e.key==='ArrowLeft'&&Z.mock&&Z.i){go(Z.i-1);}});
+render();
+if(HAS_API){if(AU)syncNow();else{let off=null;try{off=localStorage.getItem(OFFK);}catch(e){}if(!off)showAuth('up');}}
+
+window.appBack=function(){const m=document.querySelector('.modal');if(m){m.remove();return true;}
+ if(Z){if(Z.pal){Z.pal=false;renderQ();return true;}if(Z.done){closeQuiz();return true;}const c=document.querySelector('#quiz [data-a="close"]');if(c)c.click();return true;}
+ if(view()!=='today'){location.hash='today';return true;}return false;};
+
+document.querySelectorAll('.tabs a').forEach(a=>{const v=a.dataset.v;a.innerHTML=IC[v==='mocks'?'mock':v]+'<span>'+({today:'Today',route:'Route',practice:'Practice',mocks:'Mocks',review:'Review'})[v]+'</span>';});
+</script>
+</body>
+</html>

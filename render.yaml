@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: lineclear
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: MONGODB_URI
+        sync: false          # Render asks you to paste your MongoDB connection string (kept private)
+      - key: JWT_SECRET
+        generateValue: true  # Render creates a random secret for sign-in tokens
+      - key: DB_NAME
+        value: lineclear
