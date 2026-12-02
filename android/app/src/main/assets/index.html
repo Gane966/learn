@@ -221,6 +221,9 @@ h3{font-size:1rem;margin-bottom:6px}
  .pal{left:50%;right:auto;width:640px;transform:translateX(-50%)}
 }
 @media (min-width:1280px){.tgrid{grid-template-columns:repeat(3,1fr)}}
+.update{display:block;text-decoration:none;color:var(--bink);background:var(--board);border-radius:12px;padding:12px 14px;margin-bottom:12px;box-shadow:inset 0 0 0 2px var(--bink)}
+.update b{display:block;font-family:var(--fd);font-size:1.05rem}.update span{font-size:.9rem}
+.today>.update{grid-column:1/-1}
 @media (prefers-reduced-motion:reduce){.sig.anim .lamp{animation:none}}
 @media (min-width:700px){.wrap{padding-top:24px}}
 </style>
@@ -972,9 +975,23 @@ function showAuth(mode,note){let el=$('#auth');if(!el){el=document.createElement
   catch(e){err.textContent=e.status?e.message:"Can't reach the server. Check your internet. The free server can take up to a minute to wake up, so try again shortly.";btn.disabled=false;btn.textContent=reg?'Create account':'Sign in';}});}
 function acctCard(){if(!HAS_API)return '';
  if(!AU)return `<div class="card"><h3>Sync across devices</h3><p class="fine">You're using Line Clear on this device only. Sign in to keep your progress in sync between your phone and laptop.</p><button class="btn sm" data-a="signin">Sign in or create an account</button></div>`;
- return `<div class="card"><h3>Account</h3><p class="fine">Signed in as <b>${esc(AU.n||AU.u)}</b> (${esc(AU.u)}): ${syncText()}</p><div class="row" style="margin-top:10px"><button class="btn sm" data-a="syncnow">Sync now</button><button class="btn ghost sm" data-a="signout">Sign out</button></div></div>`;}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow();});
+ return `<div class="card"><h3>Account</h3><p class="fine">Signed in as <b>${esc(AU.n||AU.u)}</b> (${esc(AU.u)}): ${syncText()}</p><div class="row" style="margin-top:10px"><button class="btn sm" data-a="syncnow">Sync now</button><button class="btn ghost sm" data-a="signout">Sign out</button></div>${NATIVE?`<p class="fine" style="margin-top:12px">App build ${appVersion()||'?'}. <button class="lnk" data-a="checkupd">Check for updates</button></p><p class="fine" id="updmsg" role="status"></p>`:''}</div>`;}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){syncNow();checkUpdate();}});
 window.addEventListener('online',()=>syncNow());
+
+
+/* ---------- error reports and app updates ---------- */
+const NATIVE=!!window.LineClearNative;
+function appVersion(){try{return NATIVE&&LineClearNative.getVersionCode?Number(LineClearNative.getVersionCode()):0;}catch(e){return 0;}}
+let ERRN=0;
+function reportError(m,st){if(!HAS_API||ERRN>=5)return;ERRN++;try{const h={'Content-Type':'application/json'};if(AU)h.Authorization='Bearer '+AU.t;
+ fetch(API+'/api/logs/client',{method:'POST',headers:h,body:JSON.stringify({message:String(m||'').slice(0,500),stack:String(st||'').slice(0,2000),view:location.hash,platform:NATIVE?'android':'web',version:String(appVersion()||'web')})}).catch(()=>{});}catch(e){}}
+window.addEventListener('error',e=>reportError(e.message,e.error&&e.error.stack));
+window.addEventListener('unhandledrejection',e=>{const r=e.reason||{};reportError(r.message||r,r.stack);});
+let UPD=null,UPDAT=0;
+async function checkUpdate(force){if(!NATIVE||!HAS_API)return;if(!force&&Date.now()-UPDAT<60*60*1000)return;UPDAT=Date.now();
+ try{const v=await api('/api/app-version');const cur=appVersion();UPD=(v&&v.versionCode&&cur&&v.versionCode>cur)?v:null;if(!Z)render(true);return v;}catch(e){return null;}}
+function updateBanner(){if(!UPD)return '';return `<a class="update" href="${esc(UPD.url)}"><b>New version available</b><span>Tap to download, then open the file and tap Update. Your progress stays.</span></a>`;}
 
 /* ---------- derived ---------- */
 function streak(){const set=new Set(S.dates);let d=today();if(!set.has(d))d=dAdd(d,-1);let n=0;while(set.has(d)){n++;d=dAdd(d,-1);}return n;}
@@ -1033,7 +1050,7 @@ function vToday(){const done=dayDoneToday();const nd=nextDay();const st=streak()
   :`<button class="btn" data-a="day" data-d="${d}">${P.type==='mock'?(P.exam?'Start the final exam':`Start ${P.title.toLowerCase().startsWith('full')?P.title.toLowerCase():'the test'}`):`Start day ${d}: 30 questions`}</button>`;
  const pr=projected();const lastM=S.mocks.filter(m=>m.kind==='full').slice(-1)[0];
  return `<section class="wrap wide today">
- ${run?`<div class="resume"><div><b>Unfinished set</b><span>${esc(run.title)}: question ${run.i+1} of ${run.items.length}</span></div><button class="btn sm" data-a="resume">Resume</button></div>`:''}
+ ${updateBanner()}${run?`<div class="resume"><div><b>Unfinished set</b><span>${esc(run.title)}: question ${run.i+1} of ${run.items.length}</span></div><button class="btn sm" data-a="resume">Resume</button></div>`:''}
  <div class="t-side"><div class="boardwrap"><div class="board"><div class="hi">दिन ${d}</div><div class="en">Day ${d}</div><div class="sub">${P.exam?'Final exam: 100 questions, 2 hours':`${left} day${left===1?'':'s'} left on the line`}</div></div><div class="posts"><span></span><span></span></div></div>
  <div class="streak"><span class="lamp ${done?'go':(st?'amber':'off')}"></span><div><b>${st}-day streak</b><span>${done?'Signal green for today.':(st?'Clear today\'s set to keep it.':'Clear today\'s set to start one.')} Best: ${S.best}</span></div></div></div>
  <div class="t-main"><h2>${P.type==='learn'?(P.rev?'Today\'s line: revision':'Today\'s line'):P.title}</h2>${topics}${cta}</div>
@@ -1184,6 +1201,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='authmode'){showAuth(b.dataset.m);}
  else if(a==='offline'){try{localStorage.setItem(OFFK,'1');}catch(e){}hideAuth();render();}
  else if(a==='syncnow'){await syncNow();render(true);}
+ else if(a==='checkupd'){const m=$('#updmsg');if(m)m.textContent='Checking…';const v=await checkUpdate(true);const m2=$('#updmsg');if(m2)m2.textContent=!v||!v.versionCode?"Couldn't check right now. Try again later.":UPD?'A new version is ready. See the banner on Today.':"You're on the latest version.";}
  else if(a==='signout'){if(await ask('Sign out? Your progress stays saved in your account; this device will be cleared.','Sign out'))signOut(false);}
  else if(a==='resume'){const r=runSaved();if(!r)return render();startSession(Object.assign({},r));}
  else if(!Z)return;
@@ -1206,6 +1224,7 @@ document.addEventListener('keydown',e=>{if(!Z||Z.done||e.target.matches('input,s
  else if(e.key==='ArrowLeft'&&Z.mock&&Z.i){go(Z.i-1);}});
 render();
 if(HAS_API){if(AU)syncNow();else{let off=null;try{off=localStorage.getItem(OFFK);}catch(e){}if(!off)showAuth('up');}}
+setTimeout(()=>checkUpdate(),3000);
 
 window.appBack=function(){const m=document.querySelector('.modal');if(m){m.remove();return true;}
  if(Z){if(Z.pal){Z.pal=false;renderQ();return true;}if(Z.done){closeQuiz();return true;}const c=document.querySelector('#quiz [data-a="close"]');if(c)c.click();return true;}

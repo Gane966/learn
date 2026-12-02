@@ -81,6 +81,21 @@ them all, the app says the limit is reached.
 Setup: add **ANTHROPIC_API_KEY** (from console.anthropic.com → API keys) in Render → your service → Environment.
 Optional: `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`), `USE_WEB_SEARCH=false` to skip web search.
 
+## Logs
+- **Render → your service → Logs**: one line per API request (method, path, status, time, user) plus events.
+  Never includes passwords, tokens or progress data.
+- **MongoDB → lineclear → app_logs**: important events kept for 30 days, then deleted automatically.
+  `event` values: `auth.register`, `auth.login`, `auth.login_failed`, `newq.request`, `newq.job`,
+  `newq.job_failed`, `newq.no_api_key`, `server.error`, `client.error` (errors from the phone or laptop app).
+  In Atlas → Browse Collections → app_logs, filter with e.g. `{ "level": "error" }` or `{ "username": "ganesh" }`.
+
+## App updates
+Every push builds a new APK with a higher build number, signed with the same key
+(`android/keystore/lineclear.jks`), so it installs over the old app and keeps your data.
+The app checks for a newer build when it opens and shows a yellow "New version available" banner on Today;
+Review → Account also has "Check for updates". Android requires you to tap Install yourself for apps
+from outside the Play Store.
+
 ## How sync works
 - Progress saves on the device first, so the app works offline.
 - It syncs a moment after each answer, whenever the app is reopened, and when the internet comes back.

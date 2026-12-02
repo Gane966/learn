@@ -9,6 +9,8 @@ const { MongoClient, ObjectId } = require('mongodb');
 const { mergeState } = require('./shared/merge.js');
 const { setupNewQuestionCollections, newQuestionRoutes } = require('./newQuestions.js');
 const TOPICS = require('./shared/topics.json');
+const { createLogger } = require('./logger.js');
+const GITHUB_REPO = process.env.GITHUB_REPO || 'Gane966/learn';
 
 // ===== Your settings: paste your MongoDB connection string between the quotes =====
 // (Settings on Render, if you add them, take priority over these.)
@@ -119,6 +121,8 @@ async function main() {
   await client.connect();
   const db = client.db(DB_NAME);
   await setupDatabase(db);
+  const logger = createLogger(db);
+  await logger.setup();
   const Apps = db.collection('apps'), Users = db.collection('users'), Progress = db.collection('progress');
 
   const app = express();
@@ -126,6 +130,7 @@ async function main() {
   app.disable('x-powered-by');
   app.use('/api', cors());
   app.use(express.json({ limit: '1mb' }));
+  app.use('/api', logger.requestLogger);
 
   const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many attempts. Wait 15 minutes and try again.' } });
 
@@ -170,6 +175,7 @@ async function main() {
       if (e.code === 11000) return res.status(409).json({ error: 'That username is taken. Try another, or sign in.' });
       throw e;
     }
+    logger.info('auth.register', { username, userId: doc._id, ip: req.ip });
     res.status(201).json({ token: token(doc), user: publicUser(doc) });
   });
 
@@ -177,7 +183,11 @@ async function main() {
     const username = String(req.body.username || '').trim().toLowerCase();
     const password = String(req.body.password || '');
     const u = await Users.findOne({ username });
-    if (!u || !(await bcrypt.compare(password, u.passwordHash))) return res.status(401).json({ error: 'Wrong username or password.' });
+    if (!u || !(await bcrypt.compare(password, u.passwordHash))) {
+      logger.warn('auth.login_failed', { username, ip: req.ip });
+      return res.status(401).json({ error: 'Wrong username or password.' });
+    }
+    logger.info('auth.login', { username, userId: u._id, ip: req.ip });
     await Users.updateOne({ _id: u._id }, { $set: { lastLoginAt: new Date() } });
     res.json({ token: token(u), user: publicUser(u) });
   });
@@ -212,14 +222,43 @@ async function main() {
     res.json({ state: merged });
   });
 
-  newQuestionRoutes({ app, db, requireUser, appExists });
+  newQuestionRoutes({ app, db, requireUser, appExists, logger });
+
+  // Errors from the phone or laptop app are sent here so they appear in the logs.
+  const clientLogLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many reports.' } });
+  app.post('/api/logs/client', clientLogLimiter, (req, res) => {
+    const b = req.body || {};
+    let username;
+    const m = (req.get('authorization') || '').match(/^Bearer (.+)$/);
+    if (m) { try { username = jwt.verify(m[1], JWT_SECRET).u; } catch (e) { /* not signed in */ } }
+    logger.error('client.error', {
+      username, platform: String(b.platform || '').slice(0, 20), version: String(b.version || '').slice(0, 20),
+      message: String(b.message || '').slice(0, 500), details: { stack: String(b.stack || '').slice(0, 2000), view: String(b.view || '').slice(0, 50) }, ip: req.ip
+    });
+    res.json({ ok: true });
+  });
+
+  // Latest Android version, for the in-app "update available" message (cached for 10 minutes).
+  let versionCache = { at: 0, data: null };
+  app.get('/api/app-version', async (req, res) => {
+    if (Date.now() - versionCache.at < 10 * 60 * 1000 && versionCache.data) return res.json(versionCache.data);
+    try {
+      const r = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, { headers: { 'User-Agent': 'lineclear-server', Accept: 'application/vnd.github+json' } });
+      const j = await r.json();
+      const mm = String(j.name || '').match(/build (\d+)/);
+      versionCache = { at: Date.now(), data: { versionCode: mm ? Number(mm[1]) : null, url: `https://github.com/${GITHUB_REPO}/releases/latest/download/LineClear.apk`, publishedAt: j.published_at || null } };
+      res.json(versionCache.data);
+    } catch (e) {
+      res.json({ versionCode: null });
+    }
+  });
 
   // The web app (laptop browser) is served from the same address.
   app.get('/config.js', (req, res) => res.type('application/javascript').set('Cache-Control', 'no-store').send("window.LC_CONFIG={api:''};"));
   app.use(express.static(path.join(__dirname, 'web'), { index: 'index.html', maxAge: '10m' }));
 
   app.use((err, req, res, next) => {
-    console.error(err);
+    logger.error('server.error', { username: req.user && req.user.username, message: err.message, details: { path: req.originalUrl, stack: String(err.stack || '').slice(0, 2000) } });
     res.status(500).json({ error: 'Something went wrong on the server. Try again.' });
   });
 

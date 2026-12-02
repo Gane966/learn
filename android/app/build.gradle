@@ -10,13 +10,27 @@ android {
         applicationId "com.lineclear40.app"
         minSdk 24
         targetSdk 34
-        versionCode 8
-        versionName "2.5"
+        versionCode ((System.getenv('GITHUB_RUN_NUMBER') ?: '0').toInteger() + 100)
+        versionName "3." + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+    }
+
+    // One fixed signing key, so every new version installs over the old one and keeps your data.
+    signingConfigs {
+        release {
+            storeFile file('../keystore/lineclear.jks')
+            storePassword 'lineclear-9e1aa2ff96c5267b'
+            keyAlias 'lineclear'
+            keyPassword 'lineclear-9e1aa2ff96c5267b'
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+        debug {
+            signingConfig signingConfigs.release
         }
     }
 

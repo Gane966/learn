@@ -131,13 +131,13 @@ ${list}`;
   return qs.filter((q, i) => ans[i] === q.a);
 }
 
-function newQuestionRoutes({ app, db, requireUser, appExists }) {
+function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
   const NQ = db.collection('new_questions'), UNQ = db.collection('user_new_questions');
   const running = new Set();
 
   async function fill(appId, topic) {
     const key = appId + '|' + topic;
-    if (!API_KEY) { console.warn('New questions requested but ANTHROPIC_API_KEY is not set.'); return; }
+    if (!API_KEY) { logger.warn('newq.no_api_key', { message: 'New questions requested but ANTHROPIC_API_KEY is not set in Render.', details: { topic } }); return; }
     if (running.has(key)) return;
     running.add(key);
     try {
@@ -159,9 +159,9 @@ function newQuestionRoutes({ app, db, requireUser, appExists }) {
           hashes.add(h); sets.push(w); added++;
         } catch (e) { if (e.code !== 11000) throw e; }
       }
-      console.log(`New questions for ${topic}: ${drafts.length} drafted, ${checked.length} passed the answer check, ${added} added (pool ${existing.length + added}/${MAX_PER_TOPIC}).`);
+      logger.info('newq.job', { appId, message: `${topic}: ${drafts.length} drafted, ${checked.length} passed the answer check, ${added} added (pool ${existing.length + added}/${MAX_PER_TOPIC})`, details: { topic, drafted: drafts.length, passed: checked.length, added, pool: existing.length + added } });
     } catch (e) {
-      console.error('New question job failed for', topic, '-', e.message);
+      logger.error('newq.job_failed', { appId, message: `${topic}: ${e.message}`, details: { topic } });
     } finally {
       running.delete(key);
     }
@@ -199,12 +199,15 @@ function newQuestionRoutes({ app, db, requireUser, appExists }) {
       } catch (e) { if (e.code !== 11000 && !e.writeErrors) throw e; }
       const left = total - had.length - fresh.length;
       if (left < BATCH && total < MAX_PER_TOPIC) fill(appId, topic);          // get the next batch ready
+      logger.info('newq.request', { username: req.user.username, appId, message: `${topic}: gave ${fresh.length}`, details: { topic, status: 'ok', given: fresh.length } });
       return res.json({ status: 'ok', total, remaining: Math.max(0, left), questions: fresh.map(q => ({ id: String(q._id), q: q.q, o: q.o, a: q.a, e: q.e || '' })) });
     }
     if (total >= MAX_PER_TOPIC) {
+      logger.info('newq.request', { username: req.user.username, appId, message: `${topic}: limit reached`, details: { topic, status: 'limit' } });
       return res.json({ status: 'limit', message: `You've done all ${MAX_PER_TOPIC} new questions for this topic. That's the limit for each topic.` });
     }
     fill(appId, topic);
+    logger.info('newq.request', { username: req.user.username, appId, message: `${topic}: none ready, fetching`, details: { topic, status: 'pending' } });
     res.json({ status: 'pending', message: 'New questions will be updated soon. Check back in a few minutes.' });
   });
 

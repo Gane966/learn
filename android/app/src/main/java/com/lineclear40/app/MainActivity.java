@@ -3,7 +3,9 @@ package com.lineclear40.app;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
@@ -25,6 +27,17 @@ public class MainActivity extends Activity {
             ctx.getSharedPreferences(StreakWidget.PREFS, Context.MODE_PRIVATE)
                .edit().putString(StreakWidget.KEY, json).apply();
             StreakWidget.refresh(ctx);
+        }
+
+        /** Installed version, so the app can tell when a newer one is available. */
+        @JavascriptInterface
+        public int getVersionCode() {
+            try {
+                PackageInfo p = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+                return Build.VERSION.SDK_INT >= 28 ? (int) p.getLongVersionCode() : p.versionCode;
+            } catch (Exception e) {
+                return 0;
+            }
         }
     }
 
