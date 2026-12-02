@@ -1,0 +1,221 @@
+'use strict';
+/* New questions: a shared pool per topic (new_questions) plus which questions each user has received
+   (user_new_questions). When a user has seen everything, a background job asks Claude to research the
+   exam online and write new, original questions, double-checks every answer, and rejects duplicates. */
+const crypto = require('crypto');
+const { ObjectId } = require('mongodb');
+const TOPICS = require('./shared/topics.json');
+const TOPIC = new Map(TOPICS.map(t => [t.id, t]));
+
+const MAX_PER_TOPIC = 80;   // hard limit of new questions per topic
+const BATCH = 10;           // questions handed to a user at a time
+
+const env = process.env;
+const API_KEY = env.ANTHROPIC_API_KEY || '';
+const MODEL = env.ANTHROPIC_MODEL || 'claude-sonnet-5-5';
+const API_URL = (env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com') + '/v1/messages';
+const USE_WEB_SEARCH = env.USE_WEB_SEARCH !== 'false';
+
+const SCHEMAS = {
+  new_questions: {
+    bsonType: 'object',
+    required: ['appId', 'topic', 'q', 'o', 'a', 'hash', 'createdAt'],
+    properties: {
+      appId: { bsonType: 'string' }, topic: { bsonType: 'string' },
+      q: { bsonType: 'string' }, o: { bsonType: 'array', minItems: 4, maxItems: 4 },
+      a: { bsonType: 'number', minimum: 0, maximum: 3 }, e: { bsonType: 'string' },
+      hash: { bsonType: 'string' }, source: { bsonType: 'string' }, createdAt: { bsonType: 'date' }
+    }
+  },
+  user_new_questions: {
+    bsonType: 'object',
+    required: ['userId', 'appId', 'topic', 'questionId', 'assignedAt'],
+    properties: {
+      userId: { bsonType: 'objectId' }, appId: { bsonType: 'string' }, topic: { bsonType: 'string' },
+      questionId: { bsonType: 'objectId' }, assignedAt: { bsonType: 'date' },
+      chosen: { bsonType: 'number' }, correct: { bsonType: 'bool' }, answeredAt: { bsonType: 'date' }
+    }
+  }
+};
+
+async function setupNewQuestionCollections(db) {
+  const existing = new Set((await db.listCollections({}, { nameOnly: true }).toArray()).map(c => c.name));
+  for (const [name, schema] of Object.entries(SCHEMAS)) {
+    const validator = { $jsonSchema: schema };
+    if (!existing.has(name)) { await db.createCollection(name, { validator, validationLevel: 'moderate' }); console.log('Created collection', name); }
+    else await db.command({ collMod: name, validator, validationLevel: 'moderate' }).catch(() => {});
+  }
+  await db.collection('new_questions').createIndex({ appId: 1, topic: 1, hash: 1 }, { unique: true });
+  await db.collection('new_questions').createIndex({ appId: 1, topic: 1, createdAt: 1 });
+  await db.collection('user_new_questions').createIndex({ userId: 1, questionId: 1 }, { unique: true });
+  await db.collection('user_new_questions').createIndex({ userId: 1, appId: 1, topic: 1 });
+}
+
+/* ---------- duplicate detection ---------- */
+const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const hashOf = (appId, topic, q) => crypto.createHash('sha256').update(appId + '|' + topic + '|' + norm(q)).digest('hex');
+const words = q => new Set(norm(q.q + ' ' + q.o.join(' ')).split(' ').filter(Boolean));
+function similar(a, b) {               // Jaccard similarity of the words in question + options
+  let inter = 0; for (const w of a) if (b.has(w)) inter++;
+  return inter / (a.size + b.size - inter || 1);
+}
+
+/* ---------- Claude API ---------- */
+async function callClaude(messages, tools) {
+  const r = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: MODEL, max_tokens: 12000, messages, ...(tools ? { tools } : {}) })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error('Claude API: ' + ((j.error && j.error.message) || r.status));
+  return j;
+}
+async function ask(prompt, search) {
+  const tools = search && USE_WEB_SEARCH ? [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }] : null;
+  let messages = [{ role: 'user', content: prompt }];
+  for (let i = 0; i < 4; i++) {
+    const j = await callClaude(messages, tools);
+    if (j.stop_reason === 'pause_turn') { messages = messages.concat([{ role: 'assistant', content: j.content }]); continue; }
+    return (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
+  }
+  throw new Error('Claude did not finish');
+}
+function parseArray(text) {
+  const s = text.indexOf('['), e = text.lastIndexOf(']');
+  if (s < 0 || e < s) throw new Error('No JSON array in reply');
+  return JSON.parse(text.slice(s, e + 1));
+}
+function clean(x) {
+  if (!x || typeof x.q !== 'string' || !Array.isArray(x.o) || x.o.length !== 4) return null;
+  const o = x.o.map(v => String(v).trim());
+  if (o.some(v => !v) || new Set(o.map(norm)).size !== 4) return null;
+  const a = Number(x.a);
+  if (!Number.isInteger(a) || a < 0 || a > 3 || x.q.trim().length < 10) return null;
+  return { q: x.q.trim(), o, a, e: typeof x.e === 'string' ? x.e.trim() : '' };
+}
+
+async function generate(topic, count, existing) {
+  const t = TOPIC.get(topic);
+  const seen = existing.slice(-80).map((q, i) => `${i + 1}. ${q.q.replace(/\s+/g, ' ').slice(0, 140)}`).join('\n') || '(none yet)';
+  const prompt = `You write practice questions for the Indian Railways RRB Station Master Computer Based Test (CEN 08/2026): 100 questions, 120 minutes, 1/3 mark deducted per wrong answer.
+Section: ${t.section}
+Topic: ${t.name}
+Syllabus notes: ${t.notes}
+
+${USE_WEB_SEARCH ? 'First, search the web (at most 3 searches) for the current RRB Station Master syllabus and the style and difficulty of recent RRB questions on this topic. Use what you find only to match style and difficulty. ' : ''}Then write ${count} NEW, ORIGINAL multiple-choice questions on this topic. Do not copy questions or passages from any website or book; write them yourself.
+Rules:
+- Exam level: mostly moderate, some hard. Each question has exactly 4 options and exactly one correct answer.
+- Solve every question yourself before writing it. Make sure the marked answer is correct and no other option is also correct.
+- Every question must be clearly different from the others and from the existing questions listed below (different numbers alone are not enough for the same wording).
+- No images. If data is needed, put a small table in the question text using plain-text lines.
+- For reading comprehension, include an original passage of 90–130 words in the question text, then the question.
+- Plain text only, no markdown.
+
+Existing questions to avoid repeating:
+${seen}
+
+Reply with only a JSON array of ${count} objects: {"q": question text, "o": [4 option strings], "a": index 0-3 of the correct option, "e": a short worked solution}.`;
+  const out = parseArray(await ask(prompt, true));
+  return out.map(clean).filter(Boolean);
+}
+
+async function verify(qs) {
+  if (!qs.length) return [];
+  const list = qs.map((q, i) => `Q${i + 1}. ${q.q}\n${q.o.map((o, j) => 'ABCD'[j] + ') ' + o).join('\n')}`).join('\n\n');
+  const prompt = `VERIFY. Solve each multiple-choice question independently and carefully. If a question is flawed (no correct option, more than one correct option, or ambiguous), answer null for it.
+Reply with only a JSON array with one entry per question, in order: the index 0-3 of the correct option, or null.
+
+${list}`;
+  const ans = parseArray(await ask(prompt, false));
+  return qs.filter((q, i) => ans[i] === q.a);
+}
+
+function newQuestionRoutes({ app, db, requireUser, appExists }) {
+  const NQ = db.collection('new_questions'), UNQ = db.collection('user_new_questions');
+  const running = new Set();
+
+  async function fill(appId, topic) {
+    const key = appId + '|' + topic;
+    if (!API_KEY) { console.warn('New questions requested but ANTHROPIC_API_KEY is not set.'); return; }
+    if (running.has(key)) return;
+    running.add(key);
+    try {
+      const existing = await NQ.find({ appId, topic }, { projection: { q: 1, o: 1, hash: 1 } }).toArray();
+      const room = MAX_PER_TOPIC - existing.length;
+      if (room <= 0) return;
+      const want = Math.min(BATCH, room);
+      const drafts = await generate(topic, Math.min(want + 3, room + 3), existing);
+      const checked = await verify(drafts);
+      const hashes = new Set(existing.map(q => q.hash));
+      const sets = existing.map(words);
+      let added = 0;
+      for (const q of checked) {
+        if (added >= want) break;
+        const h = hashOf(appId, topic, q.q), w = words(q);
+        if (hashes.has(h) || sets.some(s => similar(s, w) >= 0.85)) continue;   // no two questions the same
+        try {
+          await NQ.insertOne({ appId, topic, ...q, hash: h, source: 'claude:' + MODEL, createdAt: new Date() });
+          hashes.add(h); sets.push(w); added++;
+        } catch (e) { if (e.code !== 11000) throw e; }
+      }
+      console.log(`New questions for ${topic}: ${drafts.length} drafted, ${checked.length} passed the answer check, ${added} added (pool ${existing.length + added}/${MAX_PER_TOPIC}).`);
+    } catch (e) {
+      console.error('New question job failed for', topic, '-', e.message);
+    } finally {
+      running.delete(key);
+    }
+  }
+
+  async function checkParams(req, res) {
+    const { appId, topic } = req.params;
+    if (!(await appExists(appId))) { res.status(404).json({ error: 'Unknown app.' }); return false; }
+    if (topic && !TOPIC.has(topic)) { res.status(404).json({ error: 'Unknown topic.' }); return false; }
+    return true;
+  }
+
+  // How many new questions exist per topic, and how many this user has already received.
+  app.get('/api/new-questions/:appId/summary', requireUser, async (req, res) => {
+    if (!(await checkParams(req, res))) return;
+    const appId = req.params.appId;
+    const all = await NQ.aggregate([{ $match: { appId } }, { $group: { _id: '$topic', n: { $sum: 1 } } }]).toArray();
+    const mine = await UNQ.aggregate([{ $match: { userId: req.user.id, appId } }, { $group: { _id: '$topic', n: { $sum: 1 } } }]).toArray();
+    const topics = {};
+    for (const r of all) topics[r._id] = { total: r.n, mine: 0 };
+    for (const r of mine) (topics[r._id] = topics[r._id] || { total: 0, mine: 0 }).mine = r.n;
+    res.json({ limit: MAX_PER_TOPIC, batch: BATCH, topics, generating: [...running].filter(k => k.startsWith(appId + '|')).map(k => k.split('|')[1]) });
+  });
+
+  // Give this user up to 10 questions they haven't had yet; refill the pool in the background.
+  app.post('/api/new-questions/:appId/:topic/next', requireUser, async (req, res) => {
+    if (!(await checkParams(req, res))) return;
+    const { appId, topic } = req.params, userId = req.user.id;
+    const had = (await UNQ.find({ userId, appId, topic }, { projection: { questionId: 1 } }).toArray()).map(x => x.questionId);
+    const total = await NQ.countDocuments({ appId, topic });
+    const fresh = await NQ.find({ appId, topic, _id: { $nin: had } }).sort({ createdAt: 1 }).limit(BATCH).toArray();
+    if (fresh.length) {
+      try {
+        await UNQ.insertMany(fresh.map(q => ({ userId, appId, topic, questionId: q._id, assignedAt: new Date() })), { ordered: false });
+      } catch (e) { if (e.code !== 11000 && !e.writeErrors) throw e; }
+      const left = total - had.length - fresh.length;
+      if (left < BATCH && total < MAX_PER_TOPIC) fill(appId, topic);          // get the next batch ready
+      return res.json({ status: 'ok', total, remaining: Math.max(0, left), questions: fresh.map(q => ({ id: String(q._id), q: q.q, o: q.o, a: q.a, e: q.e || '' })) });
+    }
+    if (total >= MAX_PER_TOPIC) {
+      return res.json({ status: 'limit', message: `You've done all ${MAX_PER_TOPIC} new questions for this topic. That's the limit for each topic.` });
+    }
+    fill(appId, topic);
+    res.json({ status: 'pending', message: 'New questions will be updated soon. Check back in a few minutes.' });
+  });
+
+  // Record this user's first answer to a new question.
+  app.post('/api/new-questions/:appId/answer', requireUser, async (req, res) => {
+    const id = String((req.body && req.body.id) || '');
+    if (!ObjectId.isValid(id)) return res.status(400).json({ error: 'Bad question id.' });
+    await UNQ.updateOne({ userId: req.user.id, questionId: new ObjectId(id), answeredAt: { $exists: false } },
+      { $set: { chosen: Number(req.body.chosen), correct: !!req.body.correct, answeredAt: new Date() } });
+    res.json({ ok: true });
+  });
+}
+
+module.exports = { setupNewQuestionCollections, newQuestionRoutes, MAX_PER_TOPIC };

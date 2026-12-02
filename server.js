@@ -7,6 +7,8 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { MongoClient, ObjectId } = require('mongodb');
 const { mergeState } = require('./shared/merge.js');
+const { setupNewQuestionCollections, newQuestionRoutes } = require('./newQuestions.js');
+const TOPICS = require('./shared/topics.json');
 
 // ===== Your settings: paste your MongoDB connection string between the quotes =====
 // (Settings on Render, if you add them, take priority over these.)
@@ -42,6 +44,7 @@ const SCHEMAS = {
       totalMarks: { bsonType: 'number' },
       negativeMarking: { bsonType: 'string' },
       sections: { bsonType: 'array' },
+      topics: { bsonType: 'array' },
       active: { bsonType: 'bool' },
       version: { bsonType: 'number' }
     }
@@ -106,6 +109,9 @@ async function setupDatabase(db) {
     const { _id, ...fields } = app;
     await db.collection('apps').updateOne({ _id }, { $setOnInsert: { ...fields, createdAt: new Date() } }, { upsert: true });
   }
+  // Keep the topic list of the RRB Station Master app up to date.
+  await db.collection('apps').updateOne({ _id: 'rrb-station-master' }, { $set: { topics: TOPICS.map(t => ({ id: t.id, name: t.name, section: t.sec })) } });
+  await setupNewQuestionCollections(db);
 }
 
 async function main() {
@@ -205,6 +211,8 @@ async function main() {
     );
     res.json({ state: merged });
   });
+
+  newQuestionRoutes({ app, db, requireUser, appExists });
 
   // The web app (laptop browser) is served from the same address.
   app.get('/config.js', (req, res) => res.type('application/javascript').set('Cache-Control', 'no-store').send("window.LC_CONFIG={api:''};"));

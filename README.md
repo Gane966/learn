@@ -63,6 +63,24 @@ In GitHub open `android/app/src/main/assets/config.js`, click the pencil icon, r
 This starts the APK build under **Actions**. Download **LineClear-apk**, unzip, install `app-debug.apk`
 on your phone, and sign in with the same username and password.
 
+## New questions (Practice tab)
+Each topic card has a **New questions** button. Questions come from a shared pool, so every question
+is generated once and reused by all users.
+- `new_questions`: the pool. One document per question (`appId`, `topic`, `q`, `o` (4 options), `a`, `e`,
+  `hash`, `source`, `createdAt`). Unique on `appId + topic + hash`, so the same question can't be stored twice;
+  near-duplicates (85% the same words) are also rejected. **At most 80 per topic.**
+- `user_new_questions`: which questions each user has received (`userId`, `questionId`, `topic`,
+  `assignedAt`) and their first answer (`chosen`, `correct`, `answeredAt`). Unique on `userId + questionId`.
+
+When a user asks for new questions, the server hands out up to 10 they haven't had. If none are left,
+it replies "New questions will be updated soon" and starts a background job: Claude searches the web
+for the current exam style, writes new original questions, a second pass re-solves each one and drops
+any whose answer doesn't match, and duplicates are rejected. Once a topic has 80 and the user has had
+them all, the app says the limit is reached.
+
+Setup: add **ANTHROPIC_API_KEY** (from console.anthropic.com → API keys) in Render → your service → Environment.
+Optional: `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`), `USE_WEB_SEARCH=false` to skip web search.
+
 ## How sync works
 - Progress saves on the device first, so the app works offline.
 - It syncs a moment after each answer, whenever the app is reopened, and when the internet comes back.

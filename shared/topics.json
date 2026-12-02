@@ -1,0 +1,331 @@
+[
+ {
+  "id": "m_num",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Number system",
+  "notes": "Unit digit: powers of 2, 3, 7, 8 repeat every 4; 4 and 9 every 2; 0, 1, 5, 6 never change. Divide the power by 4 and use the remainder (0 means the 4th power). | Divisibility: 3 and 9, digit sum; 4, last two digits; 8, last three; 11, (odd-place sum − even-place sum) is 0 or a multiple of 11. | Dividend = divisor × quotient + remainder."
+ },
+ {
+  "id": "m_lcm",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "LCM and HCF",
+  "notes": "HCF × LCM = product of the two numbers. | Least number leaving the same remainder r when divided by a, b, c = LCM(a, b, c) + r. | Events repeating every a, b, c units coincide again after LCM(a, b, c). | HCF of fractions = HCF(numerators) / LCM(denominators)."
+ },
+ {
+  "id": "m_ratio",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Ratio and proportion",
+  "notes": "Share of A when x is divided in a : b : c = x × a/(a+b+c). | A : B = p : q and B : C = r : s gives A : C = pr : qs. | Mean proportional of a and b = √(ab). Fourth proportional to a, b, c = bc/a."
+ },
+ {
+  "id": "m_avg",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Averages",
+  "notes": "Average = sum ÷ count. | If one item is added and the average of n items moves from A to B, the new item = (n+1)B − nA. | Average of first n natural numbers = (n+1)/2. Consecutive numbers: the average is the middle term."
+ },
+ {
+  "id": "m_pct",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Percentages",
+  "notes": "Successive changes a% and b%: net = a + b + ab/100 (use − for a fall). | Price up p% → cut consumption by p/(100+p) × 100% to keep spending the same. | If A is p% more than B, B is p/(100+p) × 100% less than A. | Growth for n years: P(1 + r/100)^n."
+ },
+ {
+  "id": "m_pl",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Profit, loss and discount",
+  "notes": "Profit% = profit/CP × 100. SP = CP × (100 + profit%)/100. | SP = MP × (100 − discount%)/100. | Two successive discounts a% and b% = a + b − ab/100. | False weight: profit% = (true − false)/false × 100."
+ },
+ {
+  "id": "m_tsd",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Time, speed and distance",
+  "notes": "km/h × 5/18 = m/s; m/s × 18/5 = km/h. | Train passing a pole: time = length/speed. Passing a platform: (train + platform)/speed. | Opposite directions: add speeds; same direction: subtract. | Equal distances at x and y: average speed = 2xy/(x + y)."
+ },
+ {
+  "id": "m_work",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Time and work",
+  "notes": "If A takes a days and B takes b days, together they take ab/(a + b) days. | A pipe filling in a hours and a leak emptying in b hours: net time ab/(b − a). | Men × days (× hours) = constant work. | If A is twice as efficient as B, A takes half B's time."
+ },
+ {
+  "id": "m_alg",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Algebra and linear equations",
+  "notes": "Move terms across and divide: ax + b = c gives x = (c − b)/a. | (a + b)² = a² + 2ab + b², so a² + b² = (a + b)² − 2ab. | If x + 1/x = k, then x² + 1/x² = k² − 2. | Age problems: write both present ages with one variable."
+ },
+ {
+  "id": "m_ap",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Arithmetic progression",
+  "notes": "nth term: a + (n − 1)d. | Sum of n terms: n/2 × [2a + (n − 1)d] = n/2 × (first + last). | Number of terms from a to l: (l − a)/d + 1. | Sum of first n odd numbers = n²; sum of first n natural numbers = n(n + 1)/2."
+ },
+ {
+  "id": "m_geo",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Geometry",
+  "notes": "Angles of a triangle sum to 180°. Sum of interior angles of an n-sided polygon = (n − 2) × 180°. | Each exterior angle of a regular n-gon = 360°/n. | Pythagorean triples: 3-4-5, 5-12-13, 8-15-17, 7-24-25. | Complementary angles sum to 90°, supplementary to 180°."
+ },
+ {
+  "id": "m_trig",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Trigonometry",
+  "notes": "sin 30° = 1/2, sin 45° = 1/√2, sin 60° = √3/2; cos is the reverse order; tan 30° = 1/√3, tan 45° = 1, tan 60° = √3. | sin²θ + cos²θ = 1; sec²θ − tan²θ = 1; cosec²θ − cot²θ = 1. | Heights: tan θ = height/distance."
+ },
+ {
+  "id": "m_mens",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Area and volume",
+  "notes": "Circle: area πr², circumference 2πr (π = 22/7). | Cylinder volume πr²h; cone ⅓πr²h; sphere 4/3 πr³. | Cube: volume a³, total surface 6a². Cuboid volume lbh. | Sides up by p% → area up by (2p + p²/100)%."
+ },
+ {
+  "id": "m_prob",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Probability",
+  "notes": "P(event) = favourable outcomes / total outcomes. | Two dice: 36 outcomes. Sum 7 has 6 ways; sum s has 6 − |s − 7| ways. | n coins: P(at least one head) = 1 − 1/2^n. | Cards: 52 cards, 4 suits of 13, 12 face cards, 4 of each rank."
+ },
+ {
+  "id": "m_stat",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Statistics",
+  "notes": "Mean = sum ÷ count. Median = middle value after sorting (average of the two middle values for an even count). Mode = most frequent value. Range = max − min. | Empirical relation: Mode ≈ 3 Median − 2 Mean."
+ },
+ {
+  "id": "s_units",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Units and measurements",
+  "notes": "Base SI quantities: length (m), mass (kg), time (s), current (A), temperature (K), amount (mol), luminous intensity (cd). | Derived: force N, energy J, power W, pressure Pa, charge C, potential V, resistance Ω, frequency Hz. | 1 kWh = 3.6 × 10⁶ J; 1 hp ≈ 746 W; 1 km/h = 5/18 m/s."
+ },
+ {
+  "id": "s_density",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Mass, weight and density",
+  "notes": "Density = mass/volume. Water ≈ 1 g/cm³ = 1000 kg/m³. Objects less dense than water float. | Weight = mg (a force, in N); mass (kg) is the same everywhere. | On the Moon, g is about 1/6 of Earth's, so weight is 1/6. | Relative density = density of substance ÷ density of water (no unit)."
+ },
+ {
+  "id": "s_work",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Work, power and energy",
+  "notes": "Work = force × displacement (× cos θ). Unit joule. | Power = work/time. Unit watt. | Kinetic energy = ½mv²; potential energy = mgh. | Double the speed → KE becomes 4 times. KE = p²/2m."
+ },
+ {
+  "id": "s_fric",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Friction",
+  "notes": "Friction opposes relative motion between surfaces in contact. Static friction > sliding friction > rolling friction. | Limiting friction = μ × normal reaction. It depends on the surfaces and the normal force, not on the area of contact. | Lubricants and ball bearings reduce friction; friction turns kinetic energy into heat."
+ },
+ {
+  "id": "s_motion",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Speed, velocity and relative velocity",
+  "notes": "Speed is scalar; velocity has direction. Average speed = total distance/total time. | Same direction: relative velocity = v₁ − v₂; opposite: v₁ + v₂. | v = u + at; s = ut + ½at²; v² = u² + 2as. | Free fall from rest: v = gt, h = ½gt²."
+ },
+ {
+  "id": "s_heat",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Heat and temperature",
+  "notes": "°F = (9/5)°C + 32; K = °C + 273. −40° is the same on both Celsius and Fahrenheit scales. | Heat Q = mcΔT; specific heat of water ≈ 4200 J/kg °C. | During melting or boiling, temperature stays constant (latent heat). | Conduction (solids), convection (fluids), radiation (no medium needed)."
+ },
+ {
+  "id": "s_elec",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Basic electricity",
+  "notes": "Ohm's law V = IR. Power P = VI = I²R = V²/R. | Series: R = R₁ + R₂ + …; parallel: 1/R = 1/R₁ + 1/R₂ (two resistors: R₁R₂/(R₁ + R₂)). n equal resistors in parallel: R/n. | Energy (units, kWh) = watts × hours ÷ 1000. | Ammeter in series, voltmeter in parallel; a fuse has a low melting point."
+ },
+ {
+  "id": "s_lever",
+  "sec": "A",
+  "section": "Basic Science & Mathematics",
+  "name": "Levers and simple machines",
+  "notes": "Lever balance: effort × effort arm = load × load arm. Mechanical advantage (MA) = load/effort. | Class 1 (fulcrum in middle): see-saw, scissors, crowbar, pliers. Class 2 (load in middle): nutcracker, wheelbarrow, bottle opener. Class 3 (effort in middle): tweezers, forearm, fishing rod. | Inclined plane MA = length/height. Single fixed pulley MA = 1; single movable pulley MA = 2. | Efficiency = output work/input work × 100."
+ },
+ {
+  "id": "d_table",
+  "sec": "B",
+  "section": "Data Analysis & Interpretation",
+  "name": "Tabular data",
+  "notes": "Read the units first (thousands, lakh, crore). Percentage change = (new − old)/old × 100. | For \"which is highest\" questions, compare quickly by rounding before computing. | Average of a column = column total ÷ number of rows."
+ },
+ {
+  "id": "d_bar",
+  "sec": "B",
+  "section": "Data Analysis & Interpretation",
+  "name": "Bar charts",
+  "notes": "Write the bar values down before you calculate; most bar-chart questions are differences, averages, ratios or \"by what % is A more than B\". | \"A is what % more than B\" = (A − B)/B × 100 — divide by B, the one you compare against."
+ },
+ {
+  "id": "d_line",
+  "sec": "B",
+  "section": "Data Analysis & Interpretation",
+  "name": "Line graphs",
+  "notes": "Read the slope: the steepest rising segment is the largest increase. | Percentage change between two points = (later − earlier)/earlier × 100. | Check the y-axis start; graphs often do not begin at zero."
+ },
+ {
+  "id": "d_pie",
+  "sec": "B",
+  "section": "Data Analysis & Interpretation",
+  "name": "Pie charts",
+  "notes": "Amount for a sector = total × percentage/100. | Central angle = percentage × 3.6°. | Differences and ratios can be done on percentages first, then converted once."
+ },
+ {
+  "id": "d_scatter",
+  "sec": "B",
+  "section": "Data Analysis & Interpretation",
+  "name": "Scatter plots",
+  "notes": "Each dot is one observation (x, y). Count dots in a region by drawing an imaginary line. | Dots rising left to right: positive correlation; falling: negative; no pattern: no correlation."
+ },
+ {
+  "id": "d_venn",
+  "sec": "B",
+  "section": "Data Analysis & Interpretation",
+  "name": "Venn diagrams",
+  "notes": "n(A ∪ B) = n(A) + n(B) − n(A ∩ B). | Only A = n(A) − n(A ∩ B). Neither = total − n(A ∪ B). | Three sets: exactly two = sum of the three pair-only regions; at least two = exactly two + all three."
+ },
+ {
+  "id": "d_multi",
+  "sec": "B",
+  "section": "Data Analysis & Interpretation",
+  "name": "Multi-source data",
+  "notes": "Link the sources step by step: total → department count (from the pie) → split by ratio (from the table). | Part of a ratio a : b = count × a/(a + b)."
+ },
+ {
+  "id": "d_ds",
+  "sec": "B",
+  "section": "Data Analysis & Interpretation",
+  "name": "Data sufficiency",
+  "notes": "Test each statement alone first, then together. \"Sufficient\" means it gives exactly one answer. | A statement that leaves two possible values (like x² = 9) is not sufficient."
+ },
+ {
+  "id": "d_arr",
+  "sec": "B",
+  "section": "Data Analysis & Interpretation",
+  "name": "Data arrangement and inference",
+  "notes": "Sort values before finding median, rank or \"second highest\". | Successive percentage changes compound: +10% then −10% is a 1% fall, not zero. | An inference must follow from the data alone; reject options that need outside facts."
+ },
+ {
+  "id": "d_curve",
+  "sec": "B",
+  "section": "Data Analysis & Interpretation",
+  "name": "Statistical curves and distributions",
+  "notes": "Normal curve: symmetric, mean = median = mode. About 68% of values lie within 1 SD of the mean, 95% within 2 SD, 99.7% within 3 SD. | Long right tail: positively skewed (mean > median > mode). Long left tail: negatively skewed."
+ },
+ {
+  "id": "l_syl",
+  "sec": "C",
+  "section": "Logical Capability & English RC",
+  "name": "Syllogism",
+  "notes": "Draw quick Venn circles. \"All A are B\" puts A inside B; \"Some\" means overlap; \"No\" means separate. | A conclusion follows only if it is true in every possible diagram. | \"Either I or II\": when I and II are a complementary pair (Some/No about the same two terms) and neither definitely follows."
+ },
+ {
+  "id": "l_rc",
+  "sec": "C",
+  "section": "Logical Capability & English RC",
+  "name": "Reading comprehension",
+  "notes": "Read the questions first, then the passage. Main-idea answers cover the whole passage, not one detail. | For inference, pick what the passage supports, not what is merely true in real life. | Tone and structure questions: look at linking words (yet, however, therefore) and how the passage ends."
+ },
+ {
+  "id": "l_bin",
+  "sec": "C",
+  "section": "Logical Capability & English RC",
+  "name": "Binary logic",
+  "notes": "\"If P then Q\": Q false means P false (contrapositive). Q true tells you nothing about P. | Negation of \"All X are Y\" is \"Some X are not Y\"; of \"Some X are Y\" is \"No X is Y\". | Truth-teller/liar puzzles: assume one case, follow it, and reject any contradiction."
+ },
+ {
+  "id": "l_clock",
+  "sec": "C",
+  "section": "Logical Capability & English RC",
+  "name": "Clocks",
+  "notes": "Angle between hands at h:m = |30h − 5.5m| (take 360 minus it if over 180). | Hands coincide 22 times a day, are at right angles 44 times, opposite 22 times. | Mirror image time = 11:60 − actual time (for times after 1:00). | Coincide between h and h+1 at 60h/11 minutes past h."
+ },
+ {
+  "id": "l_cal",
+  "sec": "C",
+  "section": "Logical Capability & English RC",
+  "name": "Calendars",
+  "notes": "Odd days: an ordinary year has 1 odd day, a leap year 2. So the same date moves 1 weekday forward next year (2 if Feb 29 falls in between). | Leap year: divisible by 4; century years only if divisible by 400 (2000 yes, 1900 no). | Day after N days: move N mod 7 days forward."
+ },
+ {
+  "id": "l_assume",
+  "sec": "C",
+  "section": "Logical Capability & English RC",
+  "name": "Assumptions",
+  "notes": "An assumption is something the speaker takes for granted without stating it. It is not the conclusion and not a restatement. | Test: if the assumption were false, would the statement still make sense? If not, it is implicit."
+ },
+ {
+  "id": "l_blood",
+  "sec": "C",
+  "section": "Logical Capability & English RC",
+  "name": "Blood relations and family tree",
+  "notes": "Draw the tree: men as squares, women as circles, marriage as a horizontal line, children below. | Start from the end of the sentence (\"…my grandfather's only son\") and work back. | If gender is not given, do not assume it."
+ },
+ {
+  "id": "l_puzzle",
+  "sec": "C",
+  "section": "Logical Capability & English RC",
+  "name": "Logic puzzles",
+  "notes": "Fix the most certain clue first (extreme positions, \"middle\", definite days). | Make a small grid and fill it, testing the remaining cases. | Re-check every clue against your final arrangement."
+ },
+ {
+  "id": "r_analogy",
+  "sec": "D",
+  "section": "Mental Reasoning",
+  "name": "Analogy",
+  "notes": "Find the exact rule in the first pair (square, cube, +1, letter shift, position value) and apply the same rule to the second. | For letters, write positions: A1 … Z26. Opposite letter pairs add to 27 (A–Z, B–Y …)."
+ },
+ {
+  "id": "r_numser",
+  "sec": "D",
+  "section": "Mental Reasoning",
+  "name": "Number series",
+  "notes": "Check differences first; if they grow, check the second differences. | Then try ratios (×2, ×3), squares/cubes (±k), and alternating rules (two series interleaved). | When stuck, check if each term = previous × a + b."
+ },
+ {
+  "id": "r_letser",
+  "sec": "D",
+  "section": "Mental Reasoning",
+  "name": "Letter series",
+  "notes": "Convert letters to numbers (A1 … Z26) and find the steps. | Common patterns: fixed jump, growing jump (+1, +2, +3), pairs moving in opposite directions (AZ, BY, CX)."
+ },
+ {
+  "id": "r_code",
+  "sec": "D",
+  "section": "Mental Reasoning",
+  "name": "Coding and decoding",
+  "notes": "Write the alphabet with positions. Check: fixed shift (+k), reversal, opposite letters (A↔Z), or position sums. | Compare letter by letter between the word and its code before guessing."
+ },
+ {
+  "id": "r_rank",
+  "sec": "D",
+  "section": "Mental Reasoning",
+  "name": "Ranking",
+  "notes": "Total = position from left + position from right − 1. | Position from the other end = total − position + 1. | People between two persons = total − (sum of their positions from their respective ends), when they do not overlap."
+ },
+ {
+  "id": "r_arr",
+  "sec": "D",
+  "section": "Mental Reasoning",
+  "name": "Arrangements",
+  "notes": "Draw the line or circle first. Facing north: your right is the viewer's right. Facing the centre of a circle, left and right swap compared with facing out. | Place fixed people first (ends, middle, opposite), then fill the rest."
+ }
+]
