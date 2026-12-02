@@ -155,7 +155,7 @@ async function main() {
     return ok;
   }
 
-  app.get('/api/health', (req, res) => res.json({ ok: true }));
+  app.get('/api/health', (req, res) => res.json({ ok: true, version: (process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7) }));
 
   app.get('/api/apps', async (req, res) => {
     res.json({ apps: await Apps.find({ active: true }).sort({ name: 1 }).toArray() });
@@ -274,7 +274,7 @@ async function main() {
     res.status(500).json({ error: 'Something went wrong on the server. Try again.' });
   });
 
-  app.listen(PORT, () => logger.info('server.start', { message: `Line Clear server running on port ${PORT}; new questions via ${process.env.GEMINI_API_KEY ? 'Gemini' : process.env.ANTHROPIC_API_KEY ? 'Claude' : 'NOT SET UP (no GEMINI_API_KEY)'}` }));
+  app.listen(PORT, () => logger.info('server.start', { message: `Line Clear server ${(process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7)} running on port ${PORT}; new questions via ${process.env.GEMINI_API_KEY ? 'Gemini' : process.env.ANTHROPIC_API_KEY ? 'Claude' : 'NOT SET UP (no GEMINI_API_KEY)'}` }));
 }
 
 main().catch(err => {

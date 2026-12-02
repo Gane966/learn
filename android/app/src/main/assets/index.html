@@ -1001,7 +1001,7 @@ function gtView(){if(!GT)return '';if(GT.err)return `<p class="tmsg warn">${esc(
  if(GT.provider!=='gemini'||!GT.key)return '<p class="tmsg warn">GEMINI_API_KEY is not set in Render → Environment.</p>';
  if(GT.error)return `<p class="tmsg warn">${esc(GT.error)}</p>`;
  const ok=GT.models.filter(m=>m.ok).length;
- return `<p class="tmsg ${ok?'info':'warn'}">${ok?`${ok} of ${GT.models.length} models answered. New questions should work.`:'No model answered. New questions will fail until this is fixed.'}</p>
+ return `<p class="fine">Server version ${esc(GT.server||'?')}</p><p class="tmsg ${ok?'info':'warn'}">${ok?`${ok} of ${GT.models.length} models answered. New questions should work.`:'No model answered. New questions will fail until this is fixed.'}</p>
  <ul class="gtl">${GT.models.map(m=>`<li class="${m.ok?'ok':'no'}"><b>${m.ok?'✓':'✗'} ${esc(m.model)}</b> ${m.ok?`${m.ms} ms`:`${m.status?'HTTP '+m.status+': ':''}${esc(m.message||'')}`}</li>`).join('')}
  ${GT.search?`<li class="${GT.search.ok?'ok':'no'}"><b>${GT.search.ok?'✓':'✗'} Google Search</b> ${GT.search.ok?'works':`refused${GT.search.status?' (HTTP '+GT.search.status+')':''}: ${esc(GT.search.message||'')}. Questions will be written without it.`}</li>`:''}</ul>`;}
 async function gtest(){GTB=true;GT=null;render(true);try{GT=await api('/api/new-questions/test-provider',{method:'POST'});}catch(e){GT={err:e.status?e.message:"Can't reach the server."};}GTB=false;if(view()==='review'&&!Z)render(true);}

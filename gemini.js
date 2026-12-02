@@ -54,7 +54,7 @@ async function listModels() {
   models = [
     ...alias('gemini-flash-latest'), ...recent.filter(n => !n.endsWith('-lite')).sort(byVer),
     ...alias('gemini-flash-lite-latest'), ...recent.filter(n => n.endsWith('-lite')).sort(byVer),
-    ...older.sort(byVer)
+    ...(recent.length ? [] : older.sort(byVer))     // older generations are retired for new keys
   ];
   log.info('gemini.models', { message: `${models.length} usable Flash models (${Date.now() - t}ms): ${models.join(', ') || 'none'}` });
   if (!models.length) throw new Error('Gemini: no Flash model is available for this API key.');
@@ -134,61 +134,81 @@ async function call(model, prompt, { search, json, temperature }, ctx) {
   return text;
 }
 
-/* ctx: { purpose, topic, deadline } */
+/* ctx: { purpose, topic, deadline }
+   Tries every current model. Models that are busy (rate limit) get another round after waiting for
+   Google's retry hint, up to 3 rounds. If nothing works, the error lists what happened to each model. */
+let searchOffUntil = 0;
+const searchOn = () => USE_SEARCH && searchOk && Date.now() > searchOffUntil;
+const isUnavailable = e => e.status === 404 || ([400, 403].includes(e.status) && /no longer available|not found|not supported|deprecated|not available|retired|update your code/i.test(e.message));
+const isKeyProblem = e => e.status === 401 || /api key (not valid|invalid|expired)|API_KEY_INVALID|denied access|PERMISSION_DENIED.*project/i.test(e.message);
+const transient = e => [429, 500, 502, 503, 504].includes(e.status);
+
 async function ask(prompt, opts, ctx) {
   opts = Object.assign({ search: false, json: false, temperature: 0.7 }, opts);
   ctx = Object.assign({ purpose: 'request', topic: '', deadline: Date.now() + 8 * 60000 }, ctx);
   const all = await listModels();
-  const list = all.filter(m => !(skipped.has(m) && Date.now() < skipped.get(m).until));
-  if (!list.length) {
-    const why = [...skipped.entries()].map(([m, s]) => `${m}: ${s.why}`).join('; ');
-    throw new Error("Gemini's free limit is used up for now (" + why + '). New questions will be fetched again later.');
-  }
-  let lastErr;
-  for (const model of list) {
-    for (let attempt = 1; attempt <= 3; attempt++) {
-      if (Date.now() > ctx.deadline) throw new Error('Took too long. Last problem: ' + (lastErr ? lastErr.message : 'none'));
-      try {
-        const out = await queued(() => call(model, prompt, { ...opts, search: opts.search && USE_SEARCH && searchOk }, ctx));
-        lastModel = model;
-        return out;
-      } catch (e) {
-        lastErr = e;
-        if (e.status === 401 || /api key (not valid|invalid|expired)|API_KEY_INVALID|denied access|PERMISSION_DENIED.*project/i.test(e.message)) {
-          throw new Error('Google rejected the API key: ' + e.message);
-        }
-        if (e.status === 404 || ([400, 403].includes(e.status) && /no longer available|not found|not supported|deprecated|not available|retired|update your code/i.test(e.message))) {
-          skipped.set(model, { until: Date.now() + 24 * 3600e3, why: 'model not available to this key' });
-          log.warn('gemini.skip_model', { message: `${model}: not available to this key (${e.message.slice(0, 120)}); trying next model` });
+  const outcome = new Map();                       // model -> what happened (for the final message)
+  for (const [m, sk] of skipped) if (Date.now() < sk.until && all.includes(m)) outcome.set(m, sk.why);
+  for (let round = 1; round <= 3; round++) {
+    const list = all.filter(m => !(skipped.has(m) && Date.now() < skipped.get(m).until));
+    if (!list.length) break;
+    let busyWait = 0, anyBusy = false;
+    for (const model of list) {
+      if (Date.now() > ctx.deadline) break;
+      for (let k = 0; k < 2; k++) {                // k=1: same model again without Google Search
+        const useSearch = opts.search && searchOn();
+        try {
+          const out = await queued(() => call(model, prompt, { ...opts, search: useSearch }, ctx));
+          lastModel = model;
+          return out;
+        } catch (e) {
+          if (isKeyProblem(e)) throw new Error('Google rejected the API key: ' + e.message);
+          if (isUnavailable(e)) {
+            skipped.set(model, { until: Date.now() + 24 * 3600e3, why: 'retired / not available to this key' });
+            outcome.set(model, 'retired / not available to this key');
+            log.warn('gemini.skip_model', { message: `${model}: not available to this key; trying next model` });
+            break;
+          }
+          if (useSearch && (e.searchQuota || e.status === 429 || (e.status === 400 && /search|grounding|tool/i.test(e.message)))) {
+            searchOffUntil = Date.now() + 60 * 60000;   // search is optional: drop it for an hour
+            log.warn('gemini.search_off', { message: `Google Search refused (HTTP ${e.status}); writing questions without it for the next hour` });
+            continue;
+          }
+          if (e.zero) { skipped.set(model, { until: Date.now() + 24 * 3600e3, why: 'free limit is 0 for this model' }); outcome.set(model, 'free limit is 0 for this model'); log.warn('gemini.skip_model', { message: `${model}: free-tier limit is 0` }); break; }
+          if (e.daily) { skipped.set(model, { until: Date.now() + 12 * 3600e3, why: 'daily free limit used up' }); outcome.set(model, 'daily free limit used up'); log.warn('gemini.skip_model', { message: `${model}: daily limit used up` }); break; }
+          if (transient(e)) {
+            anyBusy = true;
+            busyWait = Math.max(busyWait, e.retryMs || 30000);
+            outcome.set(model, e.status === 429 ? 'busy: per-minute rate limit (429)' : `Google error ${e.status}${e.status === 504 ? ' (timed out)' : ''}`);
+            break;
+          }
+          outcome.set(model, `HTTP ${e.status || '?'}: ${e.message.slice(0, 120)}`);
+          log.warn('gemini.model_error', { message: `${model}: ${e.message.slice(0, 200)}; trying next model` });
           break;
         }
-        if (opts.search && searchOk && USE_SEARCH && (e.searchQuota || (e.status === 400 && /search|grounding|tool/i.test(e.message)))) {
-          searchOk = false;
-          log.warn('gemini.search_off', { message: 'Google Search is not available on this key; continuing without it.' });
-          continue;
-        }
-        if (e.zero) { skipped.set(model, { until: Date.now() + 24 * 3600e3, why: 'free limit is 0' }); log.warn('gemini.skip_model', { message: `${model}: free-tier limit is 0, trying next model` }); break; }
-        if (e.daily) { skipped.set(model, { until: Date.now() + 12 * 3600e3, why: 'daily limit used up' }); log.warn('gemini.skip_model', { message: `${model}: daily limit used up, trying next model` }); break; }
-        if ([429, 500, 502, 503, 504].includes(e.status) && attempt < (e.status === 429 ? 2 : 3)) {
-          const wait = Math.min(e.retryMs || 20000 * attempt, 70000);
-          if (Date.now() + wait > ctx.deadline) break;
-          onStep(ctx, `Gemini is busy (${e.status}); retrying ${model} in ${Math.round(wait / 1000)} s (try ${attempt + 1} of ${e.status === 429 ? 2 : 3})`);
-          log.info('gemini.retry', { message: `${model}: HTTP ${e.status}, waiting ${Math.round(wait / 1000)}s before try ${attempt + 1}` });
-          await sleep(wait);
-          continue;
-        }
-        if ([429, 500, 502, 503, 504].includes(e.status)) break;   // give up on this model, try the next one
-        throw new Error('Gemini: ' + e.message);
       }
     }
+    if (!anyBusy || round === 3) break;
+    const wait = Math.min(Math.max(busyWait, 15000), 65000);
+    if (Date.now() + wait > ctx.deadline) break;
+    onStep(ctx, `All Gemini models are busy (free-tier rate limit). Waiting ${Math.round(wait / 1000)} s, then round ${round + 1} of 3`);
+    log.info('gemini.wait_round', { message: `All models busy; waiting ${Math.round(wait / 1000)}s before round ${round + 1}` });
+    await sleep(wait);
   }
-  throw new Error('Gemini: ' + (lastErr ? lastErr.message : 'no model worked'));
+  const reasons = [...outcome.values()];
+  const detail = [...outcome].map(([m, r]) => `${m}: ${r}`).join('; ');
+  let head;
+  if (!reasons.length) head = 'No Gemini model could be tried.';
+  else if (reasons.every(r => /busy|limit|Google error/.test(r) || /retired/.test(r)) && reasons.some(r => /busy|limit/.test(r)))
+    head = "Gemini's free tier is turning requests away right now (rate limits). Try New questions again in a few minutes.";
+  else head = 'No Gemini model could answer.';
+  throw new Error(`${head} Details: ${detail}`);
 }
 
 /* Live check for Review → Server logs → "Test Gemini": one tiny call per model (no search),
    then one call with Google Search on the first model that works. */
 async function probe() {
-  const out = { key: !!KEY, models: [], search: null };
+  const out = { key: !!KEY, models: [], search: null, server: (process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7) };
   if (!KEY) return out;
   models = null;                                          // re-read the list
   try { await listModels(); } catch (e) { out.error = e.message; return out; }
@@ -218,6 +238,7 @@ async function probe() {
       const j = await r.json().catch(() => ({}));
       out.search = r.ok ? { model: good.model, ok: true, ms: Date.now() - t } : { model: good.model, ok: false, status: r.status, message: ((j.error && j.error.message) || '').slice(0, 300) };
       searchOk = r.ok;
+      if (r.ok) searchOffUntil = 0;
     } catch (e) { out.search = { model: good.model, ok: false, message: e.message }; }
   }
   log.info('gemini.probe', { message: `Test: ${out.models.filter(x => x.ok).length}/${out.models.length} models answered; search ${out.search ? (out.search.ok ? 'works' : 'refused') : 'not tested'}`, details: out });
