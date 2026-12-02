@@ -327,9 +327,24 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
     const total = await NQ.countDocuments({ appId, topic });
     const fresh = await NQ.find({ appId, topic, _id: { $nin: had } }).sort({ createdAt: 1 }).limit(BATCH).toArray();
     if (fresh.length) {
+      // Record which questions this user received (user_new_questions). "Already assigned" is fine;
+      // any other failure is logged and reported instead of being ignored.
+      let saved = fresh.length;
       try {
-        await UNQ.insertMany(fresh.map(q => ({ userId, appId, topic, questionId: q._id, assignedAt: new Date() })), { ordered: false });
-      } catch (e) { if (e.code !== 11000 && !e.writeErrors) throw e; }
+        const r = await UNQ.insertMany(fresh.map(q => ({ userId, appId, topic, questionId: q._id, assignedAt: new Date() })), { ordered: false });
+        saved = r && typeof r.insertedCount === 'number' ? r.insertedCount : saved;
+      } catch (e) {
+        const list = e.writeErrors ? [].concat(e.writeErrors) : [e];
+        const codeOf = w => (w.code !== undefined ? w.code : w.err && w.err.code);
+        const bad = list.filter(w => codeOf(w) !== 11000);
+        saved = (e.result && typeof e.result.insertedCount === 'number') ? e.result.insertedCount : fresh.length - list.length;
+        if (bad.length) {
+          const first = bad[0], msg = (first.errmsg || first.message || (first.err && first.err.errmsg) || String(first)).slice(0, 300);
+          logger.error('newq.assign_failed', { username: req.user.username, appId, message: `${topic}: could not record ${bad.length} of ${fresh.length} assigned questions in user_new_questions: code ${codeOf(first)} ${msg}`, details: { topic, code: codeOf(first), errInfo: first.errInfo || (first.err && first.err.errInfo) || null } });
+          return res.status(500).json({ error: "Couldn't record your new questions. The reason is in Review → Server logs." });
+        }
+      }
+      logger.info('newq.assign', { username: req.user.username, appId, message: `${topic}: recorded ${saved} questions in user_new_questions for this user`, details: { topic, saved } });
       const left = total - had.length - fresh.length;
       if (left < BATCH && total < MAX_PER_TOPIC) fill(appId, topic, req.user.username);          // get the next batch ready
       logger.info('newq.request', { username: req.user.username, appId, message: `${topic}: gave ${fresh.length}`, details: { topic, status: 'ok', given: fresh.length } });
@@ -348,8 +363,11 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
   app.post('/api/new-questions/:appId/answer', requireUser, async (req, res) => {
     const id = String((req.body && req.body.id) || '');
     if (!ObjectId.isValid(id)) return res.status(400).json({ error: 'Bad question id.' });
-    await UNQ.updateOne({ userId: req.user.id, questionId: new ObjectId(id), answeredAt: { $exists: false } },
+    const r = await UNQ.updateOne({ userId: req.user.id, questionId: new ObjectId(id), answeredAt: { $exists: false } },
       { $set: { chosen: Number(req.body.chosen), correct: !!req.body.correct, answeredAt: new Date() } });
+    const matched = r && typeof r.matchedCount === 'number' ? r.matchedCount : 1;
+    if (matched) logger.debug('newq.answer', { username: req.user.username, message: `answer recorded for ${id}: ${req.body.correct ? 'right' : 'wrong'}` });
+    else logger.warn('newq.answer_unmatched', { username: req.user.username, message: `answer for ${id} not recorded: no assignment found (or already answered)` });
     res.json({ ok: true });
   });
 }
