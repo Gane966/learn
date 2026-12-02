@@ -193,8 +193,8 @@ h3{font-size:1rem;margin-bottom:6px}
 .meter{height:6px;background:var(--sf2);border-radius:3px;overflow:hidden;margin:10px 0 6px}.meter i{display:block;height:100%;background:var(--mut)}
 .meter i.good{background:var(--go)}.meter i.mid{background:var(--amber)}.meter i.low{background:var(--stop)}
 .tcm{margin:0;color:var(--mut);font-size:.9rem}
-.tca{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.tca .btn{flex:1 1 auto;min-height:44px}
-.badge{display:inline-block;margin-left:6px;background:var(--go);color:#fff;border-radius:999px;padding:1px 8px;font-size:.75rem;font-weight:700}
+.tca{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.tca .btn{min-height:44px;padding:8px 10px;font-size:.92rem;white-space:nowrap}.tca .btn:only-child{grid-column:1/-1}
+.badge{display:inline-block;margin-left:6px;background:var(--go);color:#fff;border-radius:999px;padding:1px 7px;font-size:.75rem;font-weight:700;line-height:1.4}
 .tmsg{margin:8px 0 0;font-size:.9rem;font-weight:700}.tmsg:empty{display:none}.tmsg.info{color:var(--rail)}.tmsg.warn{color:var(--stop)}
 .tnotes{margin-top:10px;border-top:1px solid var(--ln);padding-top:8px}
 .tnotes summary{cursor:pointer;color:var(--rail);font-weight:700;font-size:.92rem;padding:4px 0}
@@ -1028,7 +1028,7 @@ let PF='all',NQS=null,NQL=false;
 async function loadNQ(){if(!HAS_API||!AU||NQL)return;NQL=true;try{NQS=await api('/api/new-questions/'+APP_ID+'/summary');if(view()==='practice'&&!Z)render(true);}catch(e){}NQL=false;}
 function topicCard(t){const r=S.topic[t],a=acc(t),pct=a===null?0:Math.round(a*100),lvl=a===null?'':a>=.9?'good':a>=.7?'mid':'low';
  const nq=(NQS&&NQS.topics[t])||{total:0,mine:0},avail=NQS?Math.max(0,nq.total-nq.mine):0,lim=NQS?NQS.limit:80,done=!!NQS&&nq.total>=lim&&avail===0;
- const newBtn=HAS_API&&AU?`<button class="btn ghost sm nq" data-a="newq" data-t="${t}" ${done?'disabled':''}>${done?`All ${lim} done`:'New questions'}${avail?`<span class="badge">${avail} ready</span>`:''}</button>`:'';
+ const newBtn=HAS_API&&AU?`<button class="btn ghost sm nq" data-a="newq" data-t="${t}" ${done?'disabled':''}>${done?`All ${lim} done`:'New questions'}${avail?`<span class="badge" title="${avail} ready" aria-label="${avail} ready">${avail}</span>`:''}</button>`:'';
  return `<article class="tc s${T[t].sec}"><div class="tch"><h3>${T[t].name}</h3><span class="acc ${lvl}">${a===null?'Not tried':pct+'%'}</span></div>
  <div class="meter" aria-hidden="true"><i class="${lvl}" style="width:${pct}%"></i></div><p class="tcm">${r?`${r[1]} right out of ${r[0]}`:'No answers yet'}${nq.mine?` · ${nq.mine} new question${nq.mine===1?'':'s'} done`:''}</p>
  <div class="tca"><button class="btn sm" data-a="drill" data-t="${t}">Practise 10</button>${newBtn}</div>
