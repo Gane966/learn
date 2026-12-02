@@ -88,12 +88,54 @@ async function ask(prompt, search, ctx) {
   if (PROVIDER === 'gemini') return gemini.ask(prompt, { search, json: !search, temperature: search ? 0.7 : 0 }, ctx);
   return askClaude(prompt, search);
 }
-function parseArray(text) {
+/* Read the AI's JSON list tolerantly: AI models sometimes put real line breaks or tabs inside text,
+   leave trailing commas, or break one item. Repair what can be repaired, and if one item is still
+   broken keep the others. */
+function repairJson(t) {
+  let out = '', inStr = false, esc = false;
+  for (const ch of t) {
+    if (inStr) {
+      if (esc) { out += ch; esc = false; continue; }
+      if (ch === '\\') { out += ch; esc = true; continue; }
+      if (ch === '"') { inStr = false; out += ch; continue; }
+      const c = ch.charCodeAt(0);
+      if (c < 0x20) { out += ch === '\n' ? '\\n' : ch === '\r' ? '' : ch === '\t' ? '\\t' : ' '; continue; }
+      out += ch;
+    } else {
+      if (ch === '"') inStr = true;
+      if (ch === ']' || ch === '}') out = out.replace(/,\s*$/, '');      // trailing comma
+      out += ch;
+    }
+  }
+  return out;
+}
+function splitTopLevel(t) {                       // the {...} items inside the outer [...]
+  const items = []; let depth = 0, inStr = false, esc = false, start = -1;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') inStr = true;
+    else if (ch === '{') { if (depth === 1) start = i; depth++; }
+    else if (ch === '}') { depth--; if (depth === 1 && start >= 0) { items.push(t.slice(start, i + 1)); start = -1; } }
+    else if (ch === '[') depth++;
+    else if (ch === ']') depth--;
+  }
+  return items;
+}
+function parseArray(text, onNote) {
   text = String(text).replace(/```(?:json)?/g, '');
   const s = text.indexOf('['), e = text.lastIndexOf(']');
   if (s < 0 || e < s) throw new Error('The AI reply had no question list in it (reply started: "' + text.slice(0, 120).replace(/\s+/g, ' ') + '")');
-  try { return JSON.parse(text.slice(s, e + 1)); }
-  catch (err) { throw new Error('The AI reply could not be read as a question list (' + err.message + ')'); }
+  const raw = text.slice(s, e + 1);
+  try { return JSON.parse(raw); } catch (e1) { /* try repairing */ }
+  const fixed = repairJson(raw);
+  try { const r = JSON.parse(fixed); if (onNote) onNote('Reply needed repair (line breaks or trailing commas inside the JSON); repaired'); return r; } catch (e2) { /* salvage items */ }
+  if (/^\[\s*[-\d n]/.test(fixed)) throw new Error('The AI reply could not be read as a list.');
+  const parts = splitTopLevel(fixed), good = [];
+  for (const p of parts) { try { good.push(JSON.parse(p)); } catch (e3) { /* skip broken item */ } }
+  if (!good.length) throw new Error('The AI reply could not be read as a question list, even after repair.');
+  if (onNote) onNote(`Reply was partly broken; kept ${good.length} of ${parts.length} items`);
+  return good;
 }
 function clean(x) {
   if (!x || typeof x.q !== 'string' || !Array.isArray(x.o) || x.o.length !== 4) return null;
@@ -125,7 +167,7 @@ Existing questions to avoid repeating:
 ${seen}
 
 Reply with only a JSON array of ${count} objects: {"q": question text, "o": [4 option strings], "a": index 0-3 of the correct option, "e": a short worked solution}.`;
-  const out = parseArray(await ask(prompt, true, Object.assign({}, ctx, { purpose: 'writing questions' })));
+  const out = parseArray(await ask(prompt, true, Object.assign({}, ctx, { purpose: 'writing questions' })), ctx.log);
   const good = out.map(clean).filter(Boolean);
   ctx.log(`Draft parsed: ${out.length} items, ${good.length} well-formed (4 distinct options, valid answer)`);
   return good;
@@ -138,7 +180,7 @@ async function verify(qs, ctx) {
 Reply with only a JSON array with one entry per question, in order: the index 0-3 of the correct option, or null.
 
 ${list}`;
-  const ans = parseArray(await ask(prompt, false, Object.assign({}, ctx, { purpose: 'checking answers' })));
+  const ans = parseArray(await ask(prompt, false, Object.assign({}, ctx, { purpose: 'checking answers' })), ctx.log);
   const kept = qs.filter((q, i) => ans[i] === q.a);
   ctx.log(`Answer check: ${kept.length} of ${qs.length} agreed with the second solve; ${qs.length - kept.length} dropped`);
   return kept;

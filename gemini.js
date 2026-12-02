@@ -158,7 +158,7 @@ async function ask(prompt, opts, ctx) {
       for (let k = 0; k < 2; k++) {                // k=1: same model again without Google Search
         const useSearch = opts.search && searchOn();
         try {
-          const out = await queued(() => call(model, prompt, { ...opts, search: useSearch }, ctx));
+          const out = await queued(() => call(model, prompt, { ...opts, search: useSearch, json: opts.json || !useSearch }, ctx));   // strict JSON whenever search isn't used
           lastModel = model;
           return out;
         } catch (e) {
