@@ -19,39 +19,116 @@ const gemini = require('./gemini.js');
 // Gemini (free tier) is used when GEMINI_API_KEY is set; otherwise Claude if ANTHROPIC_API_KEY is set.
 const PROVIDER = gemini.enabled ? 'gemini' : (API_KEY ? 'claude' : '');
 
+/* Documents are stored in a human-readable shape so they can be checked and edited in Atlas:
+   new_questions:       question, options {A,B,C,D}, correctOption "A"-"D", explanation, topicName, section,
+                        status "active" | "hidden" (hidden questions are never handed out)
+   user_new_questions:  username, topicName, questionPreview, correctOption, yourAnswer, result */
+const L4 = ['A', 'B', 'C', 'D'];
 const SCHEMAS = {
   new_questions: {
     bsonType: 'object',
-    required: ['appId', 'topic', 'q', 'o', 'a', 'hash', 'createdAt'],
+    required: ['appId', 'topicId', 'question', 'options', 'correctOption', 'hash', 'createdAt'],
     properties: {
-      appId: { bsonType: 'string' }, topic: { bsonType: 'string' },
-      q: { bsonType: 'string' }, o: { bsonType: 'array', minItems: 4, maxItems: 4 },
-      a: { bsonType: 'number', minimum: 0, maximum: 3 }, e: { bsonType: 'string' },
+      appId: { bsonType: 'string' }, section: { bsonType: 'string' },
+      topicId: { bsonType: 'string' }, topicName: { bsonType: 'string' },
+      question: { bsonType: 'string', minLength: 5 },
+      options: { bsonType: 'object', required: L4, properties: { A: { bsonType: 'string' }, B: { bsonType: 'string' }, C: { bsonType: 'string' }, D: { bsonType: 'string' } } },
+      correctOption: { enum: L4 }, explanation: { bsonType: 'string' },
+      status: { enum: ['active', 'hidden'] },
       hash: { bsonType: 'string' }, source: { bsonType: 'string' }, createdAt: { bsonType: 'date' }
     }
   },
   user_new_questions: {
     bsonType: 'object',
-    required: ['userId', 'appId', 'topic', 'questionId', 'assignedAt'],
+    required: ['userId', 'appId', 'topicId', 'questionId', 'assignedAt'],
     properties: {
-      userId: { bsonType: 'objectId' }, appId: { bsonType: 'string' }, topic: { bsonType: 'string' },
-      questionId: { bsonType: 'objectId' }, assignedAt: { bsonType: 'date' },
-      chosen: { bsonType: 'number' }, correct: { bsonType: 'bool' }, answeredAt: { bsonType: 'date' }
+      username: { bsonType: 'string' }, userId: { bsonType: 'objectId' }, appId: { bsonType: 'string' },
+      section: { bsonType: 'string' }, topicId: { bsonType: 'string' }, topicName: { bsonType: 'string' },
+      questionId: { bsonType: 'objectId' }, questionPreview: { bsonType: 'string' }, correctOption: { enum: L4.concat([null]) },
+      assignedAt: { bsonType: 'date' },
+      yourAnswer: { enum: L4.concat([null]) }, result: { enum: ['not answered yet', 'right', 'wrong'] }, answeredAt: { bsonType: 'date' }
     }
   }
 };
 
-async function setupNewQuestionCollections(db) {
+/* Internal question shape is {q, o:[4], a:0-3, e}. These convert to and from the stored shape,
+   tolerating hand edits (lower-case letters, spaces) and documents still in the old shape. */
+function toDoc(appId, topic, q, hash, source) {
+  const t = TOPIC.get(topic) || { name: topic, section: '' };
+  return {
+    topicName: t.name, section: t.section,
+    question: q.q, options: { A: q.o[0], B: q.o[1], C: q.o[2], D: q.o[3] }, correctOption: L4[q.a],
+    explanation: q.e || '', status: 'active',
+    appId, topicId: topic, source, createdAt: new Date(), hash
+  };
+}
+function fromDoc(d) {
+  if (d.q !== undefined && d.question === undefined) return { q: String(d.q), o: (d.o || []).map(String), a: Number(d.a), e: String(d.e || '') };
+  const opts = d.options || {};
+  return {
+    q: String(d.question || '').trim(),
+    o: L4.map(k => String(opts[k] !== undefined ? opts[k] : '').trim()),
+    a: L4.indexOf(String(d.correctOption || '').trim().toUpperCase()),
+    e: String(d.explanation || '').trim()
+  };
+}
+const usable = x => x.q.length >= 5 && x.o.length === 4 && x.o.every(Boolean) && x.a >= 0 && x.a <= 3;
+
+async function setupNewQuestionCollections(db, logger) {
   const existing = new Set((await db.listCollections({}, { nameOnly: true }).toArray()).map(c => c.name));
   for (const [name, schema] of Object.entries(SCHEMAS)) {
     const validator = { $jsonSchema: schema };
     if (!existing.has(name)) { await db.createCollection(name, { validator, validationLevel: 'moderate' }); console.log('Created collection', name); }
-    else await db.command({ collMod: name, validator, validationLevel: 'moderate' }).catch(() => {});
+    else await db.command({ collMod: name, validator, validationLevel: 'moderate' }).catch(e => console.warn('Could not update rules for', name, e.message));
   }
-  await db.collection('new_questions').createIndex({ appId: 1, topic: 1, hash: 1 }, { unique: true });
-  await db.collection('new_questions').createIndex({ appId: 1, topic: 1, createdAt: 1 });
+  // Indexes on the old field name "topic" are replaced by ones on "topicId".
+  for (const name of Object.keys(SCHEMAS)) {
+    const idx = await db.collection(name).indexes().catch(() => []);
+    for (const i of idx) if (i.key && i.key.topic !== undefined) await db.collection(name).dropIndex(i.name).catch(() => {});
+  }
+  await migrateReadable(db, logger);
+  await db.collection('new_questions').createIndex({ appId: 1, topicId: 1, hash: 1 }, { unique: true });
+  await db.collection('new_questions').createIndex({ appId: 1, topicId: 1, createdAt: 1 });
   await db.collection('user_new_questions').createIndex({ userId: 1, questionId: 1 }, { unique: true });
-  await db.collection('user_new_questions').createIndex({ userId: 1, appId: 1, topic: 1 });
+  await db.collection('user_new_questions').createIndex({ userId: 1, appId: 1, topicId: 1 });
+  await db.collection('user_new_questions').createIndex({ username: 1, topicId: 1 });
+}
+
+/* One-time conversion of documents saved in the old short format (q/o/a/e, topic, chosen/correct). */
+async function migrateReadable(db, logger) {
+  const NQ = db.collection('new_questions'), UNQ = db.collection('user_new_questions');
+  const opt = { bypassDocumentValidation: true };
+  let nq = 0, unq = 0;
+  for (const d of await NQ.find({ q: { $exists: true } }).toArray()) {
+    const t = TOPIC.get(d.topic) || { name: d.topic, section: '' };
+    const o = (d.o || []).map(String);
+    const doc = toDoc(d.appId, d.topic, { q: String(d.q), o: [0, 1, 2, 3].map(i => o[i] || ''), a: Number(d.a) >= 0 && Number(d.a) <= 3 ? Number(d.a) : 0, e: String(d.e || '') }, d.hash, d.source || '');
+    doc.createdAt = d.createdAt || doc.createdAt;
+    await NQ.replaceOne({ _id: d._id }, doc, opt);         // rebuilt so the readable fields come first
+    nq++;
+  }
+  const users = new Map((await db.collection('users').find({}, { projection: { username: 1 } }).toArray()).map(u => [String(u._id), u.username]));
+  const toFix = await UNQ.find({ $or: [{ topic: { $exists: true } }, { username: { $exists: false } }] }).toArray();
+  if (toFix.length) {
+    const qs = new Map((await NQ.find({ _id: { $in: toFix.map(x => x.questionId) } }).toArray()).map(q => [String(q._id), q]));
+    for (const d of toFix) {
+      const topic = d.topicId || d.topic, t = TOPIC.get(topic) || { name: topic, section: '' };
+      const q = qs.get(String(d.questionId)), fq = q ? fromDoc(q) : null;
+      const set = { topicId: topic, topicName: t.name, section: t.section, username: users.get(String(d.userId)) || '(deleted user)' };
+      if (fq) { set.questionPreview = fq.q.replace(/\s+/g, ' ').slice(0, 150); set.correctOption = L4[fq.a] || null; }
+      if (d.answeredAt) { set.yourAnswer = L4[Number(d.chosen)] || null; set.result = d.correct ? 'right' : 'wrong'; }
+      else { set.yourAnswer = null; set.result = 'not answered yet'; }
+      await UNQ.replaceOne({ _id: d._id }, {
+        username: set.username, topicName: set.topicName, section: set.section,
+        questionPreview: set.questionPreview || '', correctOption: set.correctOption || null,
+        yourAnswer: set.yourAnswer, result: set.result,
+        assignedAt: d.assignedAt, ...(d.answeredAt ? { answeredAt: d.answeredAt } : {}),
+        appId: d.appId, topicId: set.topicId, userId: d.userId, questionId: d.questionId
+      }, opt);
+      unq++;
+    }
+  }
+  if (nq || unq) (logger ? logger.info.bind(logger) : (e, d) => console.log(e, d.message))('db.migrate', { message: `Converted to readable format: ${nq} new_questions, ${unq} user_new_questions` });
 }
 
 /* ---------- duplicate detection ---------- */
@@ -220,7 +297,7 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
     try {
       const work = (async () => {
         ctx.setStep('Reading existing questions');
-        const existing = await NQ.find({ appId, topic }, { projection: { q: 1, o: 1, hash: 1 } }).toArray();
+        const existing = (await NQ.find({ appId, topicId: topic }, { projection: { question: 1, options: 1, correctOption: 1, hash: 1 } }).toArray()).map(d => Object.assign(fromDoc(d), { hash: d.hash }));
         const room = MAX_PER_TOPIC - existing.length;
         ctx.log(`Pool has ${existing.length}/${MAX_PER_TOPIC} questions`);
         if (room <= 0) return { limit: true, existing };
@@ -260,7 +337,7 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
             if (isDup(q)) continue;
             const h = hashOf(appId, topic, q.q);
             try {
-              await NQ.insertOne({ appId, topic, ...q, hash: h, source: PROVIDER === 'gemini' ? 'gemini:' + gemini.describe() : 'claude:' + MODEL, createdAt: new Date() });
+              await NQ.insertOne(toDoc(appId, topic, q, h, PROVIDER === 'gemini' ? 'gemini:' + gemini.describe() : 'claude:' + MODEL));
               hashes.add(h); sets.push(words(q)); added++;
             } catch (e) { if (e.code !== 11000) throw e; }
           }
@@ -309,8 +386,8 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
   app.get('/api/new-questions/:appId/summary', requireUser, async (req, res) => {
     if (!(await checkParams(req, res))) return;
     const appId = req.params.appId;
-    const all = await NQ.aggregate([{ $match: { appId } }, { $group: { _id: '$topic', n: { $sum: 1 } } }]).toArray();
-    const mine = await UNQ.aggregate([{ $match: { userId: req.user.id, appId } }, { $group: { _id: '$topic', n: { $sum: 1 } } }]).toArray();
+    const all = await NQ.aggregate([{ $match: { appId, status: { $ne: 'hidden' } } }, { $group: { _id: '$topicId', n: { $sum: 1 } } }]).toArray();
+    const mine = await UNQ.aggregate([{ $match: { userId: req.user.id, appId } }, { $group: { _id: '$topicId', n: { $sum: 1 } } }]).toArray();
     const topics = {};
     for (const r of all) topics[r._id] = { total: r.n, mine: 0 };
     for (const r of mine) (topics[r._id] = topics[r._id] || { total: 0, mine: 0 }).mine = r.n;
@@ -323,15 +400,27 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
   app.post('/api/new-questions/:appId/:topic/next', requireUser, async (req, res) => {
     if (!(await checkParams(req, res))) return;
     const { appId, topic } = req.params, userId = req.user.id;
-    const had = (await UNQ.find({ userId, appId, topic }, { projection: { questionId: 1 } }).toArray()).map(x => x.questionId);
-    const total = await NQ.countDocuments({ appId, topic });
-    const fresh = await NQ.find({ appId, topic, _id: { $nin: had } }).sort({ createdAt: 1 }).limit(BATCH).toArray();
+    const had = (await UNQ.find({ userId, appId, topicId: topic }, { projection: { questionId: 1 } }).toArray()).map(x => x.questionId);
+    const total = await NQ.countDocuments({ appId, topicId: topic });
+    const candidates = await NQ.find({ appId, topicId: topic, status: { $ne: 'hidden' }, _id: { $nin: had } }).sort({ createdAt: 1 }).limit(BATCH * 2).toArray();
+    const fresh = [];
+    for (const d of candidates) {                     // skip hand-edited questions that are now incomplete
+      const x = fromDoc(d);
+      if (usable(x)) { if (fresh.length < BATCH) fresh.push(Object.assign(x, { _id: d._id })); }
+      else logger.warn('newq.bad_question', { appId, message: `${topic}: question ${d._id} skipped: needs a question, 4 options (A–D) and correctOption A–D`, details: { topic, id: String(d._id) } });
+    }
     if (fresh.length) {
       // Record which questions this user received (user_new_questions). "Already assigned" is fine;
       // any other failure is logged and reported instead of being ignored.
       let saved = fresh.length;
       try {
-        const r = await UNQ.insertMany(fresh.map(q => ({ userId, appId, topic, questionId: q._id, assignedAt: new Date() })), { ordered: false });
+        const t = TOPIC.get(topic);
+        const r = await UNQ.insertMany(fresh.map(q => ({
+          username: req.user.username, topicName: t.name, section: t.section,
+          questionPreview: q.q.replace(/\s+/g, ' ').slice(0, 150), correctOption: L4[q.a],
+          yourAnswer: null, result: 'not answered yet', assignedAt: new Date(),
+          appId, topicId: topic, userId, questionId: q._id
+        })), { ordered: false });
         saved = r && typeof r.insertedCount === 'number' ? r.insertedCount : saved;
       } catch (e) {
         const list = e.writeErrors ? [].concat(e.writeErrors) : [e];
@@ -364,7 +453,7 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
     const id = String((req.body && req.body.id) || '');
     if (!ObjectId.isValid(id)) return res.status(400).json({ error: 'Bad question id.' });
     const r = await UNQ.updateOne({ userId: req.user.id, questionId: new ObjectId(id), answeredAt: { $exists: false } },
-      { $set: { chosen: Number(req.body.chosen), correct: !!req.body.correct, answeredAt: new Date() } });
+      { $set: { yourAnswer: L4[Number(req.body.chosen)] || null, result: req.body.correct ? 'right' : 'wrong', answeredAt: new Date() } });
     const matched = r && typeof r.matchedCount === 'number' ? r.matchedCount : 1;
     if (matched) logger.debug('newq.answer', { username: req.user.username, message: `answer recorded for ${id}: ${req.body.correct ? 'right' : 'wrong'}` });
     else logger.warn('newq.answer_unmatched', { username: req.user.username, message: `answer for ${id} not recorded: no assignment found (or already answered)` });

@@ -103,6 +103,36 @@ The app checks for a newer build when it opens and shows a yellow "New version a
 Review → Account also has "Check for updates". Android requires you to tap Install yourself for apps
 from outside the Play Store.
 
+## Reading and editing the data in MongoDB Atlas
+Atlas → Browse Collections → database `lineclear`. Documents are stored with readable field names.
+
+**new_questions** (one per question; safe to edit by hand)
+```
+topicName:     "Number system"            section: "Basic Science & Mathematics"
+question:      "What is the unit digit of 7^95?"
+options:       { A: "3", B: "7", C: "9", D: "1" }
+correctOption: "A"                        explanation: "95 ÷ 4 leaves 3, so 7³ ends in 3."
+status:        "active"                   ← set to "hidden" to stop handing out a bad question
+appId, topicId, source, createdAt, hash   ← leave these as they are
+```
+Edits take effect the next time someone taps **New questions**. `correctOption` must be A, B, C or D;
+a question with a broken edit is skipped and logged as `newq.bad_question`.
+
+**user_new_questions** (who received which question, and how they answered)
+`username`, `topicName`, `questionPreview`, `correctOption`, `yourAnswer` (A–D or null),
+`result` ("right", "wrong" or "not answered yet"), `assignedAt`, `answeredAt`.
+
+**progress** (one per user per app)
+- `summary`: readable view, rebuilt on every sync: current and best streak, days cleared,
+  each day's date and score, accuracy per topic, mistake book by topic, test scores. Read-only:
+  the app does not read it, so changing it changes nothing.
+- `state`: the app's own data in compact form (what the app actually uses).
+
+**users**: `username`, `name`, `createdAt`, `lastLoginAt`, `passwordHash` (never the real password).
+
+Data saved in the older short format (`q`, `o`, `a`, `e`, `topic`, `chosen`, `correct`) is converted
+automatically when the server starts.
+
 ## How sync works
 - Progress saves on the device first, so the app works offline.
 - It syncs a moment after each answer, whenever the app is reopened, and when the internet comes back.

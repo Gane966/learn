@@ -10,6 +10,7 @@ const { mergeState } = require('./shared/merge.js');
 const { setupNewQuestionCollections, newQuestionRoutes } = require('./newQuestions.js');
 const TOPICS = require('./shared/topics.json');
 const { createLogger } = require('./logger.js');
+const { buildSummary } = require('./summary.js');
 const GITHUB_REPO = process.env.GITHUB_REPO || 'Gane966/learn';
 
 // ===== Your settings: paste your MongoDB connection string between the quotes =====
@@ -67,8 +68,10 @@ const SCHEMAS = {
     required: ['userId', 'appId', 'state', 'updatedAt'],
     properties: {
       userId: { bsonType: 'objectId' },
+      username: { bsonType: 'string' },
       appId: { bsonType: 'string' },
       state: { bsonType: 'object' },
+      summary: { bsonType: 'object' },
       updatedAt: { bsonType: 'date' },
       createdAt: { bsonType: 'date' }
     }
@@ -113,7 +116,16 @@ async function setupDatabase(db) {
   }
   // Keep the topic list of the RRB Station Master app up to date.
   await db.collection('apps').updateOne({ _id: 'rrb-station-master' }, { $set: { topics: TOPICS.map(t => ({ id: t.id, name: t.name, section: t.sec })) } });
-  await setupNewQuestionCollections(db);
+  await setupNewQuestionCollections(db, { info: (e, d) => console.log(`[info] ${e} ${d.message}`) });
+  // Give every progress document a readable username and summary (rebuilt on each sync).
+  const names = new Map((await db.collection('users').find({}, { projection: { username: 1 } }).toArray()).map(u => [String(u._id), u.username]));
+  let n = 0;
+  for (const p of await db.collection('progress').find({}).toArray()) {
+    const username = names.get(String(p.userId)) || '(deleted user)';
+    await db.collection('progress').updateOne({ _id: p._id }, { $set: { username, summary: buildSummary(p.state, username) } }, { bypassDocumentValidation: true });
+    n++;
+  }
+  if (n) console.log(`Readable summaries refreshed for ${n} progress documents`);
 }
 
 async function main() {
@@ -217,7 +229,7 @@ async function main() {
     const merged = mergeState(doc ? doc.state : null, incoming);
     await Progress.updateOne(
       { userId: req.user.id, appId },
-      { $set: { state: merged, updatedAt: new Date() }, $setOnInsert: { createdAt: new Date() } },
+      { $set: { username: req.user.username, state: merged, summary: buildSummary(merged, req.user.username), updatedAt: new Date() }, $setOnInsert: { createdAt: new Date() } },
       { upsert: true }
     );
     const days = Object.keys(merged.days || {}).length;
