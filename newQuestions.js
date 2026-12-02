@@ -224,6 +224,13 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
     return true;
   }
 
+  // Live Gemini check (Review → Server logs → Test Gemini).
+  app.post('/api/new-questions/test-provider', requireUser, async (req, res) => {
+    if (PROVIDER !== 'gemini') return res.json({ provider: PROVIDER || 'none', key: false });
+    logger.info('gemini.probe_start', { username: req.user.username, message: 'Gemini test requested' });
+    res.json({ provider: 'gemini', ...(await gemini.probe()) });
+  });
+
   // How many new questions exist per topic, and how many this user has already received.
   app.get('/api/new-questions/:appId/summary', requireUser, async (req, res) => {
     if (!(await checkParams(req, res))) return;

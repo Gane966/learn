@@ -42,12 +42,20 @@ async function listModels() {
     throw new Error('Gemini: ' + msg);
   }
   const ver = n => { const m = n.match(/gemini-(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; };
-  const ok = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
-    .map(m => m.name.replace(/^models\//, ''))
-    .filter(n => /^gemini-[\d.]+-flash(-lite)?$/.test(n));            // stable Flash models only
-  const full = ok.filter(n => !n.endsWith('-lite')).sort((a, b) => ver(b) - ver(a));
-  const lite = ok.filter(n => n.endsWith('-lite')).sort((a, b) => ver(b) - ver(a));
-  models = full.concat(lite);
+  const names = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+    .map(m => m.name.replace(/^models\//, ''));
+  const ok = names.filter(n => /^gemini-[\d.]+-flash(-lite)?$/.test(n));        // stable Flash models only
+  const newest = Math.max(0, ...ok.map(ver));
+  // Google keeps listing retired models that new accounts can't use, so try only the latest two
+  // generations first; the "latest" aliases always point at a current model.
+  const recent = ok.filter(n => ver(n) >= newest - 1), older = ok.filter(n => ver(n) < newest - 1);
+  const byVer = (a, b) => ver(b) - ver(a);
+  const alias = n => names.includes(n) ? [n] : [];
+  models = [
+    ...alias('gemini-flash-latest'), ...recent.filter(n => !n.endsWith('-lite')).sort(byVer),
+    ...alias('gemini-flash-lite-latest'), ...recent.filter(n => n.endsWith('-lite')).sort(byVer),
+    ...older.sort(byVer)
+  ];
   log.info('gemini.models', { message: `${models.length} usable Flash models (${Date.now() - t}ms): ${models.join(', ') || 'none'}` });
   if (!models.length) throw new Error('Gemini: no Flash model is available for this API key.');
   modelsAt = Date.now();
@@ -146,9 +154,13 @@ async function ask(prompt, opts, ctx) {
         return out;
       } catch (e) {
         lastErr = e;
-        if (e.status === 404) { skipped.set(model, { until: Date.now() + 6 * 3600e3, why: 'model not found' }); log.warn('gemini.skip_model', { message: `${model}: not available, trying next model` }); break; }
-        if (e.status === 401 || e.status === 403 || (e.status === 400 && /api key/i.test(e.message))) {
+        if (e.status === 401 || /api key (not valid|invalid|expired)|API_KEY_INVALID|denied access|PERMISSION_DENIED.*project/i.test(e.message)) {
           throw new Error('Google rejected the API key: ' + e.message);
+        }
+        if (e.status === 404 || ([400, 403].includes(e.status) && /no longer available|not found|not supported|deprecated|not available|retired|update your code/i.test(e.message))) {
+          skipped.set(model, { until: Date.now() + 24 * 3600e3, why: 'model not available to this key' });
+          log.warn('gemini.skip_model', { message: `${model}: not available to this key (${e.message.slice(0, 120)}); trying next model` });
+          break;
         }
         if (opts.search && searchOk && USE_SEARCH && (e.searchQuota || (e.status === 400 && /search|grounding|tool/i.test(e.message)))) {
           searchOk = false;
@@ -157,10 +169,10 @@ async function ask(prompt, opts, ctx) {
         }
         if (e.zero) { skipped.set(model, { until: Date.now() + 24 * 3600e3, why: 'free limit is 0' }); log.warn('gemini.skip_model', { message: `${model}: free-tier limit is 0, trying next model` }); break; }
         if (e.daily) { skipped.set(model, { until: Date.now() + 12 * 3600e3, why: 'daily limit used up' }); log.warn('gemini.skip_model', { message: `${model}: daily limit used up, trying next model` }); break; }
-        if ([429, 500, 502, 503, 504].includes(e.status) && attempt < 3) {
+        if ([429, 500, 502, 503, 504].includes(e.status) && attempt < (e.status === 429 ? 2 : 3)) {
           const wait = Math.min(e.retryMs || 20000 * attempt, 70000);
           if (Date.now() + wait > ctx.deadline) break;
-          onStep(ctx, `Gemini is busy (${e.status}); retrying ${model} in ${Math.round(wait / 1000)} s (try ${attempt + 1} of 3)`);
+          onStep(ctx, `Gemini is busy (${e.status}); retrying ${model} in ${Math.round(wait / 1000)} s (try ${attempt + 1} of ${e.status === 429 ? 2 : 3})`);
           log.info('gemini.retry', { message: `${model}: HTTP ${e.status}, waiting ${Math.round(wait / 1000)}s before try ${attempt + 1}` });
           await sleep(wait);
           continue;
@@ -173,8 +185,47 @@ async function ask(prompt, opts, ctx) {
   throw new Error('Gemini: ' + (lastErr ? lastErr.message : 'no model worked'));
 }
 
+/* Live check for Review → Server logs → "Test Gemini": one tiny call per model (no search),
+   then one call with Google Search on the first model that works. */
+async function probe() {
+  const out = { key: !!KEY, models: [], search: null };
+  if (!KEY) return out;
+  models = null;                                          // re-read the list
+  try { await listModels(); } catch (e) { out.error = e.message; return out; }
+  for (const m of models.slice(0, 8)) {
+    const t = Date.now();
+    try {
+      const r = await fetch(`${BASE}/models/${m}:generateContent`, {
+        method: 'POST', headers: { 'x-goog-api-key': KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply with the single word OK.' }] }], generationConfig: { maxOutputTokens: 256 } }),
+        signal: AbortSignal.timeout(45000)
+      });
+      const j = await r.json().catch(() => ({}));
+      out.models.push(r.ok ? { model: m, ok: true, ms: Date.now() - t } : { model: m, ok: false, ms: Date.now() - t, status: r.status, message: ((j.error && j.error.message) || '').slice(0, 300) });
+      if (r.ok) skipped.delete(m);
+    } catch (e) { out.models.push({ model: m, ok: false, ms: Date.now() - t, message: e.message }); }
+    await sleep(1500);
+  }
+  const good = out.models.find(x => x.ok);
+  if (good) {
+    const t = Date.now();
+    try {
+      const r = await fetch(`${BASE}/models/${good.model}:generateContent`, {
+        method: 'POST', headers: { 'x-goog-api-key': KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Search the web: what is the official website of the Railway Recruitment Board? Reply in one line.' }] }], tools: [{ google_search: {} }] }),
+        signal: AbortSignal.timeout(60000)
+      });
+      const j = await r.json().catch(() => ({}));
+      out.search = r.ok ? { model: good.model, ok: true, ms: Date.now() - t } : { model: good.model, ok: false, status: r.status, message: ((j.error && j.error.message) || '').slice(0, 300) };
+      searchOk = r.ok;
+    } catch (e) { out.search = { model: good.model, ok: false, message: e.message }; }
+  }
+  log.info('gemini.probe', { message: `Test: ${out.models.filter(x => x.ok).length}/${out.models.length} models answered; search ${out.search ? (out.search.ok ? 'works' : 'refused') : 'not tested'}`, details: out });
+  return out;
+}
+
 module.exports = {
-  enabled: !!KEY, ask, setLogger,
+  enabled: !!KEY, ask, setLogger, probe,
   setStepHandler: fn => { onStep = fn; },
   describe: () => lastModel || FORCED || 'gemini-flash'
 };

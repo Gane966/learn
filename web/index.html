@@ -233,6 +233,7 @@ h3{font-size:1rem;margin-bottom:6px}
 .logs .lt{color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}.logs .le{font-weight:700}.logs .lu{color:var(--mut);justify-self:end}
 .logs .lm{grid-column:1/-1;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem}
 .logs .lg-error{border-left-color:var(--stop)}.logs .lg-warn{border-left-color:var(--amber)}.logs .lg-info{border-left-color:var(--rail)}
+.gt{margin-top:12px}.gtl{list-style:none;margin:8px 0 0;padding:0;font-size:.85rem}.gtl li{padding:6px 0;border-bottom:1px solid var(--ln);word-break:break-word}.gtl li.ok b{color:var(--go)}.gtl li.no b{color:var(--stop)}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 @media (prefers-reduced-motion:reduce){.sig.anim .lamp{animation:none}}
@@ -987,14 +988,23 @@ function showAuth(mode,note){let el=$('#auth');if(!el){el=document.createElement
 function acctCard(){if(!HAS_API)return '';
  if(!AU)return `<div class="card"><h3>Sync across devices</h3><p class="fine">You're using Line Clear on this device only. Sign in to keep your progress in sync between your phone and laptop.</p><button class="btn sm" data-a="signin">Sign in or create an account</button></div>`;
  return `<div class="card"><h3>Account</h3><p class="fine">Signed in as <b>${esc(AU.n||AU.u)}</b> (${esc(AU.u)}): ${syncText()}</p><div class="row" style="margin-top:10px"><button class="btn sm" data-a="syncnow">Sync now</button><button class="btn ghost sm" data-a="signout">Sign out</button></div>${NATIVE?`<p class="fine" style="margin-top:12px">App build ${appVersion()||'?'}. <button class="lnk" data-a="checkupd">Check for updates</button></p><p class="fine" id="updmsg" role="status"></p>`:''}</div>`;}
-let LOGS=null,LOGF={level:'info',q:''},LOGERR='';
+let LOGS=null,LOGF={level:'info',q:''},LOGERR='',GT=null,GTB=false;
 function logsCard(){if(!HAS_API||!AU)return '';
  const lv=[['error','Errors'],['warn','Warnings+'],['info','Events+'],['debug','Everything']];
  return `<div class="card"><h3>Server logs</h3><p class="fine">What the server did recently: sign-ins, syncs, new-question fetch steps and every call to Gemini. Newest first.</p>
  <div class="chips" style="margin-top:10px">${lv.map(([k,l])=>`<button class="chip ${LOGF.level===k?'on':''}" data-a="loglv" data-k="${k}">${l}</button>`).join('')}</div>
  <div class="row" style="margin-top:8px"><input id="logq" class="logq" placeholder="Filter, e.g. m_num or gemini" value="${esc(LOGF.q)}" aria-label="Filter logs"><button class="btn sm" data-a="logs">${LOGS?'Refresh':'Show logs'}</button></div>
  ${LOGERR?`<p class="tmsg warn">${esc(LOGERR)}</p>`:''}
+ <div class="gt"><button class="btn ghost sm" data-a="gtest" ${GTB?'disabled':''}>${GTB?'Testing Gemini… (up to 1 min)':'Test Gemini connection'}</button>${gtView()}</div>
  ${LOGS?(LOGS.length?`<ol class="logs">${LOGS.map(l=>`<li class="lg-${l.level}"><span class="lt">${new Date(l.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span><span class="le">${esc(l.event)}</span>${l.username?`<span class="lu">${esc(l.username)}</span>`:''}<span class="lm">${esc(l.message||'')}</span></li>`).join('')}</ol>`:'<p class="fine">No matching logs.</p>'):''}</div>`;}
+function gtView(){if(!GT)return '';if(GT.err)return `<p class="tmsg warn">${esc(GT.err)}</p>`;
+ if(GT.provider!=='gemini'||!GT.key)return '<p class="tmsg warn">GEMINI_API_KEY is not set in Render → Environment.</p>';
+ if(GT.error)return `<p class="tmsg warn">${esc(GT.error)}</p>`;
+ const ok=GT.models.filter(m=>m.ok).length;
+ return `<p class="tmsg ${ok?'info':'warn'}">${ok?`${ok} of ${GT.models.length} models answered. New questions should work.`:'No model answered. New questions will fail until this is fixed.'}</p>
+ <ul class="gtl">${GT.models.map(m=>`<li class="${m.ok?'ok':'no'}"><b>${m.ok?'✓':'✗'} ${esc(m.model)}</b> ${m.ok?`${m.ms} ms`:`${m.status?'HTTP '+m.status+': ':''}${esc(m.message||'')}`}</li>`).join('')}
+ ${GT.search?`<li class="${GT.search.ok?'ok':'no'}"><b>${GT.search.ok?'✓':'✗'} Google Search</b> ${GT.search.ok?'works':`refused${GT.search.status?' (HTTP '+GT.search.status+')':''}: ${esc(GT.search.message||'')}. Questions will be written without it.`}</li>`:''}</ul>`;}
+async function gtest(){GTB=true;GT=null;render(true);try{GT=await api('/api/new-questions/test-provider',{method:'POST'});}catch(e){GT={err:e.status?e.message:"Can't reach the server."};}GTB=false;if(view()==='review'&&!Z)render(true);}
 async function loadLogs(){const i=$('#logq');if(i)LOGF.q=i.value.trim();LOGERR='';try{const r=await api('/api/logs?level='+LOGF.level+'&limit=150'+(LOGF.q?'&q='+encodeURIComponent(LOGF.q):''));LOGS=r.logs||[];}catch(e){LOGERR=e.status?e.message:"Can't reach the server.";}if(view()==='review'&&!Z)render(true);}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){syncNow();checkUpdate();}});
 window.addEventListener('online',()=>syncNow());
@@ -1228,6 +1238,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='authmode'){showAuth(b.dataset.m);}
  else if(a==='offline'){try{localStorage.setItem(OFFK,'1');}catch(e){}hideAuth();render();}
  else if(a==='syncnow'){await syncNow();render(true);}
+ else if(a==='gtest'){gtest();}
  else if(a==='logs'){b.disabled=true;b.textContent='Loading…';await loadLogs();}
  else if(a==='loglv'){LOGF.level=b.dataset.k;await loadLogs();}
  else if(a==='checkupd'){const m=$('#updmsg');if(m)m.textContent='Checking…';const v=await checkUpdate(true);const m2=$('#updmsg');if(m2)m2.textContent=!v||!v.versionCode?"Couldn't check right now. Try again later.":UPD?'A new version is ready. See the banner on Today.':"You're on the latest version.";}
