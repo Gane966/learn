@@ -134,16 +134,18 @@ ${list}`;
 function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
   const NQ = db.collection('new_questions'), UNQ = db.collection('user_new_questions');
   const running = new Set();
+  const jobs = new Map();   // last fetch result per app|topic, shown on the topic card
 
   async function fill(appId, topic) {
     const key = appId + '|' + topic;
-    if (!API_KEY) { logger.warn('newq.no_api_key', { message: 'New questions requested but ANTHROPIC_API_KEY is not set in Render.', details: { topic } }); return; }
+    if (!API_KEY) { jobs.set(key, { state: 'failed', at: Date.now(), message: 'Fetching is not set up yet: ANTHROPIC_API_KEY is missing in Render → Environment.' }); logger.warn('newq.no_api_key', { message: 'New questions requested but ANTHROPIC_API_KEY is not set in Render.', details: { topic } }); return; }
     if (running.has(key)) return;
     running.add(key);
+    jobs.set(key, { state: 'running', at: Date.now() });
     try {
       const existing = await NQ.find({ appId, topic }, { projection: { q: 1, o: 1, hash: 1 } }).toArray();
       const room = MAX_PER_TOPIC - existing.length;
-      if (room <= 0) return;
+      if (room <= 0) { jobs.delete(key); return; }
       const want = Math.min(BATCH, room);
       const drafts = await generate(topic, Math.min(want + 3, room + 3), existing);
       const checked = await verify(drafts);
@@ -159,8 +161,10 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
           hashes.add(h); sets.push(w); added++;
         } catch (e) { if (e.code !== 11000) throw e; }
       }
+      jobs.set(key, { state: added ? 'done' : 'failed', at: Date.now(), added, message: added ? '' : 'No new questions passed the checks this time.' });
       logger.info('newq.job', { appId, message: `${topic}: ${drafts.length} drafted, ${checked.length} passed the answer check, ${added} added (pool ${existing.length + added}/${MAX_PER_TOPIC})`, details: { topic, drafted: drafts.length, passed: checked.length, added, pool: existing.length + added } });
     } catch (e) {
+      jobs.set(key, { state: 'failed', at: Date.now(), message: e.message });
       logger.error('newq.job_failed', { appId, message: `${topic}: ${e.message}`, details: { topic } });
     } finally {
       running.delete(key);
@@ -183,7 +187,9 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
     const topics = {};
     for (const r of all) topics[r._id] = { total: r.n, mine: 0 };
     for (const r of mine) (topics[r._id] = topics[r._id] || { total: 0, mine: 0 }).mine = r.n;
-    res.json({ limit: MAX_PER_TOPIC, batch: BATCH, topics, generating: [...running].filter(k => k.startsWith(appId + '|')).map(k => k.split('|')[1]) });
+    const status = {};
+    for (const [k, v] of jobs) if (k.startsWith(appId + '|') && Date.now() - v.at < 6 * 3600 * 1000) status[k.split('|')[1]] = v;
+    res.json({ limit: MAX_PER_TOPIC, batch: BATCH, topics, jobs: status, generating: [...running].filter(k => k.startsWith(appId + '|')).map(k => k.split('|')[1]) });
   });
 
   // Give this user up to 10 questions they haven't had yet; refill the pool in the background.

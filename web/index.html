@@ -224,6 +224,9 @@ h3{font-size:1rem;margin-bottom:6px}
 .update{display:block;text-decoration:none;color:var(--bink);background:var(--board);border-radius:12px;padding:12px 14px;margin-bottom:12px;box-shadow:inset 0 0 0 2px var(--bink)}
 .update b{display:block;font-family:var(--fd);font-size:1.05rem}.update span{font-size:.9rem}
 .today>.update{grid-column:1/-1}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;margin-right:8px;vertical-align:-1px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
 @media (prefers-reduced-motion:reduce){.sig.anim .lamp{animation:none}}
 @media (min-width:700px){.wrap{padding-top:24px}}
 </style>
@@ -1063,15 +1066,20 @@ function vRoute(){const nd=nextDay();let h=`<section class="wrap"><h1>Your 40-da
   h+=`<li class="stn ${cls}"><span class="node"></span><button class="sb" data-a="${r?'redo':(d===nd?'day':'peek')}" data-d="${d}"><b>Day ${d}${P.exam?' · Final exam':P.type==='mock'?' · Test':''}</b><span>${dayLabel(d)}</span>${r?`<small>Cleared ${nice(r.date)}: ${f2(r.m)} / ${r.n} marks</small>`:(d===nd?'<small>Next stop</small>':'')}</button></li>`;}
  return h+`</ol></section>`;}
 
-let PF='all',NQS=null,NQL=false;
-async function loadNQ(){if(!HAS_API||!AU||NQL)return;NQL=true;try{NQS=await api('/api/new-questions/'+APP_ID+'/summary');if(view()==='practice'&&!Z)render(true);}catch(e){}NQL=false;}
+let PF='all',NQS=null,NQL=false,NQT=null;
+async function loadNQ(){if(!HAS_API||!AU||NQL)return;NQL=true;try{NQS=await api('/api/new-questions/'+APP_ID+'/summary');if(view()==='practice'&&!Z)render(true);}catch(e){}NQL=false;
+ clearTimeout(NQT);if(NQS&&NQS.generating&&NQS.generating.length)NQT=setTimeout(()=>{if(view()==='practice'&&!Z)loadNQ();},15000);}
+function jobMsg(t){const j=NQS&&NQS.jobs&&NQS.jobs[t];if(!j)return '';
+ if(j.state==='running')return `<p class="tmsg info"><span class="spin" aria-hidden="true"></span>Fetching new questions… usually 2–3 minutes. You can keep studying; this updates by itself.</p>`;
+ if(j.state==='failed')return `<p class="tmsg warn">Couldn't fetch new questions: ${esc(j.message||'unknown error')}</p>`;
+ return '';}
 function topicCard(t){const r=S.topic[t],a=acc(t),pct=a===null?0:Math.round(a*100),lvl=a===null?'':a>=.9?'good':a>=.7?'mid':'low';
  const nq=(NQS&&NQS.topics[t])||{total:0,mine:0},avail=NQS?Math.max(0,nq.total-nq.mine):0,lim=NQS?NQS.limit:80,done=!!NQS&&nq.total>=lim&&avail===0;
  const newBtn=HAS_API&&AU?`<button class="btn ghost sm nq" data-a="newq" data-t="${t}" ${done?'disabled':''}>${done?`All ${lim} done`:'New questions'}${avail?`<span class="badge" title="${avail} ready" aria-label="${avail} ready">${avail}</span>`:''}</button>`:'';
  return `<article class="tc s${T[t].sec}"><div class="tch"><h3>${T[t].name}</h3><span class="acc ${lvl}">${a===null?'Not tried':pct+'%'}</span></div>
  <div class="meter" aria-hidden="true"><i class="${lvl}" style="width:${pct}%"></i></div><p class="tcm">${r?`${r[1]} right out of ${r[0]}`:'No answers yet'}${nq.mine?` · ${nq.mine} new question${nq.mine===1?'':'s'} done`:''}</p>
  <div class="tca"><button class="btn sm" data-a="drill" data-t="${t}">Practise 10</button>${newBtn}</div>
- <p class="tmsg" role="status" id="msg-${t}"></p>
+ <p class="tmsg" role="status" id="msg-${t}"></p>${jobMsg(t)}
  <details class="tnotes"><summary>Formulas and tips</summary><ul>${T[t].notes.split('<br>').map(x=>`<li>${x}</li>`).join('')}</ul></details></article>`;}
 function vPractice(){if(HAS_API&&AU&&!NQS)loadNQ();
  const chips=[['all','All'],['A','Maths & Science'],['B','Data analysis'],['C','Logic & reading'],['D','Mental reasoning']];
@@ -1084,6 +1092,7 @@ function vPractice(){if(HAS_API&&AU&&!NQS)loadNQ();
 async function fetchNew(t,btn){const msg=$('#msg-'+t),old=btn.innerHTML;btn.disabled=true;btn.textContent='Fetching…';msg.textContent='';msg.className='tmsg';
  try{const r=await api('/api/new-questions/'+APP_ID+'/'+t+'/next',{method:'POST'});
   if(r.status==='ok'&&r.questions&&r.questions.length){NQS=null;startSession({kind:'fresh',title:'New: '+T[t].name,items:r.questions.map(x=>({ai:{q:x.q,o:x.o,a:x.a,e:x.e,t,ai:true,nq:x.id}}))});return;}
+  if(r.status==='pending'){NQS=null;await loadNQ();return;}
   msg.textContent=r.message||'New questions will be updated soon.';msg.className='tmsg '+(r.status==='limit'?'warn':'info');}
  catch(e){msg.textContent=e.status?e.message:"Can't reach the server. Check your internet and try again.";msg.className='tmsg warn';}
  btn.disabled=false;btn.innerHTML=old;}
