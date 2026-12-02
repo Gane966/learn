@@ -199,6 +199,28 @@ h3{font-size:1rem;margin-bottom:6px}
 .tnotes{margin-top:10px;border-top:1px solid var(--ln);padding-top:8px}
 .tnotes summary{cursor:pointer;color:var(--rail);font-weight:700;font-size:.92rem;padding:4px 0}
 .tnotes ul{margin:8px 0 2px;padding-left:20px}.tnotes li{font-size:.98rem;line-height:1.65;margin-bottom:8px}
+/* ---------- laptops and monitors ---------- */
+@media (min-width:960px){
+ body{padding-left:232px}
+ .top{margin-left:-232px;padding:12px 28px 12px 24px}
+ .tabs{top:0;bottom:0;left:0;right:auto;width:232px;flex-direction:column;justify-content:flex-start;gap:4px;padding:84px 14px 20px;border-top:0;border-right:1px solid var(--ln);z-index:4}
+ .tabs a{flex:none;flex-direction:row;justify-content:flex-start;gap:14px;font-size:1rem;padding:12px 14px;border-radius:12px}
+ .tabs a:hover{background:var(--sf2);color:var(--ink)}
+ .tabs a[aria-current="page"]{background:var(--sf2)}
+ .wrap{max-width:780px;padding:32px 40px 60px}
+ .wrap.wide{max-width:1180px}
+ h1{font-size:2.1rem}
+ .tgrid{grid-template-columns:repeat(2,1fr);gap:16px}
+ .chips{flex-wrap:wrap;overflow:visible}
+ .today{display:grid;grid-template-columns:minmax(300px,380px) 1fr;column-gap:40px;align-items:start;grid-template-areas:"resume resume" "side main" "proj main" "sync sync"}
+ .today>.resume{grid-area:resume}.today>.t-side{grid-area:side}.today>.t-main{grid-area:main}.today>.proj{grid-area:proj;margin-top:16px}.today>.sync{grid-area:sync}
+ .today .boardwrap{margin-top:0}.today .t-main h2{margin-top:0}
+ .mgrid{grid-template-columns:repeat(4,1fr)}.mk.main{grid-column:auto}
+ .qf{justify-content:center}.qf .btn{flex:0 1 240px}
+ .qb{padding-top:28px}
+ .pal{left:50%;right:auto;width:640px;transform:translateX(-50%)}
+}
+@media (min-width:1280px){.tgrid{grid-template-columns:repeat(3,1fr)}}
 @media (prefers-reduced-motion:reduce){.sig.anim .lamp{animation:none}}
 @media (min-width:700px){.wrap{padding-top:24px}}
 </style>
@@ -279,7 +301,7 @@ function mc(c,wr,f){f=f||fm;const cs=f(c);const seen=new Set([cs]);const o=[cs];
 function Q(q,m,e,v){return {q,o:m.o,a:m.a,e,v};}
 
 /* ---------- charts (generated markup only) ---------- */
-function svgBars(labels,vals,title){const W=340,H=210,pl=38,pb=28,pt=20;const max=Math.ceil(Math.max(...vals)*1.15/10)*10;const bw=(W-pl-8)/labels.length;
+function svgBars(labels,vals,title){const W=340,H=210,pl=38,pb=28,pt=20;const max=Math.ceil(Math.max(...vals)*1.15/20)*20;const bw=(W-pl-8)/labels.length;
   let s=`<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Bar chart">`;
   for(let i=0;i<=4;i++){const y=pt+(H-pt-pb)*(1-i/4);s+=`<line x1="${pl}" x2="${W-6}" y1="${y}" y2="${y}" class="grid"/><text x="${pl-6}" y="${y+4}" class="ax" text-anchor="end">${Math.round(max*i/4)}</text>`;}
   labels.forEach((l,i)=>{const h=(H-pt-pb)*vals[i]/max;const x=pl+i*bw+bw*.18,w=bw*.64,y=H-pb-h;s+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="2" class="bar"/><text x="${(x+w/2).toFixed(1)}" y="${(y-5).toFixed(1)}" class="val" text-anchor="middle">${vals[i]}</text><text x="${(x+w/2).toFixed(1)}" y="${H-pb+17}" class="ax" text-anchor="middle">${l}</text>`;});
@@ -1010,11 +1032,11 @@ function vToday(){const done=dayDoneToday();const nd=nextDay();const st=streak()
  const cta=done?`<div class="cleared"><span class="lamp go big"></span><div><b>Day ${d} cleared.</b> ${d<N?(PLAN[d].exam?`Your final exam is ready tomorrow.`:`Day ${d+1} is ready tomorrow and keeps your streak going.`):''}</div></div>${d<N?`<button class="btn ghost" data-a="day" data-d="${d+1}">${PLAN[d]&&PLAN[d].exam?'Start the final exam now':`Start day ${d+1} early`}</button>`:''}`
   :`<button class="btn" data-a="day" data-d="${d}">${P.type==='mock'?(P.exam?'Start the final exam':`Start ${P.title.toLowerCase().startsWith('full')?P.title.toLowerCase():'the test'}`):`Start day ${d}: 30 questions`}</button>`;
  const pr=projected();const lastM=S.mocks.filter(m=>m.kind==='full').slice(-1)[0];
- return `<section class="wrap">
+ return `<section class="wrap wide today">
  ${run?`<div class="resume"><div><b>Unfinished set</b><span>${esc(run.title)}: question ${run.i+1} of ${run.items.length}</span></div><button class="btn sm" data-a="resume">Resume</button></div>`:''}
- <div class="boardwrap"><div class="board"><div class="hi">दिन ${d}</div><div class="en">Day ${d}</div><div class="sub">${P.exam?'Final exam: 100 questions, 2 hours':`${left} day${left===1?'':'s'} left on the line`}</div></div><div class="posts"><span></span><span></span></div></div>
- <div class="streak"><span class="lamp ${done?'go':(st?'amber':'off')}"></span><div><b>${st}-day streak</b><span>${done?'Signal green for today.':(st?'Clear today\'s set to keep it.':'Clear today\'s set to start one.')} Best: ${S.best}</span></div></div>
- <h2>${P.type==='learn'?(P.rev?'Today\'s line: revision':'Today\'s line'):P.title}</h2>${topics}${cta}
+ <div class="t-side"><div class="boardwrap"><div class="board"><div class="hi">दिन ${d}</div><div class="en">Day ${d}</div><div class="sub">${P.exam?'Final exam: 100 questions, 2 hours':`${left} day${left===1?'':'s'} left on the line`}</div></div><div class="posts"><span></span><span></span></div></div>
+ <div class="streak"><span class="lamp ${done?'go':(st?'amber':'off')}"></span><div><b>${st}-day streak</b><span>${done?'Signal green for today.':(st?'Clear today\'s set to keep it.':'Clear today\'s set to start one.')} Best: ${S.best}</span></div></div></div>
+ <div class="t-main"><h2>${P.type==='learn'?(P.rev?'Today\'s line: revision':'Today\'s line'):P.title}</h2>${topics}${cta}</div>
  <div class="card proj"><h3>Projected score</h3>${pr?`<div class="pnum"><b>${f2(pr.m)}</b><span>/ 100</span></div><div class="bars">${['A','B','C','D'].map(k=>`<div class="br s${k}"><span>${SEC[k].short}</span><i><em style="width:${Math.round((pr.sec[k].ac||0)*100)}%"></em></i><small>${pr.sec[k].a?Math.round(pr.sec[k].ac*100)+'%':'—'}</small></div>`).join('')}</div>
  <p class="fine">From your accuracy so far, if you attempt every question.${lastM?` Last full mock: ${f2(lastM.m)}.`:''} A score of 98 leaves room for one wrong answer at most, so aim for 99% accuracy before the exam.</p>`:`<p class="fine">Answer 20 questions to see an estimate. A score of 98 with −⅓ marking leaves room for one wrong answer at most.</p>`}</div>
  ${HAS_API&&AU?`<p class="fine sync">${esc(AU.n||AU.u)}: ${syncText()}</p>`:(syncNote?`<p class="fine sync">${syncNote}</p>`:'')}</section>`;}
@@ -1036,7 +1058,7 @@ function topicCard(t){const r=S.topic[t],a=acc(t),pct=a===null?0:Math.round(a*10
  <details class="tnotes"><summary>Formulas and tips</summary><ul>${T[t].notes.split('<br>').map(x=>`<li>${x}</li>`).join('')}</ul></details></article>`;}
 function vPractice(){if(HAS_API&&AU&&!NQS)loadNQ();
  const chips=[['all','All'],['A','Maths & Science'],['B','Data analysis'],['C','Logic & reading'],['D','Mental reasoning']];
- let h=`<section class="wrap"><h1>Practice</h1><p class="lead">Pick a topic and practise 10 questions. Practice is extra; it doesn't affect your streak.</p>
+ let h=`<section class="wrap wide"><h1>Practice</h1><p class="lead">Pick a topic and practise 10 questions. Practice is extra; it doesn't affect your streak.</p>
  <div class="chips" role="tablist" aria-label="Sections">${chips.map(([k,l])=>`<button class="chip ${PF===k?'on':''}" role="tab" aria-selected="${PF===k}" data-a="pf" data-k="${k}">${l}</button>`).join('')}</div>`;
  if(HAS_API&&!AU)h+=`<div class="card tight"><p class="fine">Sign in to get <b>new questions</b> for any topic, fetched fresh from the server.</p><button class="btn sm" data-a="signin">Sign in</button></div>`;
  if(SAMPLE){const opts=Object.keys(T).map(t=>`<option value="${t}">${T[t].name}</option>`).join('');h+=`<div class="card ai"><h3>New questions from Claude</h3><p class="fine">Claude writes 5 original exam-style questions on any topic.</p><div class="row"><select id="aiTopic" aria-label="Topic">${opts}</select><button class="btn sm" data-a="ai">Write 5 questions</button></div><p class="fine" id="aiMsg" role="status"></p></div>`;}
@@ -1052,7 +1074,7 @@ async function fetchNew(t,btn){const msg=$('#msg-'+t),old=btn.innerHTML;btn.disa
 function spark(ms){if(ms.length<2)return '';const W=300,H=70;const xs=ms.map((_,i)=>8+i*(W-16)/(ms.length-1));const Y=v=>H-8-(H-16)*v/100;
  return `<svg viewBox="0 0 ${W} ${H}" class="spark" role="img" aria-label="Full mock scores"><line x1="0" x2="${W}" y1="${Y(98)}" y2="${Y(98)}" class="tgt"/><polyline points="${ms.map((m,i)=>xs[i].toFixed(1)+','+Y(m.m).toFixed(1)).join(' ')}" class="sl"/>${ms.map((m,i)=>`<circle cx="${xs[i].toFixed(1)}" cy="${Y(m.m).toFixed(1)}" r="3.5" class="sd"/>`).join('')}</svg><p class="fine">Dashed line: your target of 98.</p>`;}
 function vMocks(){const full=S.mocks.filter(m=>m.kind==='full');
- return `<section class="wrap"><h1>Mock tests</h1><p class="lead">Same pattern as the CBT: 100 questions, 120 minutes, +1 for a right answer, −⅓ for a wrong one, 0 if you leave it.</p>
+ return `<section class="wrap wide"><h1>Mock tests</h1><p class="lead">Same pattern as the CBT: 100 questions, 120 minutes, +1 for a right answer, −⅓ for a wrong one, 0 if you leave it.</p>
  <div class="mgrid"><button class="mk main" data-a="mock" data-k="full"><b>Full mock</b><span>100 questions · 120 min</span></button>${['A','B','CD'].map(k=>`<button class="mk" data-a="mock" data-k="${k}"><b>${MOCK[k].title.replace('Sectional: ','')}</b><span>${MOCK[k].n} questions · ${MOCK[k].min} min</span></button>`).join('')}</div>
  <h2>Your scores</h2>${S.mocks.length?spark(full.slice(-10))+`<ul class="hist">${S.mocks.slice().reverse().slice(0,15).map(m=>`<li><span>${esc(m.title)}<small>${nice(m.date)} · ${m.c} right, ${m.w} wrong</small></span><b>${f2(m.m)}<small>/${m.n}</small></b></li>`).join('')}</ul>`:'<p class="fine">No tests yet. Your first sectional test is on day 31, but you can take one any time.</p>'}</section>`;}
 
