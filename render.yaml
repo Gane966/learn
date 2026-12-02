@@ -13,5 +13,5 @@ services:
         generateValue: true  # Render creates a random secret for sign-in tokens
       - key: DB_NAME
         value: lineclear
-      - key: ANTHROPIC_API_KEY
-        sync: false          # needed for 'New questions' (console.anthropic.com → API keys)
+      - key: GEMINI_API_KEY
+        sync: false          # needed for 'New questions' (free key from aistudio.google.com)

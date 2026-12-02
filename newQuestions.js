@@ -15,6 +15,9 @@ const API_KEY = env.ANTHROPIC_API_KEY || '';
 const MODEL = env.ANTHROPIC_MODEL || 'claude-sonnet-5-5';
 const API_URL = (env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com') + '/v1/messages';
 const USE_WEB_SEARCH = env.USE_WEB_SEARCH !== 'false';
+const gemini = require('./gemini.js');
+// Gemini (free tier) is used when GEMINI_API_KEY is set; otherwise Claude if ANTHROPIC_API_KEY is set.
+const PROVIDER = gemini.enabled ? 'gemini' : (API_KEY ? 'claude' : '');
 
 const SCHEMAS = {
   new_questions: {
@@ -71,7 +74,7 @@ async function callClaude(messages, tools) {
   if (!r.ok) throw new Error('Claude API: ' + ((j.error && j.error.message) || r.status));
   return j;
 }
-async function ask(prompt, search) {
+async function askClaude(prompt, search) {
   const tools = search && USE_WEB_SEARCH ? [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }] : null;
   let messages = [{ role: 'user', content: prompt }];
   for (let i = 0; i < 4; i++) {
@@ -81,7 +84,12 @@ async function ask(prompt, search) {
   }
   throw new Error('Claude did not finish');
 }
+async function ask(prompt, search) {
+  if (PROVIDER === 'gemini') return gemini.ask(prompt, { search, json: !search, temperature: search ? 0.7 : 0 });
+  return askClaude(prompt, search);
+}
 function parseArray(text) {
+  text = String(text).replace(/```(?:json)?/g, '');
   const s = text.indexOf('['), e = text.lastIndexOf(']');
   if (s < 0 || e < s) throw new Error('No JSON array in reply');
   return JSON.parse(text.slice(s, e + 1));
@@ -138,7 +146,7 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
 
   async function fill(appId, topic) {
     const key = appId + '|' + topic;
-    if (!API_KEY) { jobs.set(key, { state: 'failed', at: Date.now(), message: 'Fetching is not set up yet: ANTHROPIC_API_KEY is missing in Render → Environment.' }); logger.warn('newq.no_api_key', { message: 'New questions requested but ANTHROPIC_API_KEY is not set in Render.', details: { topic } }); return; }
+    if (!PROVIDER) { jobs.set(key, { state: 'failed', at: Date.now(), message: 'Fetching is not set up yet: GEMINI_API_KEY is missing in Render → Environment.' }); logger.warn('newq.no_api_key', { message: 'New questions requested but GEMINI_API_KEY is not set in Render.', details: { topic } }); return; }
     if (running.has(key)) return;
     running.add(key);
     jobs.set(key, { state: 'running', at: Date.now() });
@@ -157,7 +165,7 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
         const h = hashOf(appId, topic, q.q), w = words(q);
         if (hashes.has(h) || sets.some(s => similar(s, w) >= 0.85)) continue;   // no two questions the same
         try {
-          await NQ.insertOne({ appId, topic, ...q, hash: h, source: 'claude:' + MODEL, createdAt: new Date() });
+          await NQ.insertOne({ appId, topic, ...q, hash: h, source: PROVIDER === 'gemini' ? 'gemini:' + gemini.describe() : 'claude:' + MODEL, createdAt: new Date() });
           hashes.add(h); sets.push(w); added++;
         } catch (e) { if (e.code !== 11000) throw e; }
       }

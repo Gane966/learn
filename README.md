@@ -73,13 +73,17 @@ is generated once and reused by all users.
   `assignedAt`) and their first answer (`chosen`, `correct`, `answeredAt`). Unique on `userId + questionId`.
 
 When a user asks for new questions, the server hands out up to 10 they haven't had. If none are left,
-it replies "New questions will be updated soon" and starts a background job: Claude searches the web
+it replies "New questions will be updated soon" and starts a background job: Gemini searches the web
 for the current exam style, writes new original questions, a second pass re-solves each one and drops
 any whose answer doesn't match, and duplicates are rejected. Once a topic has 80 and the user has had
 them all, the app says the limit is reached.
 
-Setup: add **ANTHROPIC_API_KEY** (from console.anthropic.com → API keys) in Render → your service → Environment.
-Optional: `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`), `USE_WEB_SEARCH=false` to skip web search.
+Setup (free): get a key at **aistudio.google.com → Get API key → Create API key**, then add it as
+**GEMINI_API_KEY** in Render → your service → Environment. The server picks the newest Gemini Flash model
+your key can use, spaces requests to stay under the free per-minute limit, switches models if one hits its
+daily limit, and uses Google Search grounding when the key allows it.
+Optional: `GEMINI_MODEL` to force a model, `USE_WEB_SEARCH=false` to skip search.
+(Alternative: set `ANTHROPIC_API_KEY` instead to use Claude; Gemini is used when both are set.)
 
 ## Logs
 - **Render → your service → Logs**: one line per API request (method, path, status, time, user) plus events.
