@@ -191,7 +191,8 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
   const running = new Set();
   const jobs = new Map();   // last fetch result per app|topic, shown on the topic card
 
-  const JOB_LIMIT_MS = Number(process.env.NEWQ_JOB_LIMIT_MS || 8 * 60000);
+  const JOB_LIMIT_MS = Number(process.env.NEWQ_JOB_LIMIT_MS || 10 * 60000);
+  const pending = new Map();   // app|topic -> questions written but not yet answer-checked
   gemini.setLogger(logger);
   gemini.setStepHandler((ctx, step) => { if (ctx && ctx.setStep) ctx.setStep(step); });
 
@@ -224,32 +225,63 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
         ctx.log(`Pool has ${existing.length}/${MAX_PER_TOPIC} questions`);
         if (room <= 0) return { limit: true, existing };
         const want = Math.min(BATCH, room);
-        ctx.setStep('Asking Gemini to write questions');
-        const drafts = await generate(topic, Math.min(want + 3, room + 3), existing, ctx);
-        ctx.setStep('Asking Gemini to double-check the answers');
-        const checked = await verify(drafts, ctx);
-        ctx.setStep('Saving new questions');
         const hashes = new Set(existing.map(q => q.hash));
         const sets = existing.map(words);
-        let added = 0, dupes = 0;
-        for (const q of checked) {
-          if (added >= want) break;
-          const h = hashOf(appId, topic, q.q), w = words(q);
-          if (hashes.has(h) || sets.some(x => similar(x, w) >= 0.85)) { dupes++; continue; }   // no two questions the same
-          try {
-            await NQ.insertOne({ appId, topic, ...q, hash: h, source: PROVIDER === 'gemini' ? 'gemini:' + gemini.describe() : 'claude:' + MODEL, createdAt: new Date() });
-            hashes.add(h); sets.push(w); added++;
-          } catch (e) { if (e.code !== 11000) throw e; dupes++; }
+        const isDup = q => hashes.has(hashOf(appId, topic, q.q)) || sets.some(x => similar(x, words(q)) >= 0.85);
+
+        // Questions written earlier whose answers weren't checked yet are reused, not rewritten.
+        let drafts = (pending.get(key) || { list: [] }).list.filter(q => !isDup(q));
+        let drafted = 0;
+        if (drafts.length) ctx.log(`Reusing ${drafts.length} questions written earlier that still need their answers checked`);
+        if (drafts.length < want) {
+          ctx.setStep('Asking Gemini to write questions');
+          const fresh = await generate(topic, Math.min(want + 3, room + 3) - drafts.length, existing.concat(drafts), ctx);
+          drafted = fresh.length;
+          const seenNow = drafts.map(words);
+          for (const q of fresh) { const w = words(q); if (!isDup(q) && !seenNow.some(x => similar(x, w) >= 0.85)) { drafts.push(q); seenNow.push(w); } }
         }
-        ctx.log(`Saved ${added}, rejected ${dupes} as duplicates`);
-        return { existing, drafts, checked, added };
+        pending.set(key, { list: drafts.slice(), at: Date.now() });
+
+        // Check answers in small batches and save each passing question right away,
+        // so a slow or busy Gemini never throws away work already done.
+        let added = 0, passed = 0, dropped = 0, checkErr = null;
+        const CHUNK = 4;
+        while (drafts.length && added < want) {
+          if (Date.now() > ctx.deadline - Math.min(20000, JOB_LIMIT_MS * 0.1)) { checkErr = new Error('time limit reached'); break; }
+          const chunk = drafts.slice(0, CHUNK);
+          ctx.setStep(`Checking answers: ${added} saved so far, ${drafts.length} left to check`);
+          let ok;
+          try { ok = await verify(chunk, ctx); }
+          catch (e) { checkErr = e; break; }
+          drafts = drafts.slice(chunk.length);
+          passed += ok.length; dropped += chunk.length - ok.length;
+          for (const q of ok) {
+            if (added >= want) break;
+            if (isDup(q)) continue;
+            const h = hashOf(appId, topic, q.q);
+            try {
+              await NQ.insertOne({ appId, topic, ...q, hash: h, source: PROVIDER === 'gemini' ? 'gemini:' + gemini.describe() : 'claude:' + MODEL, createdAt: new Date() });
+              hashes.add(h); sets.push(words(q)); added++;
+            } catch (e) { if (e.code !== 11000) throw e; }
+          }
+          pending.set(key, { list: drafts.slice(), at: Date.now() });
+          ctx.log(`Answer check batch: ${ok.length} of ${chunk.length} passed; ${added} saved so far`);
+        }
+        if (!drafts.length || added >= want) pending.delete(key);
+        else ctx.log(`${drafts.length} written questions kept for the next try (answers not checked yet)`);
+        return { existing, drafted, passed, dropped, added, left: drafts.length, checkErr };
       })();
-      const timeout = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error(`Took longer than ${Math.round(JOB_LIMIT_MS / 60000)} minutes (stuck at: ${job.step}).`)), JOB_LIMIT_MS); });
+      const timeout = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error(`Took longer than ${Math.round(JOB_LIMIT_MS / 60000)} minutes (stuck at: ${job.step}). Questions already written are kept; tap New questions to continue.`)), JOB_LIMIT_MS + 90000); });
       const r = await Promise.race([work, timeout]);
       if (r.limit) { jobs.delete(key); ctx.log('Pool already full; nothing to fetch'); return; }
-      const { existing, drafts, checked, added } = r;
-      jobs.set(key, { state: added ? 'done' : 'failed', at: Date.now(), added, message: added ? '' : 'No new questions passed the checks this time. Tap New questions to try again.' });
-      logger.info('newq.job', { appId, username, message: `${topic}: ${drafts.length} drafted, ${checked.length} passed the answer check, ${added} added (pool ${existing.length + added}/${MAX_PER_TOPIC}) in ${Math.round((Date.now() - started) / 1000)}s`, details: { topic, drafted: drafts.length, passed: checked.length, added, pool: existing.length + added, ms: Date.now() - started } });
+      const { existing, drafted, passed, dropped, added, left, checkErr } = r;
+      const why = checkErr ? checkErr.message : '';
+      let message = '';
+      if (!added) message = left
+        ? `Questions were written, but the answer check didn't finish (${why}). They're kept: tap New questions again to continue checking them.`
+        : 'No new questions passed the answer check this time. Tap New questions to try again.';
+      jobs.set(key, { state: added ? 'done' : 'failed', at: Date.now(), added, message });
+      logger.info('newq.job', { appId, username, message: `${topic}: ${drafted} newly written, ${passed} passed / ${dropped} failed the answer check, ${added} saved, ${left} waiting for a check (pool ${existing.length + added}/${MAX_PER_TOPIC}) in ${Math.round((Date.now() - started) / 1000)}s${why ? '; stopped early: ' + why : ''}`, details: { topic, drafted, passed, dropped, added, left, pool: existing.length + added, ms: Date.now() - started } });
     } catch (e) {
       jobs.set(key, { state: 'failed', at: Date.now(), message: e.message });
       logger.error('newq.job_failed', { appId, username, message: `${topic}: ${e.message} (after ${Math.round((Date.now() - started) / 1000)}s, step: ${job.step})`, details: { topic, step: job.step, ms: Date.now() - started } });

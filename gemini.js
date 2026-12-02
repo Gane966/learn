@@ -138,6 +138,7 @@ async function call(model, prompt, { search, json, temperature }, ctx) {
    Tries every current model. Models that are busy (rate limit) get another round after waiting for
    Google's retry hint, up to 3 rounds. If nothing works, the error lists what happened to each model. */
 let searchOffUntil = 0;
+const cooling = new Map();     // model -> time until which it's tried last (it was just busy/slow)
 const searchOn = () => USE_SEARCH && searchOk && Date.now() > searchOffUntil;
 const isUnavailable = e => e.status === 404 || ([400, 403].includes(e.status) && /no longer available|not found|not supported|deprecated|not available|retired|update your code/i.test(e.message));
 const isKeyProblem = e => e.status === 401 || /api key (not valid|invalid|expired)|API_KEY_INVALID|denied access|PERMISSION_DENIED.*project/i.test(e.message);
@@ -150,7 +151,10 @@ async function ask(prompt, opts, ctx) {
   const outcome = new Map();                       // model -> what happened (for the final message)
   for (const [m, sk] of skipped) if (Date.now() < sk.until && all.includes(m)) outcome.set(m, sk.why);
   for (let round = 1; round <= 3; round++) {
-    const list = all.filter(m => !(skipped.has(m) && Date.now() < skipped.get(m).until));
+    // Start with the model that last worked; models that just failed or were busy go to the back.
+    const list = all.filter(m => !(skipped.has(m) && Date.now() < skipped.get(m).until))
+      .map((m, i) => ({ m, i, rank: m === lastModel ? -1 : (cooling.get(m) || 0) > Date.now() ? 1 : 0 }))
+      .sort((a, b) => a.rank - b.rank || a.i - b.i).map(x => x.m);
     if (!list.length) break;
     let busyWait = 0, anyBusy = false;
     for (const model of list) {
@@ -177,6 +181,7 @@ async function ask(prompt, opts, ctx) {
           if (e.zero) { skipped.set(model, { until: Date.now() + 24 * 3600e3, why: 'free limit is 0 for this model' }); outcome.set(model, 'free limit is 0 for this model'); log.warn('gemini.skip_model', { message: `${model}: free-tier limit is 0` }); break; }
           if (e.daily) { skipped.set(model, { until: Date.now() + 12 * 3600e3, why: 'daily free limit used up' }); outcome.set(model, 'daily free limit used up'); log.warn('gemini.skip_model', { message: `${model}: daily limit used up` }); break; }
           if (transient(e)) {
+            cooling.set(model, Date.now() + Math.max(e.retryMs || 0, 3 * 60000));
             anyBusy = true;
             busyWait = Math.max(busyWait, e.retryMs || 30000);
             outcome.set(model, e.status === 429 ? 'busy: per-minute rate limit (429)' : `Google error ${e.status}${e.status === 504 ? ' (timed out)' : ''}`);
