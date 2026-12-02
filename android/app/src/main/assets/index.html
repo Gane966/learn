@@ -225,6 +225,14 @@ h3{font-size:1rem;margin-bottom:6px}
 .update b{display:block;font-family:var(--fd);font-size:1.05rem}.update span{font-size:.9rem}
 .today>.update{grid-column:1/-1}
 .spin{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;margin-right:8px;vertical-align:-1px;animation:spin .8s linear infinite}
+
+.tstep{margin:4px 0 0;font-size:.85rem;color:var(--mut)}
+.logq{flex:1;min-width:0;min-height:42px;border-radius:10px;border:1.5px solid var(--ln);background:var(--sf);color:var(--ink);padding:6px 10px;font:inherit}
+.logs{list-style:none;margin:12px 0 0;padding:0;max-height:60vh;overflow:auto;border-top:1px solid var(--ln);font-size:.84rem}
+.logs li{display:grid;grid-template-columns:auto auto 1fr;gap:2px 10px;padding:8px 2px;border-bottom:1px solid var(--ln);border-left:3px solid transparent;padding-left:8px}
+.logs .lt{color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}.logs .le{font-weight:700}.logs .lu{color:var(--mut);justify-self:end}
+.logs .lm{grid-column:1/-1;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem}
+.logs .lg-error{border-left-color:var(--stop)}.logs .lg-warn{border-left-color:var(--amber)}.logs .lg-info{border-left-color:var(--rail)}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 @media (prefers-reduced-motion:reduce){.sig.anim .lamp{animation:none}}
@@ -979,6 +987,15 @@ function showAuth(mode,note){let el=$('#auth');if(!el){el=document.createElement
 function acctCard(){if(!HAS_API)return '';
  if(!AU)return `<div class="card"><h3>Sync across devices</h3><p class="fine">You're using Line Clear on this device only. Sign in to keep your progress in sync between your phone and laptop.</p><button class="btn sm" data-a="signin">Sign in or create an account</button></div>`;
  return `<div class="card"><h3>Account</h3><p class="fine">Signed in as <b>${esc(AU.n||AU.u)}</b> (${esc(AU.u)}): ${syncText()}</p><div class="row" style="margin-top:10px"><button class="btn sm" data-a="syncnow">Sync now</button><button class="btn ghost sm" data-a="signout">Sign out</button></div>${NATIVE?`<p class="fine" style="margin-top:12px">App build ${appVersion()||'?'}. <button class="lnk" data-a="checkupd">Check for updates</button></p><p class="fine" id="updmsg" role="status"></p>`:''}</div>`;}
+let LOGS=null,LOGF={level:'info',q:''},LOGERR='';
+function logsCard(){if(!HAS_API||!AU)return '';
+ const lv=[['error','Errors'],['warn','Warnings+'],['info','Events+'],['debug','Everything']];
+ return `<div class="card"><h3>Server logs</h3><p class="fine">What the server did recently: sign-ins, syncs, new-question fetch steps and every call to Gemini. Newest first.</p>
+ <div class="chips" style="margin-top:10px">${lv.map(([k,l])=>`<button class="chip ${LOGF.level===k?'on':''}" data-a="loglv" data-k="${k}">${l}</button>`).join('')}</div>
+ <div class="row" style="margin-top:8px"><input id="logq" class="logq" placeholder="Filter, e.g. m_num or gemini" value="${esc(LOGF.q)}" aria-label="Filter logs"><button class="btn sm" data-a="logs">${LOGS?'Refresh':'Show logs'}</button></div>
+ ${LOGERR?`<p class="tmsg warn">${esc(LOGERR)}</p>`:''}
+ ${LOGS?(LOGS.length?`<ol class="logs">${LOGS.map(l=>`<li class="lg-${l.level}"><span class="lt">${new Date(l.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span><span class="le">${esc(l.event)}</span>${l.username?`<span class="lu">${esc(l.username)}</span>`:''}<span class="lm">${esc(l.message||'')}</span></li>`).join('')}</ol>`:'<p class="fine">No matching logs.</p>'):''}</div>`;}
+async function loadLogs(){const i=$('#logq');if(i)LOGF.q=i.value.trim();LOGERR='';try{const r=await api('/api/logs?level='+LOGF.level+'&limit=150'+(LOGF.q?'&q='+encodeURIComponent(LOGF.q):''));LOGS=r.logs||[];}catch(e){LOGERR=e.status?e.message:"Can't reach the server.";}if(view()==='review'&&!Z)render(true);}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){syncNow();checkUpdate();}});
 window.addEventListener('online',()=>syncNow());
 
@@ -1070,7 +1087,7 @@ let PF='all',NQS=null,NQL=false,NQT=null;
 async function loadNQ(){if(!HAS_API||!AU||NQL)return;NQL=true;try{NQS=await api('/api/new-questions/'+APP_ID+'/summary');if(view()==='practice'&&!Z)render(true);}catch(e){}NQL=false;
  clearTimeout(NQT);if(NQS&&NQS.generating&&NQS.generating.length)NQT=setTimeout(()=>{if(view()==='practice'&&!Z)loadNQ();},15000);}
 function jobMsg(t){const j=NQS&&NQS.jobs&&NQS.jobs[t];if(!j)return '';
- if(j.state==='running')return `<p class="tmsg info"><span class="spin" aria-hidden="true"></span>Fetching new questions… usually 2–3 minutes. You can keep studying; this updates by itself.</p>`;
+ if(j.state==='running'){const sec=Math.max(0,Math.round((Date.now()-(j.started||j.at))/1000));return `<p class="tmsg info"><span class="spin" aria-hidden="true"></span>Fetching new questions… (${sec<60?sec+' s':Math.floor(sec/60)+' min '+(sec%60)+' s'})</p>${j.step?`<p class="tstep">Now: ${esc(j.step)}</p>`:''}`;}
  if(j.state==='failed')return `<p class="tmsg warn">Couldn't fetch new questions: ${esc(j.message||'unknown error')}</p>`;
  return '';}
 function topicCard(t){const r=S.topic[t],a=acc(t),pct=a===null?0:Math.round(a*100),lvl=a===null?'':a>=.9?'good':a>=.7?'mid':'low';
@@ -1112,6 +1129,7 @@ function vReview(){const w=weakest(6);let att=0,cor=0;for(const t in S.topic){at
  <h2>Weakest topics</h2>${w.length?`<ul class="plist">${w.map(t=>`<li><button class="pt" data-a="drill" data-t="${t}"><span>${T[t].name}</span><small class="${acc(t)>=.9?'good':acc(t)>=.7?'mid':'low'}">${Math.round(acc(t)*100)}% of ${S.topic[t][0]}</small></button></li>`).join('')}</ul>`:'<p class="fine">Answer at least 3 questions in a topic to rank it here.</p>'}
  <h2>Exam at a glance</h2><table class="dt glance"><tbody>${['A','B','C','D'].map(k=>`<tr><th>${SEC[k].name}</th><td>${SEC[k].marks}</td></tr>`).join('')}<tr><th>Total, 120 minutes, −⅓ per wrong answer</th><td>100</td></tr></tbody></table>
  <p class="fine">Pattern as published for RRB Station Master CEN 08/2026. Check your regional RRB website for official updates.</p>
+ ${logsCard()}
  <button class="btn ghost danger" data-a="reset">Reset all progress</button></section>`;}
 
 /* ---------- sessions ---------- */
@@ -1210,6 +1228,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='authmode'){showAuth(b.dataset.m);}
  else if(a==='offline'){try{localStorage.setItem(OFFK,'1');}catch(e){}hideAuth();render();}
  else if(a==='syncnow'){await syncNow();render(true);}
+ else if(a==='logs'){b.disabled=true;b.textContent='Loading…';await loadLogs();}
+ else if(a==='loglv'){LOGF.level=b.dataset.k;await loadLogs();}
  else if(a==='checkupd'){const m=$('#updmsg');if(m)m.textContent='Checking…';const v=await checkUpdate(true);const m2=$('#updmsg');if(m2)m2.textContent=!v||!v.versionCode?"Couldn't check right now. Try again later.":UPD?'A new version is ready. See the banner on Today.':"You're on the latest version.";}
  else if(a==='signout'){if(await ask('Sign out? Your progress stays saved in your account; this device will be cleared.','Sign out'))signOut(false);}
  else if(a==='resume'){const r=runSaved();if(!r)return render();startSession(Object.assign({},r));}

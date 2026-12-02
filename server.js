@@ -201,6 +201,7 @@ async function main() {
   app.get('/api/progress/:appId', requireUser, async (req, res) => {
     if (!(await appExists(req.params.appId))) return res.status(404).json({ error: 'Unknown app.' });
     const doc = await Progress.findOne({ userId: req.user.id, appId: req.params.appId });
+    logger.debug('progress.load', { username: req.user.username, appId: req.params.appId, message: doc ? 'progress found' : 'no saved progress yet' });
     res.json({ state: doc ? doc.state : null });
   });
 
@@ -219,10 +220,21 @@ async function main() {
       { $set: { state: merged, updatedAt: new Date() }, $setOnInsert: { createdAt: new Date() } },
       { upsert: true }
     );
+    const days = Object.keys(merged.days || {}).length;
+    logger.debug('progress.sync', { username: req.user.username, appId, message: `synced: ${days} days cleared, ${(merged.dates || []).length} study dates, ${(merged.mistakes || []).length} mistakes, ${(merged.mocks || []).length} tests`, details: { days, incomingUpdatedAt: incoming.updatedAt || 0, savedBefore: !!doc } });
     res.json({ state: merged });
   });
 
   newQuestionRoutes({ app, db, requireUser, appExists, logger });
+
+  // In-app log viewer (Review → Server logs). ADMIN_USERS (comma-separated usernames) limits who can see it;
+  // if it isn't set, any signed-in user can (this is an internal app).
+  const ADMINS = String(process.env.ADMIN_USERS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+  const isAdmin = u => !ADMINS.length || ADMINS.includes(u);
+  app.get('/api/logs', requireUser, async (req, res) => {
+    if (!isAdmin(req.user.username)) return res.status(403).json({ error: 'Only admins can view server logs.' });
+    res.json({ logs: await logger.recent(req.query) });
+  });
 
   // Errors from the phone or laptop app are sent here so they appear in the logs.
   const clientLogLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many reports.' } });
@@ -262,7 +274,7 @@ async function main() {
     res.status(500).json({ error: 'Something went wrong on the server. Try again.' });
   });
 
-  app.listen(PORT, () => console.log('Line Clear server running on port', PORT));
+  app.listen(PORT, () => logger.info('server.start', { message: `Line Clear server running on port ${PORT}; new questions via ${process.env.GEMINI_API_KEY ? 'Gemini' : process.env.ANTHROPIC_API_KEY ? 'Claude' : 'NOT SET UP (no GEMINI_API_KEY)'}` }));
 }
 
 main().catch(err => {

@@ -84,15 +84,16 @@ async function askClaude(prompt, search) {
   }
   throw new Error('Claude did not finish');
 }
-async function ask(prompt, search) {
-  if (PROVIDER === 'gemini') return gemini.ask(prompt, { search, json: !search, temperature: search ? 0.7 : 0 });
+async function ask(prompt, search, ctx) {
+  if (PROVIDER === 'gemini') return gemini.ask(prompt, { search, json: !search, temperature: search ? 0.7 : 0 }, ctx);
   return askClaude(prompt, search);
 }
 function parseArray(text) {
   text = String(text).replace(/```(?:json)?/g, '');
   const s = text.indexOf('['), e = text.lastIndexOf(']');
-  if (s < 0 || e < s) throw new Error('No JSON array in reply');
-  return JSON.parse(text.slice(s, e + 1));
+  if (s < 0 || e < s) throw new Error('The AI reply had no question list in it (reply started: "' + text.slice(0, 120).replace(/\s+/g, ' ') + '")');
+  try { return JSON.parse(text.slice(s, e + 1)); }
+  catch (err) { throw new Error('The AI reply could not be read as a question list (' + err.message + ')'); }
 }
 function clean(x) {
   if (!x || typeof x.q !== 'string' || !Array.isArray(x.o) || x.o.length !== 4) return null;
@@ -103,7 +104,7 @@ function clean(x) {
   return { q: x.q.trim(), o, a, e: typeof x.e === 'string' ? x.e.trim() : '' };
 }
 
-async function generate(topic, count, existing) {
+async function generate(topic, count, existing, ctx) {
   const t = TOPIC.get(topic);
   const seen = existing.slice(-80).map((q, i) => `${i + 1}. ${q.q.replace(/\s+/g, ' ').slice(0, 140)}`).join('\n') || '(none yet)';
   const prompt = `You write practice questions for the Indian Railways RRB Station Master Computer Based Test (CEN 08/2026): 100 questions, 120 minutes, 1/3 mark deducted per wrong answer.
@@ -124,19 +125,23 @@ Existing questions to avoid repeating:
 ${seen}
 
 Reply with only a JSON array of ${count} objects: {"q": question text, "o": [4 option strings], "a": index 0-3 of the correct option, "e": a short worked solution}.`;
-  const out = parseArray(await ask(prompt, true));
-  return out.map(clean).filter(Boolean);
+  const out = parseArray(await ask(prompt, true, Object.assign({}, ctx, { purpose: 'writing questions' })));
+  const good = out.map(clean).filter(Boolean);
+  ctx.log(`Draft parsed: ${out.length} items, ${good.length} well-formed (4 distinct options, valid answer)`);
+  return good;
 }
 
-async function verify(qs) {
+async function verify(qs, ctx) {
   if (!qs.length) return [];
   const list = qs.map((q, i) => `Q${i + 1}. ${q.q}\n${q.o.map((o, j) => 'ABCD'[j] + ') ' + o).join('\n')}`).join('\n\n');
   const prompt = `VERIFY. Solve each multiple-choice question independently and carefully. If a question is flawed (no correct option, more than one correct option, or ambiguous), answer null for it.
 Reply with only a JSON array with one entry per question, in order: the index 0-3 of the correct option, or null.
 
 ${list}`;
-  const ans = parseArray(await ask(prompt, false));
-  return qs.filter((q, i) => ans[i] === q.a);
+  const ans = parseArray(await ask(prompt, false, Object.assign({}, ctx, { purpose: 'checking answers' })));
+  const kept = qs.filter((q, i) => ans[i] === q.a);
+  ctx.log(`Answer check: ${kept.length} of ${qs.length} agreed with the second solve; ${qs.length - kept.length} dropped`);
+  return kept;
 }
 
 function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
@@ -144,37 +149,70 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
   const running = new Set();
   const jobs = new Map();   // last fetch result per app|topic, shown on the topic card
 
-  async function fill(appId, topic) {
+  const JOB_LIMIT_MS = Number(process.env.NEWQ_JOB_LIMIT_MS || 8 * 60000);
+  gemini.setLogger(logger);
+  gemini.setStepHandler((ctx, step) => { if (ctx && ctx.setStep) ctx.setStep(step); });
+
+  async function fill(appId, topic, username) {
     const key = appId + '|' + topic;
     if (!PROVIDER) { jobs.set(key, { state: 'failed', at: Date.now(), message: 'Fetching is not set up yet: GEMINI_API_KEY is missing in Render → Environment.' }); logger.warn('newq.no_api_key', { message: 'New questions requested but GEMINI_API_KEY is not set in Render.', details: { topic } }); return; }
-    if (running.has(key)) return;
+    const cur = jobs.get(key);
+    if (running.has(key)) {
+      if (cur && Date.now() - cur.started > JOB_LIMIT_MS + 60000) {       // stuck: allow a fresh start
+        logger.warn('newq.job_stale', { appId, message: `${topic}: previous fetch stuck at "${cur.step}" for ${Math.round((Date.now() - cur.started) / 1000)}s; starting again` });
+        running.delete(key);
+      } else { logger.debug('newq.job_busy', { appId, message: `${topic}: fetch already running (${cur && cur.step})` }); return; }
+    }
     running.add(key);
-    jobs.set(key, { state: 'running', at: Date.now() });
+    const started = Date.now();
+    const job = { state: 'running', at: started, started, step: 'Starting', by: username };
+    jobs.set(key, job);
+    const ctx = {
+      topic, deadline: started + JOB_LIMIT_MS,
+      setStep: step => { job.step = step; job.at = Date.now(); },
+      log: msg => logger.info('newq.step', { appId, username, message: `${topic}: ${msg}`, details: { topic, ms: Date.now() - started } })
+    };
+    ctx.log(`Fetch started (provider ${PROVIDER}, time limit ${Math.round(JOB_LIMIT_MS / 60000)} min)`);
+    let timer;
     try {
-      const existing = await NQ.find({ appId, topic }, { projection: { q: 1, o: 1, hash: 1 } }).toArray();
-      const room = MAX_PER_TOPIC - existing.length;
-      if (room <= 0) { jobs.delete(key); return; }
-      const want = Math.min(BATCH, room);
-      const drafts = await generate(topic, Math.min(want + 3, room + 3), existing);
-      const checked = await verify(drafts);
-      const hashes = new Set(existing.map(q => q.hash));
-      const sets = existing.map(words);
-      let added = 0;
-      for (const q of checked) {
-        if (added >= want) break;
-        const h = hashOf(appId, topic, q.q), w = words(q);
-        if (hashes.has(h) || sets.some(s => similar(s, w) >= 0.85)) continue;   // no two questions the same
-        try {
-          await NQ.insertOne({ appId, topic, ...q, hash: h, source: PROVIDER === 'gemini' ? 'gemini:' + gemini.describe() : 'claude:' + MODEL, createdAt: new Date() });
-          hashes.add(h); sets.push(w); added++;
-        } catch (e) { if (e.code !== 11000) throw e; }
-      }
-      jobs.set(key, { state: added ? 'done' : 'failed', at: Date.now(), added, message: added ? '' : 'No new questions passed the checks this time.' });
-      logger.info('newq.job', { appId, message: `${topic}: ${drafts.length} drafted, ${checked.length} passed the answer check, ${added} added (pool ${existing.length + added}/${MAX_PER_TOPIC})`, details: { topic, drafted: drafts.length, passed: checked.length, added, pool: existing.length + added } });
+      const work = (async () => {
+        ctx.setStep('Reading existing questions');
+        const existing = await NQ.find({ appId, topic }, { projection: { q: 1, o: 1, hash: 1 } }).toArray();
+        const room = MAX_PER_TOPIC - existing.length;
+        ctx.log(`Pool has ${existing.length}/${MAX_PER_TOPIC} questions`);
+        if (room <= 0) return { limit: true, existing };
+        const want = Math.min(BATCH, room);
+        ctx.setStep('Asking Gemini to write questions');
+        const drafts = await generate(topic, Math.min(want + 3, room + 3), existing, ctx);
+        ctx.setStep('Asking Gemini to double-check the answers');
+        const checked = await verify(drafts, ctx);
+        ctx.setStep('Saving new questions');
+        const hashes = new Set(existing.map(q => q.hash));
+        const sets = existing.map(words);
+        let added = 0, dupes = 0;
+        for (const q of checked) {
+          if (added >= want) break;
+          const h = hashOf(appId, topic, q.q), w = words(q);
+          if (hashes.has(h) || sets.some(x => similar(x, w) >= 0.85)) { dupes++; continue; }   // no two questions the same
+          try {
+            await NQ.insertOne({ appId, topic, ...q, hash: h, source: PROVIDER === 'gemini' ? 'gemini:' + gemini.describe() : 'claude:' + MODEL, createdAt: new Date() });
+            hashes.add(h); sets.push(w); added++;
+          } catch (e) { if (e.code !== 11000) throw e; dupes++; }
+        }
+        ctx.log(`Saved ${added}, rejected ${dupes} as duplicates`);
+        return { existing, drafts, checked, added };
+      })();
+      const timeout = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error(`Took longer than ${Math.round(JOB_LIMIT_MS / 60000)} minutes (stuck at: ${job.step}).`)), JOB_LIMIT_MS); });
+      const r = await Promise.race([work, timeout]);
+      if (r.limit) { jobs.delete(key); ctx.log('Pool already full; nothing to fetch'); return; }
+      const { existing, drafts, checked, added } = r;
+      jobs.set(key, { state: added ? 'done' : 'failed', at: Date.now(), added, message: added ? '' : 'No new questions passed the checks this time. Tap New questions to try again.' });
+      logger.info('newq.job', { appId, username, message: `${topic}: ${drafts.length} drafted, ${checked.length} passed the answer check, ${added} added (pool ${existing.length + added}/${MAX_PER_TOPIC}) in ${Math.round((Date.now() - started) / 1000)}s`, details: { topic, drafted: drafts.length, passed: checked.length, added, pool: existing.length + added, ms: Date.now() - started } });
     } catch (e) {
       jobs.set(key, { state: 'failed', at: Date.now(), message: e.message });
-      logger.error('newq.job_failed', { appId, message: `${topic}: ${e.message}`, details: { topic } });
+      logger.error('newq.job_failed', { appId, username, message: `${topic}: ${e.message} (after ${Math.round((Date.now() - started) / 1000)}s, step: ${job.step})`, details: { topic, step: job.step, ms: Date.now() - started } });
     } finally {
+      clearTimeout(timer);
       running.delete(key);
     }
   }
@@ -212,7 +250,7 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
         await UNQ.insertMany(fresh.map(q => ({ userId, appId, topic, questionId: q._id, assignedAt: new Date() })), { ordered: false });
       } catch (e) { if (e.code !== 11000 && !e.writeErrors) throw e; }
       const left = total - had.length - fresh.length;
-      if (left < BATCH && total < MAX_PER_TOPIC) fill(appId, topic);          // get the next batch ready
+      if (left < BATCH && total < MAX_PER_TOPIC) fill(appId, topic, req.user.username);          // get the next batch ready
       logger.info('newq.request', { username: req.user.username, appId, message: `${topic}: gave ${fresh.length}`, details: { topic, status: 'ok', given: fresh.length } });
       return res.json({ status: 'ok', total, remaining: Math.max(0, left), questions: fresh.map(q => ({ id: String(q._id), q: q.q, o: q.o, a: q.a, e: q.e || '' })) });
     }
@@ -220,7 +258,7 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
       logger.info('newq.request', { username: req.user.username, appId, message: `${topic}: limit reached`, details: { topic, status: 'limit' } });
       return res.json({ status: 'limit', message: `You've done all ${MAX_PER_TOPIC} new questions for this topic. That's the limit for each topic.` });
     }
-    fill(appId, topic);
+    fill(appId, topic, req.user.username);
     logger.info('newq.request', { username: req.user.username, appId, message: `${topic}: none ready, fetching`, details: { topic, status: 'pending' } });
     res.json({ status: 'pending', message: 'New questions will be updated soon. Check back in a few minutes.' });
   });
