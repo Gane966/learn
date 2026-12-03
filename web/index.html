@@ -254,6 +254,30 @@ h3{font-size:1rem;margin-bottom:6px}
 .lerr .lh .lt{color:var(--mut);white-space:nowrap}.lerr .lh .le{font-weight:700;word-break:break-word}.lerr .lh .lu{color:var(--mut)}
 .lerr .ldel{margin:0;font-size:.8rem;color:var(--stop);white-space:nowrap;align-self:start}
 .lerr .lm{grid-column:2/4;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem}
+.hr{display:flex;align-items:center;gap:12px}
+.me{width:34px;height:34px;border-radius:50%;background:var(--rail);color:var(--onrail);display:grid;place-items:center;font-weight:700;font-size:.8rem;text-decoration:none;letter-spacing:.02em}
+.me[aria-current="page"]{box-shadow:0 0 0 3px var(--board)}
+.phead{display:flex;gap:16px;align-items:center;margin-top:6px}.pinfo h1{margin:0 0 2px}.pinfo .fine{margin:2px 0}
+.avatar{flex:none;width:64px;height:64px;border-radius:50%;background:var(--rail);color:var(--onrail);display:grid;place-items:center;font-family:var(--fd);font-weight:800;font-size:1.4rem}
+.role{display:inline-block;margin-left:6px;padding:1px 9px;border-radius:999px;font-size:.78rem;font-weight:700;vertical-align:1px}
+.role.admin{background:var(--board);color:var(--bink)}.role.customer{background:var(--sf2);color:var(--ink)}
+.pstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:700px){.pstats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.pst{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:12px 14px}.pst b{display:block;font-family:var(--fd);font-size:1.45rem}
+.pst span{display:block;font-size:.85rem;color:var(--mut)}.pst small{display:block;font-size:.8rem;margin-top:4px;color:var(--rail);font-weight:700}
+.papps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.papps li{display:flex;justify-content:space-between;gap:12px;align-items:center;background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:12px 14px;flex-wrap:wrap}
+.papps li div:first-child b{display:block}.papps li div:first-child span{font-size:.85rem;color:var(--mut)}.papps li.off{opacity:.7}
+.pa-r{text-align:right}.pa-r small{display:block;font-size:.8rem;color:var(--mut);margin-top:4px}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--goT);color:var(--go);font-weight:700;font-size:.78rem}
+.seg{display:inline-flex;background:var(--sf2);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;padding:9px 18px;border-radius:9px;font-weight:700;cursor:pointer;color:var(--mut)}
+.seg button.on{background:var(--sf);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.pform{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}.pform.col{flex-direction:column;align-items:stretch}
+.pform input{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1.5px solid var(--ln);background:var(--sf);color:var(--ink);padding:8px 12px;font:inherit}
+.pform label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:.9rem}.pform.col .btn{align-self:flex-start}
+.fmsg{flex-basis:100%;margin:2px 0 0;font-size:.88rem;font-weight:700}.fmsg:empty{display:none}.fmsg.ok{color:var(--go)}.fmsg.bad{color:var(--stop)}
+.dsum{cursor:pointer;font-family:var(--fd);font-weight:800}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 @media (prefers-reduced-motion:reduce){.sig.anim .lamp{animation:none}}
@@ -261,7 +285,7 @@ h3{font-size:1rem;margin-bottom:6px}
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="1.5" width="10" height="16" rx="5" fill="#121212"/><circle cx="12" cy="6.5" r="2.6" fill="#1B9E55"/><circle cx="12" cy="12.5" r="2.6" fill="#3a3a3a"/><rect x="11" y="17.5" width="2" height="5" fill="#121212"/></svg>Line Clear 40</div><div id="chip" aria-label="Current streak"></div></header>
+<header class="top"><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="1.5" width="10" height="16" rx="5" fill="#121212"/><circle cx="12" cy="6.5" r="2.6" fill="#1B9E55"/><circle cx="12" cy="12.5" r="2.6" fill="#3a3a3a"/><rect x="11" y="17.5" width="2" height="5" fill="#121212"/></svg>Line Clear 40</div><div class="hr"><div id="chip" aria-label="Current streak"></div><a id="me" class="me" href="#profile" aria-label="Your profile"></a></div></header>
 <main id="view"></main>
 <nav class="tabs" aria-label="Sections">
 <a href="#today" data-v="today"></a><a href="#route" data-v="route"></a><a href="#practice" data-v="practice"></a><a href="#mocks" data-v="mocks"></a><a href="#review" data-v="review"></a>
@@ -999,7 +1023,7 @@ async function syncNow(){if(!HAS_API||!AU)return;if(SYNC.busy){SYNC.again=true;r
  catch(e){if(e.status===401){SYNC.busy=false;signOut(true);return;}SYNC.state='offline';}
  SYNC.busy=false;if(SYNC.again){SYNC.again=false;syncNow();}
  const n=document.querySelector('.sync');if(n&&AU&&!Z)n.textContent=(AU.n||AU.u)+': '+syncText();}
-function signOut(expired){AU=null;LST=null;LOGS=null;paintBadge();try{localStorage.removeItem(AUTHK);}catch(e){}S=blank();writeLocal();clearRun();SYNC.state='idle';if(Z){clearInterval(tick);Z=null;$('#quiz').hidden=true;document.body.classList.remove('quizzing');}render();showAuth('in',expired?'Your session expired. Sign in again to keep syncing.':'');}
+function signOut(expired){AU=null;ME=null;LST=null;LOGS=null;paintBadge();try{localStorage.removeItem(AUTHK);}catch(e){}S=blank();writeLocal();clearRun();SYNC.state='idle';if(Z){clearInterval(tick);Z=null;$('#quiz').hidden=true;document.body.classList.remove('quizzing');}render();showAuth('in',expired?'Your session expired. Sign in again to keep syncing.':'');}
 function hideAuth(){const el=$('#auth');if(el){el.hidden=true;el.innerHTML='';}}
 function showAuth(mode,note){let el=$('#auth');if(!el){el=document.createElement('div');el.id='auth';document.body.appendChild(el);}el.hidden=false;const reg=mode==='up';
  el.innerHTML=`<div class="authbox"><div class="board sm"><div class="hi">लाइन क्लियर</div><div class="en">Line Clear</div></div>
@@ -1016,12 +1040,63 @@ function showAuth(mode,note){let el=$('#auth');if(!el){el=document.createElement
   const body={username:f.username.value.trim(),password:f.password.value};if(reg)body.name=f.name.value.trim();
   btn.disabled=true;err.textContent='';btn.textContent=reg?'Creating account…':'Signing in…';
   try{const r=await api(reg?'/api/auth/register':'/api/auth/login',{method:'POST',body});
-   AU={t:r.token,u:r.user.username,n:r.user.name};try{localStorage.setItem(AUTHK,JSON.stringify(AU));localStorage.removeItem(OFFK);}catch(e){}
+   AU={t:r.token,u:r.user.username,n:r.user.name,r:r.user.role};if(r.user.theme)setTheme(r.user.theme,true);ME=null;try{localStorage.setItem(AUTHK,JSON.stringify(AU));localStorage.removeItem(OFFK);}catch(e){}
    if(S.owner&&S.owner!==AU.u){S=blank();clearRun();}S.owner=AU.u;writeLocal();hideAuth();render();syncNow();logStatus();}
   catch(e){err.textContent=e.status?e.message:"Can't reach the server. Check your internet. The free server can take up to a minute to wake up, so try again shortly.";btn.disabled=false;btn.textContent=reg?'Create account':'Sign in';}});}
 function acctCard(){if(!HAS_API)return '';
  if(!AU)return `<div class="card"><h3>Sync across devices</h3><p class="fine">You're using Line Clear on this device only. Sign in to keep your progress in sync between your phone and laptop.</p><button class="btn sm" data-a="signin">Sign in or create an account</button></div>`;
- return `<div class="card"><h3>Account</h3><p class="fine">Signed in as <b>${esc(AU.n||AU.u)}</b> (${esc(AU.u)}): ${syncText()}</p><div class="row" style="margin-top:10px"><button class="btn sm" data-a="syncnow">Sync now</button><button class="btn ghost sm" data-a="signout">Sign out</button></div>${NATIVE?`<p class="fine" style="margin-top:12px">App build ${appVersion()||'?'}. <button class="lnk" data-a="checkupd">Check for updates</button></p><p class="fine" id="updmsg" role="status"></p>`:''}</div>`;}
+ return `<div class="card"><h3>Sync</h3><p class="fine">Signed in as <b>${esc(AU.n||AU.u)}</b> (${esc(AU.u)}): ${syncText()}</p><div class="row" style="margin-top:10px"><button class="btn sm" data-a="syncnow">Sync now</button><button class="btn ghost sm" data-a="signout">Sign out</button></div>${NATIVE?`<p class="fine" style="margin-top:12px">App build ${appVersion()||'?'}. <button class="lnk" data-a="checkupd">Check for updates</button></p><p class="fine" id="updmsg" role="status"></p>`:''}</div>`;}
+/* ---------- profile ---------- */
+const THK='lineclear.theme';
+let THEME=(()=>{try{return localStorage.getItem(THK)||'system';}catch(e){return 'system';}})();
+function applyTheme(t){const r=document.documentElement;if(t==='light'||t==='dark')r.setAttribute('data-theme',t);else r.removeAttribute('data-theme');}
+applyTheme(THEME);
+async function setTheme(t,quiet){if(!['system','light','dark'].includes(t))return;THEME=t;try{localStorage.setItem(THK,t);}catch(e){}applyTheme(t);
+ if(!quiet){if(!Z)render(true);if(HAS_API&&AU){try{await api('/api/me',{method:'PATCH',body:{theme:t}});}catch(e){}}}}
+let ME=null,MEL=false,MEERR='';
+async function loadMe(){if(!HAS_API||!AU||MEL)return;MEL=true;MEERR='';
+ try{ME=await api('/api/me');AU.n=ME.user.name;AU.r=ME.user.role;try{localStorage.setItem(AUTHK,JSON.stringify(AU));}catch(e){}
+  if(ME.user.theme&&ME.user.theme!==THEME)setTheme(ME.user.theme,true);}
+ catch(e){MEERR=e.status?e.message:"Can't reach the server. Showing what's saved on this device.";}
+ MEL=false;if(view()==='profile'&&!Z)render(true);paintMe(view());}
+const initials=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return w.length?(w.length>1?w[0][0]+w[1][0]:w[0].slice(0,2)).toUpperCase():'?';};
+function paintMe(v){const a=$('#me');if(!a)return;a.textContent=AU?initials(AU.n||AU.u):'?';a.setAttribute('aria-current',v==='profile'?'page':'false');a.title=AU?`${AU.n||AU.u} (profile)`:'Profile';}
+const dShort=d=>d?new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'—';
+const dTime=d=>d?new Date(d).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'—';
+function vProfile(){if(HAS_API&&AU&&!ME&&!MEL)loadMe();if(HAS_API&&AU&&!NQS)loadNQ();
+ const name=AU?(AU.n||AU.u):'Guest',role=AU?((ME&&ME.user.role)||AU.r||'customer'):null;
+ let att=0,cor=0;for(const t in S.topic){att+=S.topic[t][0];cor+=S.topic[t][1];}
+ const dd=Object.keys(S.days).length,full=S.mocks.filter(m=>m.kind==='full'),best=full.length?Math.max(...full.map(m=>m.m)):null,pr=projected();
+ const tp=(NQS&&NQS.topics)||{},core=Object.keys(T).reduce((a,id)=>a+((tp[id]||{}).core||0),0),coreDone=Object.keys(T).reduce((a,id)=>a+Math.min((tp[id]||{}).coreMine||0,(tp[id]||{}).core||0),0);
+ const nq=ME&&ME.questions,tile=(v,l,sub)=>`<div class="pst"><b>${v}</b><span>${l}</span>${sub?`<small>${sub}</small>`:''}</div>`;
+ const apps=ME?ME.apps:[],avail=ME?ME.availableApps:[];
+ return `<section class="wrap wide profile">
+ <div class="phead"><div class="avatar">${esc(initials(name))}</div><div class="pinfo"><h1>${esc(name)}</h1>
+  ${AU?`<p class="fine">@${esc(AU.u)} <span class="role ${role}">${role==='admin'?'Admin':'Customer'}</span></p><p class="fine">Member since ${dShort(ME&&ME.user.createdAt)} · Last sign-in ${dTime(ME&&ME.user.lastLoginAt)}</p>`
+     :`<p class="fine">Not signed in. Your progress is saved on this device only.</p>`}</div></div>
+ ${MEERR?`<p class="tmsg warn">${esc(MEERR)}</p>`:''}
+ <h2>Your stats</h2><div class="pstats">
+  ${tile(`${dd}/${N}`,'days cleared',dd<N?`Next: Day ${nextDay()}`:'Plan complete')}
+  ${tile(streak(),'day streak',`Best: ${Math.max(S.best||0,streak())}`)}
+  ${tile(att,'questions answered',att?`${Math.round(cor/att*100)}% accuracy`:'')}
+  ${tile(S.mocks.length,'tests taken',best!==null?`Best full mock: ${f2(best)}/100`:'')}
+  ${tile(S.mistakes.length,'in mistake book','')}
+  ${tile(pr?f2(pr.m):'—','projected score',pr?'out of 100':'Answer 20 questions first')}
+  ${AU&&HAS_API?tile(core?`${coreDone}/${core}`:'…','core questions done',''):''}
+  ${AU&&HAS_API?tile(nq?nq.newAnswered:'…','new questions answered',nq&&nq.newAnswered?`${Math.round(nq.newRight/nq.newAnswered*100)}% right`:''):''}
+ </div>
+ <h2>Apps</h2>${AU&&HAS_API?(ME?`<ul class="papps">${apps.map(a=>`<li><div><b>${esc(a.name)}</b><span>${esc(a.exam)}</span></div><div class="pa-r"><span class="pill">${a.id===APP_ID?'In use':'Used'}</span><small>Day ${a.daysCleared}${a.planDays?` of ${a.planDays}`:''} cleared · last used ${dTime(a.lastUsed)}</small></div></li>`).join('')||'<li><div><b>RRB Station Master</b><span>Not started yet</span></div></li>'}${avail.map(a=>`<li class="off"><div><b>${esc(a.name)}</b><span>${esc(a.exam)}</span></div><div class="pa-r"><span class="pill">Available</span></div></li>`).join('')}</ul>`:'<p class="fine">Loading…</p>')
+  :`<ul class="papps"><li><div><b>RRB Station Master</b><span>RRB Station Master CBT (CEN 08/2026)</span></div><div class="pa-r"><span class="pill">In use</span><small>Day ${dd} of ${N} cleared</small></div></li></ul>`}
+ <h2>Theme</h2><div class="seg" role="radiogroup" aria-label="Theme">${[['system','System'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button role="radio" aria-checked="${THEME===k}" class="${THEME===k?'on':''}" data-a="theme" data-k="${k}">${l}</button>`).join('')}</div>
+ <p class="fine">System follows your phone or computer's setting.${AU&&HAS_API?' Saved to your account, so it applies on every device.':''}</p>
+ <h2>Account</h2>${acctCard()}
+ ${AU&&HAS_API?`<div class="card"><h3>Your name</h3><form data-f="name" class="pform"><input name="name" maxlength="60" value="${esc(AU.n||'')}" aria-label="Your name" autocomplete="name"><button class="btn sm">Save name</button><p class="fmsg" role="status"></p></form></div>
+ <div class="card"><details><summary class="dsum">Change password</summary><form data-f="pw" class="pform col"><label>Current password<input name="current" type="password" autocomplete="current-password" required></label><label>New password<input name="next" type="password" autocomplete="new-password" minlength="6" required></label><button class="btn sm">Change password</button><p class="fmsg" role="status"></p></form></details></div>`:''}
+ </section>`;}
+document.addEventListener('submit',async e=>{const f=e.target;if(!f.dataset||!f.dataset.f)return;e.preventDefault();const m=f.querySelector('.fmsg'),b=f.querySelector('button');b.disabled=true;m.className='fmsg';m.textContent='Saving…';
+ try{if(f.dataset.f==='name'){const r=await api('/api/me',{method:'PATCH',body:{name:f.name.value}});AU.n=r.user.name;try{localStorage.setItem(AUTHK,JSON.stringify(AU));}catch(x){}if(ME)ME.user.name=r.user.name;const h=$('.pinfo h1'),av=$('.phead .avatar');if(h)h.textContent=r.user.name;if(av)av.textContent=initials(r.user.name);m.textContent='Name saved.';paintMe(view());}
+  else if(f.dataset.f==='pw'){await api('/api/me/password',{method:'POST',body:{current:f.current.value,next:f.next.value}});f.reset();m.textContent='Password changed. Use it next time you sign in.';}
+  m.className='fmsg ok';}catch(x){m.textContent=x.status?x.message:"Can't reach the server.";m.className='fmsg bad';}b.disabled=false;});
 function bankCard(){if(!HAS_API||!AU)return '';if(!NQS){loadNQ();return `<div class="card"><h3>Question bank</h3><p class="fine">Loading…</p></div>`;}
  const ids=Object.keys(T),tp=NQS.topics||{};const g=id=>tp[id]||{total:0,mine:0,core:0,coreMine:0};
  const core=ids.reduce((a,id)=>a+g(id).core,0),pool=ids.reduce((a,id)=>a+g(id).total,0),done=ids.reduce((a,id)=>a+Math.min(g(id).coreMine||0,g(id).core),0);
@@ -1120,11 +1195,11 @@ const IC={
  grid:'<svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>'};
 
 /* ---------- views ---------- */
-const VIEWS=['today','route','practice','mocks','review'];
+const VIEWS=['today','route','practice','mocks','review','profile'];
 function view(){const h=(location.hash||'').slice(1);return VIEWS.includes(h)?h:'today';}
 function render(keep){const v=view();document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===v?'page':'false'));
  const st=streak();$('#chip').innerHTML=`<span class="lamp ${dayDoneToday()?'go':(st?'amber':'off')}"></span>${st} day${st===1?'':'s'}`;
- $('#view').innerHTML=({today:vToday,route:vRoute,practice:vPractice,mocks:vMocks,review:vReview})[v]();if(!keep)window.scrollTo(0,0);pushWidget();}
+ $('#view').innerHTML=({today:vToday,route:vRoute,practice:vPractice,mocks:vMocks,review:vReview,profile:vProfile})[v]();paintMe(v);if(!keep)window.scrollTo(0,0);pushWidget();}
 /* phone home-screen widget (Android app only) */
 function pushWidget(){try{if(!window.LineClearNative)return;const ds=(S.dates||[]).slice().sort();const last=ds.length?ds[ds.length-1]:'';let lastDay=0;for(const d in S.days)if(S.days[d].date===last)lastDay=Math.max(lastDay,+d);window.LineClearNative.updateWidget(JSON.stringify({s:streak(),best:S.best||0,last,lastDay,next:nextDay(),total:N}));}catch(e){}}
 window.addEventListener('hashchange',()=>{if(!Z)render();});
@@ -1154,7 +1229,7 @@ function vRoute(){const nd=nextDay();let h=`<section class="wrap"><h1>Your 40-da
  return h+`</ol></section>`;}
 
 let PF='all',NQS=null,NQL=false,NQT=null;
-async function loadNQ(){if(!HAS_API||!AU||NQL)return;NQL=true;try{NQS=await api('/api/new-questions/'+APP_ID+'/summary');if((view()==='practice'||view()==='review')&&!Z)render(true);}catch(e){}NQL=false;
+async function loadNQ(){if(!HAS_API||!AU||NQL)return;NQL=true;try{NQS=await api('/api/new-questions/'+APP_ID+'/summary');if((view()==='practice'||view()==='review'||view()==='profile')&&!Z)render(true);}catch(e){}NQL=false;
  clearTimeout(NQT);if(NQS&&NQS.generating&&NQS.generating.length)NQT=setTimeout(()=>{if(view()==='practice'&&!Z)loadNQ();},15000);}
 function jobMsg(t){const j=NQS&&NQS.jobs&&NQS.jobs[t];if(!j)return '';
  if(j.state==='running'){const sec=Math.max(0,Math.round((Date.now()-(j.started||j.at))/1000));return `<p class="tmsg info"><span class="spin" aria-hidden="true"></span>Fetching new questions… (${sec<60?sec+' s':Math.floor(sec/60)+' min '+(sec%60)+' s'})</p>${j.step?`<p class="tstep">Now: ${esc(j.step)}</p>`:''}`;}
@@ -1193,7 +1268,6 @@ function vMocks(){const full=S.mocks.filter(m=>m.kind==='full');
 
 function vReview(){const w=weakest(6);let att=0,cor=0;for(const t in S.topic){att+=S.topic[t][0];cor+=S.topic[t][1];}const dd=Object.keys(S.days).length;
  return `<section class="wrap"><h1>Review</h1>
- ${acctCard()}
  <div class="stats"><div><b>${att}</b><span>questions</span></div><div><b>${att?Math.round(cor/att*100)+'%':'—'}</b><span>accuracy</span></div><div><b>${dd}/${N}</b><span>days cleared</span></div></div>
  <div class="card"><h3>Mistake book</h3><p class="fine">${S.mistakes.length?`${S.mistakes.length} question${S.mistakes.length===1?'':'s'} you got wrong. Answer one correctly here and it leaves the book.`:'Empty. Questions you get wrong land here for a second try.'}</p>${S.mistakes.length?`<button class="btn sm" data-a="mistakes">Retry ${Math.min(20,S.mistakes.length)} mistake${Math.min(20,S.mistakes.length)===1?'':'s'}</button>`:''}</div>
  <h2>Weakest topics</h2>${w.length?`<ul class="plist">${w.map(t=>`<li><button class="pt" data-a="drill" data-t="${t}"><span>${T[t].name}</span><small class="${acc(t)>=.9?'good':acc(t)>=.7?'mid':'low'}">${Math.round(acc(t)*100)}% of ${S.topic[t][0]}</small></button></li>`).join('')}</ul>`:'<p class="fine">Answer at least 3 questions in a topic to rank it here.</p>'}
@@ -1300,6 +1374,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='offline'){try{localStorage.setItem(OFFK,'1');}catch(e){}hideAuth();render();}
  else if(a==='syncnow'){await syncNow();render(true);}
  else if(a==='gtest'){gtest();}
+ else if(a==='theme'){setTheme(b.dataset.k);}
  else if(a==='logs'){b.disabled=true;b.textContent='Loading…';await loadLogs();}
  else if(a==='logpick'){const id=b.dataset.id;if(b.checked)LSEL.add(id);else LSEL.delete(id);render(true);}
  else if(a==='logselall'){if(LSEL.size&&LSEL.size===LOGS.length)LSEL.clear();else LOGS.forEach(l=>LSEL.add(l.id));render(true);}

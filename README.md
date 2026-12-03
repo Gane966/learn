@@ -30,7 +30,9 @@ MongoDB calls tables **collections**. Database `lineclear` gets three:
   "sections": [{ "key": "A", "name": "Basic Science & Mathematics", "marks": 30 }, "…"],
   "active": true, "version": 1, "createdAt": "…" }
 ```
-**users**: `username` (unique), `name`, `passwordHash` (bcrypt, never the real password), `createdAt`, `lastLoginAt`.
+**users**: `username` (unique), `name`, `role` (`"admin"` or `"customer"`), `preferences` (`{ "theme": "system" | "light" | "dark" }`),
+`passwordHash` (bcrypt, never the real password), `createdAt`, `lastLoginAt`. Usernames listed in `ADMIN_USERS`
+(default `gabbar`) are set to `admin` every time the server starts; everyone else is `customer`.
 
 **progress**: one document per user per app: `userId`, `appId`, `state` (days cleared, study dates,
 topic accuracy, mistake book, test scores), `updatedAt`. Unique on `userId + appId`.
@@ -84,6 +86,14 @@ your key can use, spaces requests to stay under the free per-minute limit, switc
 daily limit, and uses Google Search grounding when the key allows it.
 Optional: `GEMINI_MODEL` to force a model, `USE_WEB_SEARCH=false` to skip search.
 (Alternative: set `ANTHROPIC_API_KEY` instead to use Claude; Gemini is used when both are set.)
+
+## Profile page
+Tap the round initials at the top right (phone and laptop). It shows your name, username, role
+(Admin/Customer), member since and last sign-in; your stats (days cleared, streak, questions and accuracy,
+tests, mistake book, projected score, core-set and new-question progress); the apps you use (future job
+profiles appear here automatically); and the theme (System/Light/Dark, saved to your account so every device
+follows it). Account controls live here too: Sync now, Sign out, check for app updates, change your name or
+password.
 
 ## Logs
 - **Render → your service → Logs**: everything: one line per API request, every step of question fetching,

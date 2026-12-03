@@ -12,6 +12,10 @@ const TOPICS = require('./shared/topics.json');
 const { createLogger } = require('./logger.js');
 const { buildSummary } = require('./summary.js');
 const GITHUB_REPO = process.env.GITHUB_REPO || 'Gane966/learn';
+// Usernames that are always given the admin role (others are customers). Set ADMIN_USERS in Render to change.
+const ADMINS = String(process.env.ADMIN_USERS || 'gabbar').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+const roleFor = username => ADMINS.includes(String(username || '').toLowerCase()) ? 'admin' : 'customer';
+const THEMES = ['system', 'light', 'dark'];
 
 // ===== Your settings: paste your MongoDB connection string between the quotes =====
 // (Settings on Render, if you add them, take priority over these.)
@@ -61,7 +65,9 @@ const SCHEMAS = {
       passwordHash: { bsonType: 'string' },
       createdAt: { bsonType: 'date' },
       lastLoginAt: { bsonType: 'date' },
-      logsSeenAt: { bsonType: 'date' }
+      logsSeenAt: { bsonType: 'date' },
+      role: { enum: ['admin', 'customer'] },
+      preferences: { bsonType: 'object' }
     }
   },
   progress: {
@@ -129,6 +135,13 @@ async function setupDatabase(db) {
     n++;
   }
   if (n) console.log(`Readable summaries refreshed for ${n} progress documents`);
+  // Every user has a role: admin for the usernames in ADMIN_USERS, customer otherwise.
+  let roles = 0;
+  for (const u of await db.collection('users').find({}, { projection: { username: 1, role: 1 } }).toArray()) {
+    const want = roleFor(u.username) === 'admin' ? 'admin' : (u.role || 'customer');
+    if (u.role !== want) { await db.collection('users').updateOne({ _id: u._id }, { $set: { role: want } }); roles++; }
+  }
+  if (roles) console.log(`[info] users.roles Set the role of ${roles} user(s) (admins: ${ADMINS.join(', ')})`);
 }
 
 async function main() {
@@ -150,7 +163,7 @@ async function main() {
   const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many attempts. Wait 15 minutes and try again.' } });
 
   const token = u => jwt.sign({ sub: String(u._id), u: u.username }, JWT_SECRET, { expiresIn: '180d' });
-  const publicUser = u => ({ username: u.username, name: u.name || '' });
+  const publicUser = u => ({ username: u.username, name: u.name || '', role: u.role || roleFor(u.username), theme: (u.preferences && u.preferences.theme) || 'system' });
   function requireUser(req, res, next) {
     const m = (req.get('authorization') || '').match(/^Bearer (.+)$/);
     if (!m) return res.status(401).json({ error: 'Sign in required.' });
@@ -182,7 +195,7 @@ async function main() {
     const name = String(req.body.name || '').trim().slice(0, 60);
     if (!/^[a-z0-9_.]{3,30}$/.test(username)) return res.status(400).json({ error: 'Username must be 3–30 letters, numbers, dots or underscores.' });
     if (password.length < 6 || password.length > 100) return res.status(400).json({ error: 'Password must be at least 6 characters.' });
-    const doc = { username, name, passwordHash: await bcrypt.hash(password, 10), createdAt: new Date(), lastLoginAt: new Date() };
+    const doc = { username, name, role: roleFor(username), preferences: { theme: 'system' }, passwordHash: await bcrypt.hash(password, 10), createdAt: new Date(), lastLoginAt: new Date() };
     try {
       const r = await Users.insertOne(doc);
       doc._id = r.insertedId;
@@ -207,10 +220,53 @@ async function main() {
     res.json({ token: token(u), user: publicUser(u) });
   });
 
+  // Profile page: details, role, theme, apps used and question stats.
   app.get('/api/me', requireUser, async (req, res) => {
     const u = await Users.findOne({ _id: req.user.id });
     if (!u) return res.status(401).json({ error: 'Account not found. Sign in again.' });
-    res.json({ user: publicUser(u) });
+    const progress = await Progress.find({ userId: u._id }).toArray();
+    const apps = new Map((await Apps.find({}).toArray()).map(a => [a._id, { ...(SEED_APPS.find(x => x._id === a._id) || {}), ...a }]));
+    const used = progress.map(p => {
+      const a = apps.get(p.appId) || { name: p.appId };
+      const days = Object.keys((p.state && p.state.days) || {}).length;
+      return { id: p.appId, name: a.name, exam: a.exam || '', planDays: a.planDays || null, daysCleared: days, firstUsed: p.createdAt || null, lastUsed: p.updatedAt || null };
+    }).sort((x, y) => new Date(y.lastUsed || 0) - new Date(x.lastUsed || 0));
+    const available = [...apps.values()].filter(a => a.active && !used.some(x => x.id === a._id)).map(a => ({ id: a._id, name: a.name, exam: a.exam || '' }));
+    const UNQ = db.collection('user_new_questions');
+    const newAnswered = await UNQ.countDocuments({ userId: u._id, answeredAt: { $exists: true } });
+    const newRight = await UNQ.countDocuments({ userId: u._id, answeredAt: { $exists: true }, result: 'right' });
+    logger.debug('profile.view', { username: u.username, message: `profile: ${used.length} app(s) used` });
+    res.json({
+      user: { ...publicUser(u), createdAt: u.createdAt || null, lastLoginAt: u.lastLoginAt || null },
+      apps: used, availableApps: available, questions: { newAnswered, newRight }
+    });
+  });
+
+  app.patch('/api/me', requireUser, async (req, res) => {
+    const set = {};
+    if (req.body.name !== undefined) {
+      const name = String(req.body.name || '').trim().slice(0, 60);
+      if (!name) return res.status(400).json({ error: 'Enter a name.' });
+      set.name = name;
+    }
+    if (req.body.theme !== undefined) {
+      if (!THEMES.includes(req.body.theme)) return res.status(400).json({ error: 'Unknown theme.' });
+      set['preferences.theme'] = req.body.theme;
+    }
+    if (!Object.keys(set).length) return res.status(400).json({ error: 'Nothing to change.' });
+    await Users.updateOne({ _id: req.user.id }, { $set: set });
+    logger.info('profile.update', { username: req.user.username, message: `changed ${Object.keys(set).join(', ')}` });
+    res.json({ user: publicUser(await Users.findOne({ _id: req.user.id })) });
+  });
+
+  app.post('/api/me/password', requireUser, authLimiter, async (req, res) => {
+    const current = String(req.body.current || ''), next = String(req.body.next || '');
+    const u = await Users.findOne({ _id: req.user.id });
+    if (!u || !(await bcrypt.compare(current, u.passwordHash))) return res.status(400).json({ error: 'Your current password is not correct.' });
+    if (next.length < 6 || next.length > 100) return res.status(400).json({ error: 'The new password must be at least 6 characters.' });
+    await Users.updateOne({ _id: u._id }, { $set: { passwordHash: await bcrypt.hash(next, 10) } });
+    logger.info('auth.password_changed', { username: u.username, message: 'password changed' });
+    res.json({ ok: true });
   });
 
   app.get('/api/progress/:appId', requireUser, async (req, res) => {
@@ -244,13 +300,12 @@ async function main() {
 
   // Server errors (Review → Server errors). Only admins can see, be notified about and delete them.
   // ADMIN_USERS (comma-separated usernames) overrides the default admin.
-  const ADMINS = String(process.env.ADMIN_USERS || 'gabbar').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
-  const isAdmin = u => ADMINS.includes(String(u || '').toLowerCase());
-  const adminOnly = (req, res, next) => isAdmin(req.user.username) ? next() : res.status(403).json({ error: 'Only the admin can see server errors.' });
+  const isAdminId = async id => { const u = await Users.findOne({ _id: id }, { projection: { role: 1, username: 1 } }); return !!u && (u.role || roleFor(u.username)) === 'admin'; };
+  const adminOnly = async (req, res, next) => (await isAdminId(req.user.id)) ? next() : res.status(403).json({ error: 'Only the admin can see server errors.' });
 
   // Notification data for the app: how many stored errors, whether storage is full, how many are new.
   app.get('/api/logs/status', requireUser, async (req, res) => {
-    if (!isAdmin(req.user.username)) return res.json({ admin: false });
+    if (!(await isAdminId(req.user.id))) return res.json({ admin: false });
     const u = await Users.findOne({ _id: req.user.id }, { projection: { logsSeenAt: 1 } });
     res.json({ admin: true, ...(await logger.status(u && u.logsSeenAt)) });
   });
