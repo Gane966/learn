@@ -25,9 +25,10 @@ const PROVIDER = gemini.enabled ? 'gemini' : (API_KEY ? 'claude' : '');
    user_new_questions:  username, topicName, questionPreview, correctOption, yourAnswer, result */
 const L4 = ['A', 'B', 'C', 'D'];
 const CORE_SOURCE = 'core-set';
+const RULES_VERSION = 'lineclear-rules-v2';
 const SCHEMAS = {
   new_questions: {
-    bsonType: 'object',
+    bsonType: 'object', description: RULES_VERSION,
     required: ['appId', 'topicId', 'question', 'options', 'correctOption', 'hash', 'createdAt'],
     properties: {
       appId: { bsonType: 'string' }, section: { bsonType: 'string' },
@@ -41,7 +42,7 @@ const SCHEMAS = {
     }
   },
   user_new_questions: {
-    bsonType: 'object',
+    bsonType: 'object', description: RULES_VERSION,
     required: ['userId', 'appId', 'topicId', 'questionId', 'assignedAt'],
     properties: {
       username: { bsonType: 'string' }, userId: { bsonType: 'objectId' }, appId: { bsonType: 'string' },
@@ -80,19 +81,89 @@ function fromDoc(d) {
 }
 const usable = x => x.q.length >= 5 && x.o.length === 4 && x.o.every(Boolean) && x.a >= 0 && x.a <= 3;
 
+const notAllowed = e => /not allowed|not authorized|unauthorized/i.test(String(e && e.message));
+
+/* Convert one stored document to the current readable shape (documents already in that shape pass through). */
+function readableQuestion(d) {
+  if (d.question !== undefined && d.topicId !== undefined) return d;
+  const topic = d.topicId || d.topic, t = TOPIC.get(topic) || { name: String(topic), section: '' };
+  const o = (d.o || []).map(String), a = Number(d.a);
+  const ok = a >= 0 && a <= 3 && o.length === 4;
+  return {
+    _id: d._id, topicName: t.name, section: t.section,
+    question: String(d.q || ''), options: { A: o[0] || '', B: o[1] || '', C: o[2] || '', D: o[3] || '' },
+    correctOption: L4[ok ? a : 0], explanation: String(d.e || ''), status: ok ? 'active' : 'hidden',
+    appId: d.appId, topicId: topic, source: d.source || '', createdAt: d.createdAt || new Date(), hash: d.hash || crypto.randomBytes(16).toString('hex')
+  };
+}
+function readableAssignment(d, users, qs) {
+  if (d.topicId !== undefined && d.username !== undefined && d.topic === undefined) return d;
+  const topic = d.topicId || d.topic, t = TOPIC.get(topic) || { name: String(topic), section: '' };
+  const q = qs.get(String(d.questionId)), fq = q ? fromDoc(q) : null;
+  const answered = !!d.answeredAt;
+  return {
+    _id: d._id, username: users.get(String(d.userId)) || '(deleted user)', topicName: t.name, section: t.section,
+    questionPreview: fq ? fq.q.replace(/\s+/g, ' ').slice(0, 150) : '', correctOption: fq && fq.a >= 0 ? L4[fq.a] : null,
+    yourAnswer: d.yourAnswer !== undefined ? d.yourAnswer : (answered && L4[Number(d.chosen)]) || null,
+    result: d.result || (answered ? (d.correct ? 'right' : 'wrong') : 'not answered yet'),
+    assignedAt: d.assignedAt || new Date(), ...(answered ? { answeredAt: d.answeredAt } : {}),
+    ...(d.fromCoreSet ? { fromCoreSet: true } : {}),
+    appId: d.appId, topicId: topic, userId: d.userId, questionId: d.questionId
+  };
+}
+
+/* Changing a collection's rules in place needs admin rights (collMod), which a read/write database user
+   doesn't have. Instead: copy the collection into a new one that has the new rules (converting each
+   document), then swap the names. Only read/write rights are used. */
+async function rebuild(db, name, validator, convert, log) {
+  const tmp = name + '_rebuild', bak = name + '_backup';
+  await db.collection(tmp).drop().catch(() => {});
+  await db.createCollection(tmp, { validator, validationLevel: 'moderate' });
+  const docs = await db.collection(name).find({}).toArray();
+  let copied = 0;
+  const failed = [];
+  for (const d of docs) {
+    try { await db.collection(tmp).insertOne(convert(d)); copied++; }
+    catch (e) { failed.push(`${d._id}: ${e.message}`); }
+  }
+  await db.collection(bak).drop().catch(() => {});
+  await db.collection(name).rename(bak);
+  await db.collection(tmp).rename(name);
+  if (!failed.length) await db.collection(bak).drop().catch(() => {});
+  log(`Rebuilt ${name} with the new rules: ${copied} of ${docs.length} documents copied` +
+    (failed.length ? `; ${failed.length} could not be converted and were kept in ${bak} (first: ${failed[0].slice(0, 200)})` : ''), !!failed.length);
+}
+
 async function setupNewQuestionCollections(db, logger) {
-  const existing = new Set((await db.listCollections({}, { nameOnly: true }).toArray()).map(c => c.name));
+  const log = (msg, isErr) => logger && logger[isErr ? 'error' : 'info'] ? logger[isErr ? 'error' : 'info']('db.rules', { message: msg }) : console.log(`[info] db.rules ${msg}`);
+  let infos = new Map((await db.listCollections({}).toArray()).map(c => [c.name, c]));
+  // Finish a rebuild that a restart interrupted.
+  for (const name of Object.keys(SCHEMAS)) {
+    for (const leftover of [name + '_rebuild', name + '_backup']) {
+      if (!infos.has(name) && infos.has(leftover)) { await db.collection(leftover).rename(name); log(`Recovered ${name} from ${leftover}`); infos = new Map((await db.listCollections({}).toArray()).map(c => [c.name, c])); }
+    }
+  }
+  const users = new Map((await db.collection('users').find({}, { projection: { username: 1 } }).toArray()).map(u => [String(u._id), u.username]));
   for (const [name, schema] of Object.entries(SCHEMAS)) {
     const validator = { $jsonSchema: schema };
-    if (!existing.has(name)) { await db.createCollection(name, { validator, validationLevel: 'moderate' }); console.log('Created collection', name); }
-    else await db.command({ collMod: name, validator, validationLevel: 'moderate' }).catch(e => console.warn('Could not update rules for', name, e.message));
+    const info = infos.get(name);
+    if (!info) { await db.createCollection(name, { validator, validationLevel: 'moderate' }); log(`Created collection ${name}`); continue; }
+    const current = info.options && info.options.validator && info.options.validator.$jsonSchema;
+    if (current && current.description === RULES_VERSION) continue;                 // already up to date
+    try { await db.command({ collMod: name, validator, validationLevel: 'moderate' }); log(`Updated the rules of ${name}`); continue; }
+    catch (e) { if (!notAllowed(e)) throw e; }
+    if (name === 'new_questions') await rebuild(db, name, validator, readableQuestion, log);
+    else {
+      const qs = new Map((await db.collection('new_questions').find({}).toArray()).map(q => [String(q._id), q]));
+      await rebuild(db, name, validator, d => readableAssignment(d, users, qs), log);
+    }
   }
   // Indexes on the old field name "topic" are replaced by ones on "topicId".
   for (const name of Object.keys(SCHEMAS)) {
     const idx = await db.collection(name).indexes().catch(() => []);
     for (const i of idx) if (i.key && i.key.topic !== undefined) await db.collection(name).dropIndex(i.name).catch(() => {});
   }
-  await migrateReadable(db, logger);
+  await migrateReadable(db, users, log);
   await db.collection('new_questions').createIndex({ appId: 1, topicId: 1, hash: 1 }, { unique: true });
   await db.collection('new_questions').createIndex({ appId: 1, topicId: 1, createdAt: 1 });
   await db.collection('user_new_questions').createIndex({ userId: 1, questionId: 1 }, { unique: true });
@@ -100,41 +171,17 @@ async function setupNewQuestionCollections(db, logger) {
   await db.collection('user_new_questions').createIndex({ username: 1, topicId: 1 });
 }
 
-/* One-time conversion of documents saved in the old short format (q/o/a/e, topic, chosen/correct). */
-async function migrateReadable(db, logger) {
+/* Documents still in the old short format (only possible when the rules were updated in place). */
+async function migrateReadable(db, users, log) {
   const NQ = db.collection('new_questions'), UNQ = db.collection('user_new_questions');
-  const opt = { bypassDocumentValidation: true };
   let nq = 0, unq = 0;
-  for (const d of await NQ.find({ q: { $exists: true } }).toArray()) {
-    const t = TOPIC.get(d.topic) || { name: d.topic, section: '' };
-    const o = (d.o || []).map(String);
-    const doc = toDoc(d.appId, d.topic, { q: String(d.q), o: [0, 1, 2, 3].map(i => o[i] || ''), a: Number(d.a) >= 0 && Number(d.a) <= 3 ? Number(d.a) : 0, e: String(d.e || '') }, d.hash, d.source || '');
-    doc.createdAt = d.createdAt || doc.createdAt;
-    await NQ.replaceOne({ _id: d._id }, doc, opt);         // rebuilt so the readable fields come first
-    nq++;
-  }
-  const users = new Map((await db.collection('users').find({}, { projection: { username: 1 } }).toArray()).map(u => [String(u._id), u.username]));
+  for (const d of await NQ.find({ q: { $exists: true } }).toArray()) { await NQ.replaceOne({ _id: d._id }, readableQuestion(d)); nq++; }
   const toFix = await UNQ.find({ $or: [{ topic: { $exists: true } }, { username: { $exists: false } }] }).toArray();
   if (toFix.length) {
     const qs = new Map((await NQ.find({ _id: { $in: toFix.map(x => x.questionId) } }).toArray()).map(q => [String(q._id), q]));
-    for (const d of toFix) {
-      const topic = d.topicId || d.topic, t = TOPIC.get(topic) || { name: topic, section: '' };
-      const q = qs.get(String(d.questionId)), fq = q ? fromDoc(q) : null;
-      const set = { topicId: topic, topicName: t.name, section: t.section, username: users.get(String(d.userId)) || '(deleted user)' };
-      if (fq) { set.questionPreview = fq.q.replace(/\s+/g, ' ').slice(0, 150); set.correctOption = L4[fq.a] || null; }
-      if (d.answeredAt) { set.yourAnswer = L4[Number(d.chosen)] || null; set.result = d.correct ? 'right' : 'wrong'; }
-      else { set.yourAnswer = null; set.result = 'not answered yet'; }
-      await UNQ.replaceOne({ _id: d._id }, {
-        username: set.username, topicName: set.topicName, section: set.section,
-        questionPreview: set.questionPreview || '', correctOption: set.correctOption || null,
-        yourAnswer: set.yourAnswer, result: set.result,
-        assignedAt: d.assignedAt, ...(d.answeredAt ? { answeredAt: d.answeredAt } : {}),
-        appId: d.appId, topicId: set.topicId, userId: d.userId, questionId: d.questionId
-      }, opt);
-      unq++;
-    }
+    for (const d of toFix) { await UNQ.replaceOne({ _id: d._id }, readableAssignment(d, users, qs)); unq++; }
   }
-  if (nq || unq) (logger ? logger.info.bind(logger) : (e, d) => console.log(e, d.message))('db.migrate', { message: `Converted to readable format: ${nq} new_questions, ${unq} user_new_questions` });
+  if (nq || unq) log(`Converted to readable format: ${nq} new_questions, ${unq} user_new_questions`);
 }
 
 /* ---------- duplicate detection ---------- */

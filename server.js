@@ -106,7 +106,9 @@ async function setupDatabase(db) {
       await db.createCollection(name, { validator, validationLevel: 'moderate' });
       console.log('Created collection', name);
     } else {
-      await db.command({ collMod: name, validator, validationLevel: 'moderate' }).catch(e => console.warn('Could not update rules for', name, e.message));
+      // Changing rules needs admin rights; the existing rules of these collections still accept current documents.
+      await db.command({ collMod: name, validator, validationLevel: 'moderate' })
+        .catch(e => console.log(`[info] db.rules Kept the existing rules of ${name} (${/not allowed|not authorized/i.test(e.message) ? 'changing them needs admin rights; not required' : e.message})`));
     }
   }
   await db.collection('users').createIndex({ username: 1 }, { unique: true });
@@ -117,13 +119,13 @@ async function setupDatabase(db) {
   }
   // Keep the topic list of the RRB Station Master app up to date.
   await db.collection('apps').updateOne({ _id: 'rrb-station-master' }, { $set: { topics: TOPICS.map(t => ({ id: t.id, name: t.name, section: t.sec })) } });
-  await setupNewQuestionCollections(db, { info: (e, d) => console.log(`[info] ${e} ${d.message}`) });
+  await setupNewQuestionCollections(db, { info: (e, d) => console.log(`[info] ${e} ${d.message}`), error: (e, d) => console.log(`[error] ${e} ${d.message}`) });
   // Give every progress document a readable username and summary (rebuilt on each sync).
   const names = new Map((await db.collection('users').find({}, { projection: { username: 1 } }).toArray()).map(u => [String(u._id), u.username]));
   let n = 0;
   for (const p of await db.collection('progress').find({}).toArray()) {
     const username = names.get(String(p.userId)) || '(deleted user)';
-    await db.collection('progress').updateOne({ _id: p._id }, { $set: { username, summary: buildSummary(p.state, username) } }, { bypassDocumentValidation: true });
+    await db.collection('progress').updateOne({ _id: p._id }, { $set: { username, summary: buildSummary(p.state, username) } });
     n++;
   }
   if (n) console.log(`Readable summaries refreshed for ${n} progress documents`);
