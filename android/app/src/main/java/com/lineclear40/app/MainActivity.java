@@ -78,6 +78,19 @@ public class MainActivity extends Activity {
         if (web != null) web.evaluateJavascript("if(!window.Z){location.hash='today';}", null);
     }
 
+    // Screen time: stop counting when the app leaves the screen, start again when it comes back.
+    @Override
+    protected void onPause() {
+        if (web != null) web.evaluateJavascript("window.lcHide&&lcHide()", null);
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) web.evaluateJavascript("window.lcShow&&lcShow()", null);
+    }
+
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);

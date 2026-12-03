@@ -255,6 +255,37 @@ h3{font-size:1rem;margin-bottom:6px}
 .lerr .ldel{margin:0;font-size:.8rem;color:var(--stop);white-space:nowrap;align-self:start}
 .lerr .lm{grid-column:2/4;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem}
 .hr{display:flex;align-items:center;gap:12px}
+:root{--stF:#2E6FD9;--stP:#D08A1E}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--stF:#5B93F0;--stP:#C98A28}}
+:root[data-theme="dark"]{--stF:#5B93F0;--stP:#C98A28}
+.stF{background:var(--stF)}.stP{background:var(--stP)}
+.stcards{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:700px){.stcards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.stc{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:14px}
+.stc .stl{display:block;font-weight:700;font-size:.85rem;color:var(--mut)}.stc b{display:block;font-family:var(--fd);font-size:1.7rem;margin-top:2px}
+.stc small{display:block;font-size:.82rem;color:var(--mut)}.stc .fine{margin:6px 0 0}
+.stsplit{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;background:var(--sf2);margin-top:10px}.stsplit i{display:block;height:100%}
+.stfp,.stleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 0;font-size:.85rem}.stfp span,.stleg span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px}
+.stbox{margin-top:10px}.sthead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.sthead h3{margin:0}
+.seg.sm button{padding:6px 12px;font-size:.85rem}
+.stchart{display:flex;gap:8px;margin-top:12px}
+.sty{display:flex;flex-direction:column;justify-content:space-between;font-size:.72rem;color:var(--mut);text-align:right;height:150px;min-width:44px;padding-bottom:0}
+.stplot{position:relative;flex:1;display:flex;align-items:stretch;gap:6px;min-width:0}.stplot.n30{gap:2px}
+.stgrid{position:absolute;left:0;right:0;top:0;height:150px;border-bottom:1px solid var(--mut);pointer-events:none}
+.stgrid i{position:absolute;left:0;right:0;border-top:1px dashed var(--ln)}.stgrid i:first-child{top:0}.stgrid i:last-child{top:50%}
+.stcol{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;outline:none;cursor:default}
+.stbar{height:150px;width:100%;max-width:34px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px}
+.stbar i{display:block;width:100%}.stbar i:first-child{border-radius:4px 4px 0 0}
+.stx{font-size:.72rem;color:var(--mut);margin-top:4px;height:1em;white-space:nowrap}
+.stcol:hover .stbar,.stcol:focus .stbar{filter:brightness(1.12)}.stcol:hover,.stcol:focus-visible{background:var(--sf2);border-radius:6px}
+.stcol[data-tip]:hover::after,.stcol[data-tip]:focus::after{content:attr(data-tip);position:absolute;bottom:calc(100% - 140px);left:50%;transform:translateX(-50%);z-index:5;background:var(--ink);color:var(--bg);font-size:.78rem;padding:6px 9px;border-radius:8px;white-space:nowrap;pointer-events:none}
+.stcol:first-child[data-tip]:hover::after,.stcol:first-child[data-tip]:focus::after{left:0;transform:none}.stcol:last-child[data-tip]:hover::after,.stcol:last-child[data-tip]:focus::after{left:auto;right:0;transform:none}
+.sttab{margin-top:10px}.sttab summary{cursor:pointer;font-weight:700;font-size:.88rem}
+.sttab table,.stjobs table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:8px}
+.sttab th,.sttab td,.stjobs th,.stjobs td{padding:6px 8px;border-bottom:1px solid var(--ln);text-align:right;font-variant-numeric:tabular-nums}
+.sttab th:first-child,.sttab td:first-child,.stjobs th:first-child{text-align:left}.stjobs{overflow-x:auto}.stjobs thead th{color:var(--mut);font-size:.8rem}
+.stnote{margin-top:10px}
 .me{width:34px;height:34px;border-radius:50%;background:var(--rail);color:var(--onrail);display:grid;place-items:center;font-weight:700;font-size:.8rem;text-decoration:none;letter-spacing:.02em}
 .me[aria-current="page"]{box-shadow:0 0 0 3px var(--board)}
 .phead{display:flex;gap:16px;align-items:center;margin-top:6px}.pinfo h1{margin:0 0 2px}.pinfo .fine{margin:2px 0}
@@ -329,10 +360,37 @@ h3{font-size:1rem;margin-bottom:6px}
       return kx < ky ? -1 : kx > ky ? 1 : 0;
     }).slice(-60);
     out.best = Math.max(a.best || 0, b.best || 0);
+    // Screen time: { device: { date: [focusedSec, partialSec, focusedVisits, partialVisits] } }.
+    // Each device only ever adds to its own counters, so the larger number is always the newer one.
+    // Kept for 62 days.
+    out.st = {};
+    const cutoff = new Date(Date.now() - 62 * 864e5).toISOString().slice(0, 10);
+    [a.st, b.st].forEach(function (src) {
+      if (!src || typeof src !== 'object') return;
+      Object.keys(src).slice(0, 40).forEach(function (dev) {
+        const days = src[dev];
+        if (!days || typeof days !== 'object') return;
+        Object.keys(days).forEach(function (d) {
+          const x = days[d];
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < cutoff || !Array.isArray(x)) return;
+          const o = out.st[dev] || (out.st[dev] = {}), y = o[d] || [0, 0, 0, 0];
+          o[d] = [0, 1, 2, 3].map(function (i) { return Math.max(y[i] || 0, Math.min(Math.round(Number(x[i]) || 0), i < 2 ? 86400 : 5000)); });
+        });
+      });
+    });
     return out;
   }
-  if (typeof module !== 'undefined' && module.exports) module.exports = { mergeState: mergeState };
-  else root.mergeState = mergeState;
+  // Adds up all devices: { date: [focusedSec, partialSec, focusedVisits, partialVisits] }.
+  function sumScreenTime(st) {
+    const out = {};
+    for (const dev in st || {}) for (const d in st[dev] || {}) {
+      const x = st[dev][d], r = out[d] || (out[d] = [0, 0, 0, 0]);
+      for (let i = 0; i < 4; i++) r[i] += Number(x[i]) || 0;
+    }
+    return out;
+  }
+  if (typeof module !== 'undefined' && module.exports) module.exports = { mergeState: mergeState, sumScreenTime: sumScreenTime };
+  else { root.mergeState = mergeState; root.sumScreenTime = sumScreenTime; }
 })(this);
 
 </script>
@@ -990,6 +1048,37 @@ function load(){try{const r=localStorage.getItem(KEY);if(r)return Object.assign(
 let S=load();
 function writeLocal(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function save(){S.updatedAt=Date.now();S.owner=AU?AU.u:(S.owner||null);writeLocal();queueRemote();queueSync();}
+/* ---------- screen time ----------
+   Counts time only while the app is on screen and in use (a tap, key, scroll or mouse move in the last
+   2 minutes; 10 minutes while a question or test is open). A visit runs from opening the app until it is
+   closed, hidden or left idle for 5 minutes. A visit is FOCUSED when at least one question was answered
+   (or a test was taken) and it lasted 1 minute or more; every other visit is PARTIAL (opened, looked, closed).
+   Stored in S.st[device][date] = [focusedSec, partialSec, focusedVisits, partialVisits]. */
+const DEVK='lineclear.dev',VISK='lineclear.visit',ST_IDLE=120e3,ST_IDLE_Q=600e3,ST_GAP=300e3,ST_MIN=60e3;
+const rid=()=>Math.random().toString(36).slice(2,10);
+let DEV=(()=>{try{let d=localStorage.getItem(DEVK);if(!d){d=rid();localStorage.setItem(DEVK,d);}return d;}catch(e){return 'web';}})();
+function newDev(){DEV=rid();try{localStorage.setItem(DEVK,DEV);}catch(e){}}
+let VIS=null,stAct=Date.now(),stLast=Date.now();
+const stFocused=v=>v.studied&&v.ms>=ST_MIN;
+function stCredit(v){if(!v||v.ms<1000)return;const sec=Math.round(v.ms/1000);S.st=S.st||{};const m=S.st[DEV]||(S.st[DEV]={});const r=m[v.date]||(m[v.date]=[0,0,0,0]);
+ if(stFocused(v)){r[0]+=sec;r[2]++;}else{r[1]+=sec;r[3]++;}save();}
+function stKeep(){try{if(VIS)localStorage.setItem(VISK,JSON.stringify(Object.assign({dev:DEV},VIS)));else localStorage.removeItem(VISK);}catch(e){}}
+function stTick(){const now=Date.now(),dt=Math.min(Math.max(now-stLast,0),15e3);stLast=now;if(document.visibilityState!=='visible')return;
+ const idle=now-stAct,quiz=typeof Z!=='undefined'&&Z&&!Z.done;
+ if(idle<(quiz?ST_IDLE_Q:ST_IDLE)){if(!VIS)VIS={date:today(),ms:0,studied:false};VIS.ms+=dt;if(quiz&&Z.mock)VIS.studied=true;stKeep();}
+ else if(VIS&&idle>ST_GAP)stEnd();}
+function stEnd(){if(!VIS)return;const v=VIS;VIS=null;stKeep();stCredit(v);}
+function stStudied(){if(!VIS)VIS={date:today(),ms:0,studied:true};VIS.studied=true;stKeep();}
+function stHide(){stTick();stEnd();}
+function stShow(){stAct=stLast=Date.now();}
+window.lcHide=stHide;window.lcShow=stShow;
+['pointerdown','keydown','wheel','touchstart','mousemove'].forEach(e=>document.addEventListener(e,()=>{stAct=Date.now();},{passive:true,capture:true}));
+document.addEventListener('scroll',()=>{stAct=Date.now();},{passive:true,capture:true});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')stShow();else stHide();});
+window.addEventListener('pagehide',stHide);
+setInterval(stTick,5000);
+// A visit cut short (app closed by the system) is counted the next time the app opens.
+setTimeout(()=>{try{const v=JSON.parse(localStorage.getItem(VISK)||'null');if(v&&v.dev===DEV&&!VIS){localStorage.removeItem(VISK);stCredit(v);}}catch(e){}},1500);
 let dbRef=null,wTimer=null,writing=false,again=false,syncNote='';
 function queueRemote(){if(!dbRef)return;clearTimeout(wTimer);wTimer=setTimeout(pushRemote,1200);}
 async function pushRemote(){if(!dbRef)return;if(writing){again=true;return;}writing=true;try{await dbRef.set({json:JSON.stringify(S),updatedAt:S.updatedAt});syncNote='Progress saved to your Claude account';}catch(e){syncNote='Saved on this device';}writing=false;if(again){again=false;pushRemote();}}
@@ -1023,7 +1112,7 @@ async function syncNow(){if(!HAS_API||!AU)return;if(SYNC.busy){SYNC.again=true;r
  catch(e){if(e.status===401){SYNC.busy=false;signOut(true);return;}SYNC.state='offline';}
  SYNC.busy=false;if(SYNC.again){SYNC.again=false;syncNow();}
  const n=document.querySelector('.sync');if(n&&AU&&!Z)n.textContent=(AU.n||AU.u)+': '+syncText();}
-function signOut(expired){AU=null;ME=null;LST=null;LOGS=null;paintBadge();try{localStorage.removeItem(AUTHK);}catch(e){}S=blank();writeLocal();clearRun();SYNC.state='idle';if(Z){clearInterval(tick);Z=null;$('#quiz').hidden=true;document.body.classList.remove('quizzing');}render();showAuth('in',expired?'Your session expired. Sign in again to keep syncing.':'');}
+function signOut(expired){AU=null;ME=null;VIS=null;stKeep();newDev();LST=null;LOGS=null;paintBadge();try{localStorage.removeItem(AUTHK);}catch(e){}S=blank();writeLocal();clearRun();SYNC.state='idle';if(Z){clearInterval(tick);Z=null;$('#quiz').hidden=true;document.body.classList.remove('quizzing');}render();showAuth('in',expired?'Your session expired. Sign in again to keep syncing.':'');}
 function hideAuth(){const el=$('#auth');if(el){el.hidden=true;el.innerHTML='';}}
 function showAuth(mode,note){let el=$('#auth');if(!el){el=document.createElement('div');el.id='auth';document.body.appendChild(el);}el.hidden=false;const reg=mode==='up';
  el.innerHTML=`<div class="authbox"><div class="board sm"><div class="hi">लाइन क्लियर</div><div class="en">Line Clear</div></div>
@@ -1041,7 +1130,7 @@ function showAuth(mode,note){let el=$('#auth');if(!el){el=document.createElement
   btn.disabled=true;err.textContent='';btn.textContent=reg?'Creating account…':'Signing in…';
   try{const r=await api(reg?'/api/auth/register':'/api/auth/login',{method:'POST',body});
    AU={t:r.token,u:r.user.username,n:r.user.name,r:r.user.role};if(r.user.theme)setTheme(r.user.theme,true);ME=null;try{localStorage.setItem(AUTHK,JSON.stringify(AU));localStorage.removeItem(OFFK);}catch(e){}
-   if(S.owner&&S.owner!==AU.u){S=blank();clearRun();}S.owner=AU.u;writeLocal();hideAuth();render();syncNow();logStatus();}
+   if(S.owner&&S.owner!==AU.u){S=blank();clearRun();VIS=null;stKeep();newDev();}S.owner=AU.u;writeLocal();hideAuth();render();syncNow();logStatus();}
   catch(e){err.textContent=e.status?e.message:"Can't reach the server. Check your internet. The free server can take up to a minute to wake up, so try again shortly.";btn.disabled=false;btn.textContent=reg?'Create account':'Sign in';}});}
 function acctCard(){if(!HAS_API)return '';
  if(!AU)return `<div class="card"><h3>Sync across devices</h3><p class="fine">You're using Line Clear on this device only. Sign in to keep your progress in sync between your phone and laptop.</p><button class="btn sm" data-a="signin">Sign in or create an account</button></div>`;
@@ -1063,6 +1152,41 @@ const initials=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);ret
 function paintMe(v){const a=$('#me');if(!a)return;a.textContent=AU?initials(AU.n||AU.u):'?';a.setAttribute('aria-current',v==='profile'?'page':'false');a.title=AU?`${AU.n||AU.u} (profile)`:'Profile';}
 const dShort=d=>d?new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'—';
 const dTime=d=>d?new Date(d).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'—';
+let STR=7;
+const fmtDur=sec=>{sec=Math.round(sec||0);if(!sec)return '0m';if(sec<60)return '<1m';const m=Math.round(sec/60),h=Math.floor(m/60);return h?`${h}h ${String(m%60).padStart(2,'0')}m`:`${m}m`;};
+function stDaysLocal(){const d=sumScreenTime(S.st||{});if(VIS&&VIS.ms>=1000){const r=d[VIS.date]||(d[VIS.date]=[0,0,0,0]),sec=VIS.ms/1000;if(stFocused(VIS)){r[0]+=sec;r[2]++;}else{r[1]+=sec;r[3]++;}}return d;}
+function stSpan(d,n){const t=today(),first=Object.keys(d).filter(k=>d[k][0]+d[k][1]>0).sort()[0];let f=0,p=0,fv=0,pv=0,days=0;
+ for(let i=0;i<n;i++){const k=dAdd(t,-i);if(first&&k>=first)days++;const r=d[k];if(r){f+=r[0];p+=r[1];fv+=r[2];pv+=r[3];}}
+ days=Math.max(1,days);return {f,p,fv,pv,days,tot:f+p,avg:(f+p)/days,avgF:f/days,avgP:p/days};}
+const stBar=(f,p)=>{const t=f+p;return t?`<div class="stsplit" aria-hidden="true"><i class="stF" style="width:${(f/t*100).toFixed(1)}%"></i><i class="stP" style="width:${(p/t*100).toFixed(1)}%"></i></div>`:'<div class="stsplit" aria-hidden="true"></div>';};
+function stCard(label,big,sub,f,p,foot){return `<div class="stc"><span class="stl">${label}</span><b>${big}</b>${sub?`<small>${sub}</small>`:''}${stBar(f,p)}
+ <p class="stfp"><span><i class="sw stF"></i>Focused ${fmtDur(f)}</span><span><i class="sw stP"></i>Partial ${fmtDur(p)}</span></p>${foot?`<p class="fine">${foot}</p>`:''}</div>`;}
+function stChart(d,n){const t=today(),ks=[...Array(n)].map((_,i)=>dAdd(t,i-n+1)),rows=ks.map(k=>({k,f:(d[k]||[])[0]||0,p:(d[k]||[])[1]||0,fv:(d[k]||[])[2]||0,pv:(d[k]||[])[3]||0}));
+ const mx=Math.max(...rows.map(r=>r.f+r.p));const top=mx<=0?3600:mx<=1800?1800:mx<=3600?3600:Math.ceil(mx/3600)*3600;
+ const lab=k=>{const x=new Date(k+'T00:00:00');return n<=7?x.toLocaleDateString('en-IN',{weekday:'short'}):String(x.getDate());};
+ const bars=rows.map((r,i)=>{const h=v=>(v/top*100).toFixed(2);const tip=`${new Date(r.k+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}: ${fmtDur(r.f+r.p)} (focused ${fmtDur(r.f)}, partial ${fmtDur(r.p)})`;
+  const show=n<=7||i===n-1||(n-1-i)%5===0;
+  return `<div class="stcol" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(tip)}"><div class="stbar">${r.p?`<i class="stP" style="height:${h(r.p)}%"></i>`:''}${r.f?`<i class="stF" style="height:${h(r.f)}%"></i>`:''}</div><span class="stx">${show?lab(r.k):''}</span></div>`;}).join('');
+ return `<div class="stchart" role="group" aria-label="Screen time per day, last ${n} days"><div class="sty"><span>${fmtDur(top)}</span><span>${fmtDur(top/2)}</span><span>0</span></div><div class="stplot ${n>7?'n30':''}"><div class="stgrid"><i></i><i></i></div>${bars}</div></div>
+ <details class="sttab"><summary>Show as table</summary><table><thead><tr><th>Day</th><th>Total</th><th>Focused</th><th>Partial</th><th>Visits</th></tr></thead><tbody>${rows.slice().reverse().map(r=>`<tr><td>${new Date(r.k+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</td><td>${fmtDur(r.f+r.p)}</td><td>${fmtDur(r.f)}</td><td>${fmtDur(r.p)}</td><td>${r.fv+r.pv}</td></tr>`).join('')}</tbody></table></details>`;}
+function vScreen(){const d=stDaysLocal(),T1=stSpan(d,1),W=stSpan(d,7),M=stSpan(d,30);
+ const avgSub=(x,n)=>x.days<n?`per day, over ${x.days} day${x.days===1?'':'s'} so far`:`per day, last ${n} days`;
+ // per job: this app from the device (up to the second), others from the server
+ const jobs=[{name:'RRB Station Master',d}];
+ if(ME)for(const a of ME.apps)if(a.id!==APP_ID)jobs.push({name:a.name,d:a.screenTime||{}});
+ const jobRows=jobs.map(j=>{const a=stSpan(j.d,1),b=stSpan(j.d,7),c=stSpan(j.d,30);return `<tr><th scope="row">${esc(j.name)}</th><td>${fmtDur(a.tot)}</td><td>${fmtDur(b.avg)}</td><td>${fmtDur(c.avg)}</td><td>${c.tot?Math.round(c.f/c.tot*100)+'%':'—'}</td></tr>`;}).join('');
+ return `<h2 id="screen">Screen time</h2>
+ <div class="stcards">
+  ${stCard('Today',fmtDur(T1.tot),`${T1.fv+T1.pv} visit${T1.fv+T1.pv===1?'':'s'}: ${T1.fv} focused, ${T1.pv} partial`,T1.f,T1.p,'')}
+  ${stCard('Weekly average',fmtDur(W.avg),avgSub(W,7),W.avgF,W.avgP,`This week in total: ${fmtDur(W.tot)}`)}
+  ${stCard('Monthly average',fmtDur(M.avg),avgSub(M,30),M.avgF,M.avgP,`Last 30 days in total: ${fmtDur(M.tot)}`)}
+ </div>
+ <div class="card stbox"><div class="sthead"><h3>Per day</h3><div class="seg sm" role="radiogroup" aria-label="Days shown">${[7,30].map(n=>`<button role="radio" aria-checked="${STR===n}" class="${STR===n?'on':''}" data-a="strange" data-k="${n}">${n} days</button>`).join('')}</div></div>
+  <p class="stleg"><span><i class="sw stF"></i>Focused study</span><span><i class="sw stP"></i>Partial (opened and closed)</span></p>
+  ${stChart(d,STR)}</div>
+ <div class="card"><h3>By job</h3><div class="stjobs"><table><thead><tr><th scope="col">Job</th><th scope="col">Today</th><th scope="col">Avg/day (7)</th><th scope="col">Avg/day (30)</th><th scope="col">Focused</th></tr></thead><tbody>${jobRows}</tbody></table></div>
+  <p class="fine">Focused is the share of the last 30 days spent in focused visits.</p></div>
+ <p class="fine stnote"><b>Focused</b>: a visit of 1 minute or more where you answered questions or took a test. <b>Partial</b>: a visit where you only opened the app and looked around, or left within a minute. Time only counts while the app is on screen and in use: after 2 minutes without a tap or scroll it stops (10 minutes while a question or test is open). ${AU&&HAS_API?'Phone and laptop are added together.':'Sign in to add up your phone and laptop.'}</p>`;}
 function vProfile(){if(HAS_API&&AU&&!ME&&!MEL)loadMe();if(HAS_API&&AU&&!NQS)loadNQ();
  const name=AU?(AU.n||AU.u):'Guest',role=AU?((ME&&ME.user.role)||AU.r||'customer'):null;
  let att=0,cor=0;for(const t in S.topic){att+=S.topic[t][0];cor+=S.topic[t][1];}
@@ -1085,6 +1209,7 @@ function vProfile(){if(HAS_API&&AU&&!ME&&!MEL)loadMe();if(HAS_API&&AU&&!NQS)load
   ${AU&&HAS_API?tile(core?`${coreDone}/${core}`:'…','core questions done',''):''}
   ${AU&&HAS_API?tile(nq?nq.newAnswered:'…','new questions answered',nq&&nq.newAnswered?`${Math.round(nq.newRight/nq.newAnswered*100)}% right`:''):''}
  </div>
+ ${vScreen()}
  <h2>Apps</h2>${AU&&HAS_API?(ME?`<ul class="papps">${apps.map(a=>`<li><div><b>${esc(a.name)}</b><span>${esc(a.exam)}</span></div><div class="pa-r"><span class="pill">${a.id===APP_ID?'In use':'Used'}</span><small>Day ${a.daysCleared}${a.planDays?` of ${a.planDays}`:''} cleared · last used ${dTime(a.lastUsed)}</small></div></li>`).join('')||'<li><div><b>RRB Station Master</b><span>Not started yet</span></div></li>'}${avail.map(a=>`<li class="off"><div><b>${esc(a.name)}</b><span>${esc(a.exam)}</span></div><div class="pa-r"><span class="pill">Available</span></div></li>`).join('')}</ul>`:'<p class="fine">Loading…</p>')
   :`<ul class="papps"><li><div><b>RRB Station Master</b><span>RRB Station Master CBT (CEN 08/2026)</span></div><div class="pa-r"><span class="pill">In use</span><small>Day ${dd} of ${N} cleared</small></div></li></ul>`}
  <h2>Theme</h2><div class="seg" role="radiogroup" aria-label="Theme">${[['system','System'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button role="radio" aria-checked="${THEME===k}" class="${THEME===k?'on':''}" data-a="theme" data-k="${k}">${l}</button>`).join('')}</div>
@@ -1322,7 +1447,7 @@ function record(i){const q=Z.qs[i],it=Z.items[i],j=Z.ans[i];if(j===null)return;c
  if(t&&T[t]){const r=S.topic[t]||[0,0];r[0]++;if(ok)r[1]++;S.topic[t]=r;}
  if(q.nq&&HAS_API&&AU)api('/api/new-questions/'+APP_ID+'/answer',{method:'POST',body:{id:q.nq,chosen:j,correct:ok}}).catch(()=>{});
  const k=keyOf(it);S.mistakes=S.mistakes.filter(m=>keyOf(m)!==k);if(!ok){S.mistakes.push(it.ai?{ai:{q:q.q,o:q.o,a:q.a,e:q.e,t:q.t,ai:true,nq:q.nq,ps:q.ps||'',ch:q.ch||null,cv:q.cv||'',core:!!q.core}}:{t:it.t,seed:it.seed});if(S.mistakes.length>150)S.mistakes.shift();}}
-function choose(j){if(!Z||Z.done)return;if(Z.mock){Z.ans[Z.i]=Z.ans[Z.i]===j?null:j;saveRun();renderQ();return;}
+function choose(j){if(!Z||Z.done)return;stStudied();if(Z.mock){Z.ans[Z.i]=Z.ans[Z.i]===j?null:j;saveRun();renderQ();return;}
  if(Z.shown[Z.i])return;const q=Z.qs[Z.i],tr=Z.tries[Z.i]||(Z.tries[Z.i]=[]);if(tr.includes(j))return;stamp();
  if(Z.ans[Z.i]===null){Z.ans[Z.i]=j;record(Z.i);save();}
  if(j===q.a){Z.shown[Z.i]=true;if(tr.length)Z.fix[Z.i]=true;}else tr.push(j);
@@ -1375,6 +1500,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='syncnow'){await syncNow();render(true);}
  else if(a==='gtest'){gtest();}
  else if(a==='theme'){setTheme(b.dataset.k);}
+ else if(a==='strange'){STR=+b.dataset.k;render(true);}
  else if(a==='logs'){b.disabled=true;b.textContent='Loading…';await loadLogs();}
  else if(a==='logpick'){const id=b.dataset.id;if(b.checked)LSEL.add(id);else LSEL.delete(id);render(true);}
  else if(a==='logselall'){if(LSEL.size&&LSEL.size===LOGS.length)LSEL.clear();else LOGS.forEach(l=>LSEL.add(l.id));render(true);}

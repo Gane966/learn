@@ -95,6 +95,17 @@ profiles appear here automatically); and the theme (System/Light/Dark, saved to 
 follows it). Account controls live here too: Sync now, Sign out, check for app updates, change your name or
 password.
 
+## Screen time (Profile page)
+- **Today**, **weekly average** (per day, last 7 days) and **monthly average** (per day, last 30 days), each split
+  into **focused** and **partial** time, a per-day chart (7 or 30 days) and a **by job** table.
+- **Focused**: a visit of 1 minute or more where at least one question was answered or a test was taken.
+  **Partial**: the app was only opened and looked at, or closed within a minute.
+- Time counts only while the app is on screen and in use (a tap, key, scroll or mouse move in the last 2 minutes;
+  10 minutes while a question or test is open). A visit ends when the app is closed, hidden or idle for 5 minutes.
+- Averages use the days since tracking started, so the first week isn't diluted by empty days.
+- Stored in `progress.state.st` per device and per day (`[focusedSec, partialSec, focusedVisits, partialVisits]`),
+  kept 62 days, added up across phone and laptop. Readable totals are in `progress.summary.screenTime`.
+
 ## Logs
 - **Render → your service → Logs**: everything: one line per API request, every step of question fetching,
   each Gemini call, warnings and errors. Never includes passwords, sign-in tokens or progress data.

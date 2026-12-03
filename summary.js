@@ -3,6 +3,7 @@
    in the progress collection as "summary". It is rebuilt on every sync. It is for reading/checking:
    the app itself reads "state", so editing "summary" does not change anything in the app. */
 const TOPICS = require('./shared/topics.json');
+const { sumScreenTime } = require('./shared/merge.js');
 const TOPIC = new Map(TOPICS.map(t => [t.id, t]));
 const PLAN_DAYS = 41;
 
@@ -39,6 +40,16 @@ function buildSummary(state, username) {
   const tests = (state.mocks || []).map(m => ({ date: m.date || '', test: m.title || m.kind || '', right: m.c || 0, wrong: m.w || 0, marks: r2(m.m || 0), outOf: m.n || 0 }));
   const dates = (state.dates || []).slice().sort();
   const answered = topics.reduce((a, t) => a + t.answered, 0), right = topics.reduce((a, t) => a + t.right, 0);
+  // Screen time (all devices added up), in minutes.
+  const st = sumScreenTime(state.st || {}), mins = x => Math.round((x || 0) / 60);
+  const span = n => { let f = 0, p = 0; for (let i = 0; i < n; i++) { const r = st[addDays(todayIST(), -i)]; if (r) { f += r[0]; p += r[1]; } }
+    const first = Object.keys(st).sort()[0]; let days = 0; for (let i = 0; i < n; i++) if (first && addDays(todayIST(), -i) >= first) days++;
+    days = Math.max(1, days); return { focusedMinutes: mins(f), partialMinutes: mins(p), totalMinutes: mins(f + p), averageMinutesPerDay: mins((f + p) / days), daysCounted: days }; };
+  const screenTime = {
+    note: 'Focused = visits of 1+ minute with questions answered or a test taken; partial = only opened and looked around. Idle time is not counted.',
+    today: span(1), last7Days: span(7), last30Days: span(30),
+    byDay: Object.keys(st).sort().reverse().slice(0, 14).map(d => ({ date: d, focusedMinutes: mins(st[d][0]), partialMinutes: mins(st[d][1]), focusedVisits: st[d][2], partialVisits: st[d][3] }))
+  };
   return {
     username,
     lastUpdated: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) + ' IST',
@@ -52,7 +63,8 @@ function buildSummary(state, username) {
     overallAccuracy: answered ? Math.round(right / answered * 100) + '%' : null,
     days, topics,
     mistakeBook: { total: (state.mistakes || []).length, byTopic },
-    tests
+    tests,
+    screenTime
   };
 }
 

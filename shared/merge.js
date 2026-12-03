@@ -34,8 +34,35 @@
       return kx < ky ? -1 : kx > ky ? 1 : 0;
     }).slice(-60);
     out.best = Math.max(a.best || 0, b.best || 0);
+    // Screen time: { device: { date: [focusedSec, partialSec, focusedVisits, partialVisits] } }.
+    // Each device only ever adds to its own counters, so the larger number is always the newer one.
+    // Kept for 62 days.
+    out.st = {};
+    const cutoff = new Date(Date.now() - 62 * 864e5).toISOString().slice(0, 10);
+    [a.st, b.st].forEach(function (src) {
+      if (!src || typeof src !== 'object') return;
+      Object.keys(src).slice(0, 40).forEach(function (dev) {
+        const days = src[dev];
+        if (!days || typeof days !== 'object') return;
+        Object.keys(days).forEach(function (d) {
+          const x = days[d];
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < cutoff || !Array.isArray(x)) return;
+          const o = out.st[dev] || (out.st[dev] = {}), y = o[d] || [0, 0, 0, 0];
+          o[d] = [0, 1, 2, 3].map(function (i) { return Math.max(y[i] || 0, Math.min(Math.round(Number(x[i]) || 0), i < 2 ? 86400 : 5000)); });
+        });
+      });
+    });
     return out;
   }
-  if (typeof module !== 'undefined' && module.exports) module.exports = { mergeState: mergeState };
-  else root.mergeState = mergeState;
+  // Adds up all devices: { date: [focusedSec, partialSec, focusedVisits, partialVisits] }.
+  function sumScreenTime(st) {
+    const out = {};
+    for (const dev in st || {}) for (const d in st[dev] || {}) {
+      const x = st[dev][d], r = out[d] || (out[d] = [0, 0, 0, 0]);
+      for (let i = 0; i < 4; i++) r[i] += Number(x[i]) || 0;
+    }
+    return out;
+  }
+  if (typeof module !== 'undefined' && module.exports) module.exports = { mergeState: mergeState, sumScreenTime: sumScreenTime };
+  else { root.mergeState = mergeState; root.sumScreenTime = sumScreenTime; }
 })(this);

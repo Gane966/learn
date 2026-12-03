@@ -6,7 +6,7 @@ const rateLimit = require('express-rate-limit');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { MongoClient, ObjectId } = require('mongodb');
-const { mergeState } = require('./shared/merge.js');
+const { mergeState, sumScreenTime } = require('./shared/merge.js');
 const { setupNewQuestionCollections, newQuestionRoutes } = require('./newQuestions.js');
 const TOPICS = require('./shared/topics.json');
 const { createLogger } = require('./logger.js');
@@ -229,7 +229,9 @@ async function main() {
     const used = progress.map(p => {
       const a = apps.get(p.appId) || { name: p.appId };
       const days = Object.keys((p.state && p.state.days) || {}).length;
-      return { id: p.appId, name: a.name, exam: a.exam || '', planDays: a.planDays || null, daysCleared: days, firstUsed: p.createdAt || null, lastUsed: p.updatedAt || null };
+      const st = sumScreenTime((p.state && p.state.st) || {}), recent = {};
+      for (const d of Object.keys(st).sort().slice(-31)) recent[d] = st[d];
+      return { id: p.appId, name: a.name, exam: a.exam || '', planDays: a.planDays || null, daysCleared: days, firstUsed: p.createdAt || null, lastUsed: p.updatedAt || null, screenTime: recent };
     }).sort((x, y) => new Date(y.lastUsed || 0) - new Date(x.lastUsed || 0));
     const available = [...apps.values()].filter(a => a.active && !used.some(x => x.id === a._id)).map(a => ({ id: a._id, name: a.name, exam: a.exam || '' }));
     const UNQ = db.collection('user_new_questions');
