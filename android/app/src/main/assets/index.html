@@ -239,6 +239,21 @@ h3{font-size:1rem;margin-bottom:6px}
 .bankbar{height:8px;background:var(--sf2);border-radius:4px;overflow:hidden;margin-top:10px}.bankbar i{display:block;height:100%;background:var(--go)}
 .bank summary{cursor:pointer;color:var(--rail);font-weight:700;margin-top:10px}.bank h4{margin:14px 0 4px;font-family:var(--fd);font-size:.95rem}
 .bank tr.low th,.bank tr.low td{color:var(--stop)}.warn{color:var(--stop)}
+.alert{display:block;text-decoration:none;color:#fff;background:var(--stop);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.alert b{display:block;font-family:var(--fd);font-size:1.02rem}.alert span{font-size:.9rem}
+.today>.alert{grid-column:1/-1}
+.tabs a{position:relative}
+.nbadge{position:absolute;top:0;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--stop);color:#fff;font-size:.7rem;font-weight:700;line-height:18px;text-align:center}
+@media (min-width:960px){.nbadge{position:static;margin-left:auto}}
+.adm{font-family:var(--fb);font-size:.72rem;font-weight:700;background:var(--sf2);border-radius:6px;padding:2px 6px;vertical-align:2px;margin-left:6px}
+.capbar{height:8px;background:var(--sf2);border-radius:4px;overflow:hidden;margin-top:8px}.capbar i{display:block;height:100%;background:var(--go)}
+.capbar.near i{background:var(--amber)}.capbar.full i{background:var(--stop)}
+.lact{margin-top:10px}.btn.dng{color:var(--stop)}
+.logs li.lerr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;border-left-color:var(--stop)}
+.lerr .lsel{grid-row:1/3;align-self:start;padding-top:2px}.lerr .lh{display:flex;flex-wrap:wrap;gap:2px 10px;min-width:0}
+.lerr .lh .lt{color:var(--mut);white-space:nowrap}.lerr .lh .le{font-weight:700;word-break:break-word}.lerr .lh .lu{color:var(--mut)}
+.lerr .ldel{margin:0;font-size:.8rem;color:var(--stop);white-space:nowrap;align-self:start}
+.lerr .lm{grid-column:2/4;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 @media (prefers-reduced-motion:reduce){.sig.anim .lamp{animation:none}}
@@ -984,7 +999,7 @@ async function syncNow(){if(!HAS_API||!AU)return;if(SYNC.busy){SYNC.again=true;r
  catch(e){if(e.status===401){SYNC.busy=false;signOut(true);return;}SYNC.state='offline';}
  SYNC.busy=false;if(SYNC.again){SYNC.again=false;syncNow();}
  const n=document.querySelector('.sync');if(n&&AU&&!Z)n.textContent=(AU.n||AU.u)+': '+syncText();}
-function signOut(expired){AU=null;try{localStorage.removeItem(AUTHK);}catch(e){}S=blank();writeLocal();clearRun();SYNC.state='idle';if(Z){clearInterval(tick);Z=null;$('#quiz').hidden=true;document.body.classList.remove('quizzing');}render();showAuth('in',expired?'Your session expired. Sign in again to keep syncing.':'');}
+function signOut(expired){AU=null;LST=null;LOGS=null;paintBadge();try{localStorage.removeItem(AUTHK);}catch(e){}S=blank();writeLocal();clearRun();SYNC.state='idle';if(Z){clearInterval(tick);Z=null;$('#quiz').hidden=true;document.body.classList.remove('quizzing');}render();showAuth('in',expired?'Your session expired. Sign in again to keep syncing.':'');}
 function hideAuth(){const el=$('#auth');if(el){el.hidden=true;el.innerHTML='';}}
 function showAuth(mode,note){let el=$('#auth');if(!el){el=document.createElement('div');el.id='auth';document.body.appendChild(el);}el.hidden=false;const reg=mode==='up';
  el.innerHTML=`<div class="authbox"><div class="board sm"><div class="hi">लाइन क्लियर</div><div class="en">Line Clear</div></div>
@@ -1002,7 +1017,7 @@ function showAuth(mode,note){let el=$('#auth');if(!el){el=document.createElement
   btn.disabled=true;err.textContent='';btn.textContent=reg?'Creating account…':'Signing in…';
   try{const r=await api(reg?'/api/auth/register':'/api/auth/login',{method:'POST',body});
    AU={t:r.token,u:r.user.username,n:r.user.name};try{localStorage.setItem(AUTHK,JSON.stringify(AU));localStorage.removeItem(OFFK);}catch(e){}
-   if(S.owner&&S.owner!==AU.u){S=blank();clearRun();}S.owner=AU.u;writeLocal();hideAuth();render();syncNow();}
+   if(S.owner&&S.owner!==AU.u){S=blank();clearRun();}S.owner=AU.u;writeLocal();hideAuth();render();syncNow();logStatus();}
   catch(e){err.textContent=e.status?e.message:"Can't reach the server. Check your internet. The free server can take up to a minute to wake up, so try again shortly.";btn.disabled=false;btn.textContent=reg?'Create account':'Sign in';}});}
 function acctCard(){if(!HAS_API)return '';
  if(!AU)return `<div class="card"><h3>Sync across devices</h3><p class="fine">You're using Line Clear on this device only. Sign in to keep your progress in sync between your phone and laptop.</p><button class="btn sm" data-a="signin">Sign in or create an account</button></div>`;
@@ -1014,15 +1029,35 @@ function bankCard(){if(!HAS_API||!AU)return '';if(!NQS){loadNQ();return `<div cl
  return `<div class="card"><h3>Question bank</h3><p class="fine">${core} core questions (at least 10 per topic, covering every sub-topic) and ${pool} questions in the database in total. ${short.length?`<b class="warn">${short.length} topic${short.length===1?' has':'s have'} fewer than 10 core questions.</b>`:`All ${ids.length} topics have at least 10 core questions ✓`}</p>
  <div class="bankbar" aria-hidden="true"><i style="width:${core?Math.round(done/core*100):0}%"></i></div><p class="fine">You've done ${done} of ${core} core questions.</p>
  <details class="bank"><summary>Show all ${ids.length} topics</summary>${['A','B','C','D'].map(k=>`<h4>${SEC[k].name}</h4><table class="dt"><thead><tr><th>Topic</th><th>Core</th><th>Done</th><th>Total</th></tr></thead><tbody>${BY[k].map(id=>{const x=g(id);return `<tr${x.core<10?' class="low"':''}><th>${T[id].name}</th><td>${x.core}</td><td>${Math.min(x.coreMine||0,x.core)}</td><td>${x.total}</td></tr>`;}).join('')}</tbody></table>`).join('')}</details></div>`;}
-let LOGS=null,LOGF={level:'info',q:''},LOGERR='',GT=null,GTB=false;
-function logsCard(){if(!HAS_API||!AU)return '';
- const lv=[['error','Errors'],['warn','Warnings+'],['info','Events+'],['debug','Everything']];
- return `<div class="card"><h3>Server logs</h3><p class="fine">What the server did recently: sign-ins, syncs, new-question fetch steps and every call to Gemini. Newest first.</p>
- <div class="chips" style="margin-top:10px">${lv.map(([k,l])=>`<button class="chip ${LOGF.level===k?'on':''}" data-a="loglv" data-k="${k}">${l}</button>`).join('')}</div>
- <div class="row" style="margin-top:8px"><input id="logq" class="logq" placeholder="Filter, e.g. m_num or gemini" value="${esc(LOGF.q)}" aria-label="Filter logs"><button class="btn sm" data-a="logs">${LOGS?'Refresh':'Show logs'}</button></div>
+let LOGS=null,LOGQ='',LOGERR='',GT=null,GTB=false,LST=null,LSEL=new Set(),LSTT=null;
+/* Server errors: only the admin gets the status, the notification and the list. */
+async function logStatus(){if(!HAS_API||!AU){LST=null;paintBadge();return;}try{LST=await api('/api/logs/status');}catch(e){return;}
+ paintBadge();if(!Z&&(view()==='today'||view()==='review'))render(true);
+ clearTimeout(LSTT);if(LST&&LST.admin)LSTT=setTimeout(()=>{if(document.visibilityState==='visible')logStatus();},120000);}
+function paintBadge(){const a=document.querySelector('.tabs a[data-v="review"]');if(!a)return;let b=a.querySelector('.nbadge');
+ const n=LST&&LST.admin?(LST.full?'!':(LST.unseen||0)):0;if(!n){if(b)b.remove();return;}
+ if(!b){b=document.createElement('span');b.className='nbadge';a.appendChild(b);}b.textContent=n==='!'?'!':(n>99?'99+':String(n));
+ b.setAttribute('aria-label',LST.full?'Error storage is full':`${n} new server error${n===1?'':'s'}`);}
+function errBanner(){if(!LST||!LST.admin)return '';
+ if(LST.full)return `<a class="alert" href="#review"><b>Error storage is full (${LST.count} of ${LST.cap})</b><span>New errors are not being saved. Open Review → Server errors and delete old ones.</span></a>`;
+ if(LST.unseen)return `<a class="alert" href="#review"><b>${LST.unseen} new server error${LST.unseen===1?'':'s'}</b><span>Tap to see ${LST.unseen===1?'it':'them'} in Review → Server errors.</span></a>`;return '';}
+function logsCard(){if(!HAS_API||!AU||!LST||!LST.admin)return '';
+ const pct=Math.min(100,Math.round(LST.count/LST.cap*100)),when=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ return `<div class="card" id="errcard"><h3>Server errors <span class="adm">Admin</span></h3>
+ <p class="fine">Only errors are stored in the database; everything else is in Render → Logs. <b>${LST.count} of ${LST.cap}</b> stored.${LST.full?' <b class="warn">Storage is full: new errors are not being saved until you delete some.</b>':''}</p>
+ <div class="capbar ${LST.full?'full':pct>=80?'near':''}" aria-hidden="true"><i style="width:${pct}%"></i></div>
+ <div class="row" style="margin-top:10px"><input id="logq" class="logq" placeholder="Filter, e.g. gemini" value="${esc(LOGQ)}" aria-label="Filter errors"><button class="btn sm" data-a="logs">${LOGS?'Refresh':'Show errors'}</button></div>
  ${LOGERR?`<p class="tmsg warn">${esc(LOGERR)}</p>`:''}
- <div class="gt"><button class="btn ghost sm" data-a="gtest" ${GTB?'disabled':''}>${GTB?'Testing Gemini… (up to 1 min)':'Test Gemini connection'}</button>${gtView()}</div>
- ${LOGS?(LOGS.length?`<ol class="logs">${LOGS.map(l=>`<li class="lg-${l.level}"><span class="lt">${new Date(l.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span><span class="le">${esc(l.event)}</span>${l.username?`<span class="lu">${esc(l.username)}</span>`:''}<span class="lm">${esc(l.message||'')}</span></li>`).join('')}</ol>`:'<p class="fine">No matching logs.</p>'):''}</div>`;}
+ ${LOGS?(LOGS.length?`<div class="row lact"><button class="btn ghost sm" data-a="logselall">${LSEL.size&&LSEL.size===LOGS.length?'Clear selection':'Select all shown'}</button><button class="btn ghost sm dng" data-a="logdel" ${LSEL.size?'':'disabled'}>Delete selected (${LSEL.size})</button><button class="btn ghost sm dng" data-a="logdelall" ${LST.count?'':'disabled'}>Delete all ${LST.count}</button></div>
+ <ol class="logs">${LOGS.map(l=>`<li class="lerr"><label class="lsel"><input type="checkbox" data-a="logpick" data-id="${esc(l.id)}" ${LSEL.has(l.id)?'checked':''} aria-label="Select this error"></label><div class="lh"><span class="lt">${when(l.at)}</span><span class="le">${esc(l.event)}</span>${l.username?`<span class="lu">${esc(l.username)}</span>`:''}</div><button class="lnk ldel" data-a="logdel1" data-id="${esc(l.id)}">Delete</button><div class="lm">${esc(l.message||'')}</div></li>`).join('')}</ol>`:'<p class="fine">No errors stored.</p>'):''}
+ <div class="gt"><button class="btn ghost sm" data-a="gtest" ${GTB?'disabled':''}>${GTB?'Testing Gemini… (up to 1 min)':'Test Gemini connection'}</button>${gtView()}</div></div>`;}
+async function loadLogs(){const i=$('#logq');if(i)LOGQ=i.value.trim();LOGERR='';
+ try{const r=await api('/api/logs?limit=300'+(LOGQ?'&q='+encodeURIComponent(LOGQ):''));LOGS=r.logs||[];LSEL=new Set([...LSEL].filter(id=>LOGS.some(l=>l.id===id)));
+  Object.assign(LST,{count:r.count,cap:r.cap,full:r.full,unseen:0});api('/api/logs/seen',{method:'POST'}).catch(()=>{});paintBadge();}
+ catch(e){LOGERR=e.status?e.message:"Can't reach the server.";}if(view()==='review'&&!Z)render(true);}
+async function deleteLogs(body,label){if(!(await ask(`Delete ${label}? This cannot be undone.`,'Delete')))return;
+ try{const r=await api('/api/logs',{method:'DELETE',body});LSEL.clear();Object.assign(LST,{count:r.count,full:r.full});paintBadge();await loadLogs();}
+ catch(e){LOGERR=e.status?e.message:"Can't reach the server.";render(true);}}
 function gtView(){if(!GT)return '';if(GT.err)return `<p class="tmsg warn">${esc(GT.err)}</p>`;
  if(GT.provider!=='gemini'||!GT.key)return '<p class="tmsg warn">GEMINI_API_KEY is not set in Render → Environment.</p>';
  if(GT.error)return `<p class="tmsg warn">${esc(GT.error)}</p>`;
@@ -1031,8 +1066,7 @@ function gtView(){if(!GT)return '';if(GT.err)return `<p class="tmsg warn">${esc(
  <ul class="gtl">${GT.models.map(m=>`<li class="${m.ok?'ok':'no'}"><b>${m.ok?'✓':'✗'} ${esc(m.model)}</b> ${m.ok?`${m.ms} ms`:`${m.status?'HTTP '+m.status+': ':''}${esc(m.message||'')}`}</li>`).join('')}
  ${GT.search?`<li class="${GT.search.ok?'ok':'no'}"><b>${GT.search.ok?'✓':'✗'} Google Search</b> ${GT.search.ok?'works':`refused${GT.search.status?' (HTTP '+GT.search.status+')':''}: ${esc(GT.search.message||'')}. Questions will be written without it.`}</li>`:''}</ul>`;}
 async function gtest(){GTB=true;GT=null;render(true);try{GT=await api('/api/new-questions/test-provider',{method:'POST'});}catch(e){GT={err:e.status?e.message:"Can't reach the server."};}GTB=false;if(view()==='review'&&!Z)render(true);}
-async function loadLogs(){const i=$('#logq');if(i)LOGF.q=i.value.trim();LOGERR='';try{const r=await api('/api/logs?level='+LOGF.level+'&limit=150'+(LOGF.q?'&q='+encodeURIComponent(LOGF.q):''));LOGS=r.logs||[];}catch(e){LOGERR=e.status?e.message:"Can't reach the server.";}if(view()==='review'&&!Z)render(true);}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){syncNow();checkUpdate();}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){syncNow();checkUpdate();logStatus();}});
 window.addEventListener('online',()=>syncNow());
 
 
@@ -1106,7 +1140,7 @@ function vToday(){const done=dayDoneToday();const nd=nextDay();const st=streak()
   :`<button class="btn" data-a="day" data-d="${d}">${P.type==='mock'?(P.exam?'Start the final exam':`Start ${P.title.toLowerCase().startsWith('full')?P.title.toLowerCase():'the test'}`):`Start day ${d}: 30 questions`}</button>`;
  const pr=projected();const lastM=S.mocks.filter(m=>m.kind==='full').slice(-1)[0];
  return `<section class="wrap wide today">
- ${updateBanner()}${run?`<div class="resume"><div><b>Unfinished set</b><span>${esc(run.title)}: question ${run.i+1} of ${run.items.length}</span></div><button class="btn sm" data-a="resume">Resume</button></div>`:''}
+ ${updateBanner()}${errBanner()}${run?`<div class="resume"><div><b>Unfinished set</b><span>${esc(run.title)}: question ${run.i+1} of ${run.items.length}</span></div><button class="btn sm" data-a="resume">Resume</button></div>`:''}
  <div class="t-side"><div class="boardwrap"><div class="board"><div class="hi">दिन ${d}</div><div class="en">Day ${d}</div><div class="sub">${P.exam?'Final exam: 100 questions, 2 hours':`${left} day${left===1?'':'s'} left on the line`}</div></div><div class="posts"><span></span><span></span></div></div>
  <div class="streak"><span class="lamp ${done?'go':(st?'amber':'off')}"></span><div><b>${st}-day streak</b><span>${done?'Signal green for today.':(st?'Clear today\'s set to keep it.':'Clear today\'s set to start one.')} Best: ${S.best}</span></div></div></div>
  <div class="t-main"><h2>${P.type==='learn'?(P.rev?'Today\'s line: revision':'Today\'s line'):P.title}</h2>${topics}${cta}</div>
@@ -1267,7 +1301,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='syncnow'){await syncNow();render(true);}
  else if(a==='gtest'){gtest();}
  else if(a==='logs'){b.disabled=true;b.textContent='Loading…';await loadLogs();}
- else if(a==='loglv'){LOGF.level=b.dataset.k;await loadLogs();}
+ else if(a==='logpick'){const id=b.dataset.id;if(b.checked)LSEL.add(id);else LSEL.delete(id);render(true);}
+ else if(a==='logselall'){if(LSEL.size&&LSEL.size===LOGS.length)LSEL.clear();else LOGS.forEach(l=>LSEL.add(l.id));render(true);}
+ else if(a==='logdel1'){await deleteLogs({ids:[b.dataset.id]},'this error');}
+ else if(a==='logdel'){await deleteLogs({ids:[...LSEL]},`${LSEL.size} selected error${LSEL.size===1?'':'s'}`);}
+ else if(a==='logdelall'){await deleteLogs({all:true},`all ${LST.count} stored errors`);}
  else if(a==='checkupd'){const m=$('#updmsg');if(m)m.textContent='Checking…';const v=await checkUpdate(true);const m2=$('#updmsg');if(m2)m2.textContent=!v||!v.versionCode?"Couldn't check right now. Try again later.":UPD?'A new version is ready. See the banner on Today.':"You're on the latest version.";}
  else if(a==='signout'){if(await ask('Sign out? Your progress stays saved in your account; this device will be cleared.','Sign out'))signOut(false);}
  else if(a==='resume'){const r=runSaved();if(!r)return render();startSession(Object.assign({},r));}
@@ -1292,6 +1330,7 @@ document.addEventListener('keydown',e=>{if(!Z||Z.done||e.target.matches('input,s
 render();
 if(HAS_API){if(AU)syncNow();else{let off=null;try{off=localStorage.getItem(OFFK);}catch(e){}if(!off)showAuth('up');}}
 setTimeout(()=>checkUpdate(),3000);
+if(HAS_API&&AU)logStatus();
 
 window.appBack=function(){const m=document.querySelector('.modal');if(m){m.remove();return true;}
  if(Z){if(Z.pal){Z.pal=false;renderQ();return true;}if(Z.done){closeQuiz();return true;}const c=document.querySelector('#quiz [data-a="close"]');if(c)c.click();return true;}

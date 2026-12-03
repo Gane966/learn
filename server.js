@@ -60,7 +60,8 @@ const SCHEMAS = {
       name: { bsonType: 'string', maxLength: 60 },
       passwordHash: { bsonType: 'string' },
       createdAt: { bsonType: 'date' },
-      lastLoginAt: { bsonType: 'date' }
+      lastLoginAt: { bsonType: 'date' },
+      logsSeenAt: { bsonType: 'date' }
     }
   },
   progress: {
@@ -239,13 +240,31 @@ async function main() {
 
   newQuestionRoutes({ app, db, requireUser, appExists, logger });
 
-  // In-app log viewer (Review → Server logs). ADMIN_USERS (comma-separated usernames) limits who can see it;
-  // if it isn't set, any signed-in user can (this is an internal app).
-  const ADMINS = String(process.env.ADMIN_USERS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
-  const isAdmin = u => !ADMINS.length || ADMINS.includes(u);
-  app.get('/api/logs', requireUser, async (req, res) => {
-    if (!isAdmin(req.user.username)) return res.status(403).json({ error: 'Only admins can view server logs.' });
-    res.json({ logs: await logger.recent(req.query) });
+  // Server errors (Review → Server errors). Only admins can see, be notified about and delete them.
+  // ADMIN_USERS (comma-separated usernames) overrides the default admin.
+  const ADMINS = String(process.env.ADMIN_USERS || 'gabbar').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+  const isAdmin = u => ADMINS.includes(String(u || '').toLowerCase());
+  const adminOnly = (req, res, next) => isAdmin(req.user.username) ? next() : res.status(403).json({ error: 'Only the admin can see server errors.' });
+
+  // Notification data for the app: how many stored errors, whether storage is full, how many are new.
+  app.get('/api/logs/status', requireUser, async (req, res) => {
+    if (!isAdmin(req.user.username)) return res.json({ admin: false });
+    const u = await Users.findOne({ _id: req.user.id }, { projection: { logsSeenAt: 1 } });
+    res.json({ admin: true, ...(await logger.status(u && u.logsSeenAt)) });
+  });
+  app.get('/api/logs', requireUser, adminOnly, async (req, res) => {
+    res.json({ logs: await logger.recent(req.query), ...(await logger.status(new Date())) });
+  });
+  app.post('/api/logs/seen', requireUser, adminOnly, async (req, res) => {
+    await Users.updateOne({ _id: req.user.id }, { $set: { logsSeenAt: new Date() } });
+    res.json({ ok: true });
+  });
+  app.delete('/api/logs', requireUser, adminOnly, async (req, res) => {
+    const ids = req.body && req.body.all === true ? 'all' : (Array.isArray(req.body && req.body.ids) ? req.body.ids.map(String).slice(0, 1000) : []);
+    if (ids !== 'all' && !ids.length) return res.status(400).json({ error: 'Nothing selected to delete.' });
+    const deleted = await logger.remove(ids);
+    console.log(`[info] logs.delete user=${req.user.username} deleted ${deleted} error entr${deleted === 1 ? 'y' : 'ies'}`);
+    res.json({ deleted, ...(await logger.status(new Date())) });
   });
 
   // Errors from the phone or laptop app are sent here so they appear in the logs.

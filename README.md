@@ -86,15 +86,14 @@ Optional: `GEMINI_MODEL` to force a model, `USE_WEB_SEARCH=false` to skip search
 (Alternative: set `ANTHROPIC_API_KEY` instead to use Claude; Gemini is used when both are set.)
 
 ## Logs
-In the app: **Review → Server logs** (filter by Errors / Warnings / Events / Everything, or by text such as a topic id or `gemini`).
-Set `ADMIN_USERS=yourusername` in Render to limit who can see them.
-
-- **Render → your service → Logs**: one line per API request (method, path, status, time, user) plus events.
-  Never includes passwords, tokens or progress data.
-- **MongoDB → lineclear → app_logs**: important events kept for 30 days, then deleted automatically.
-  `event` values: `auth.register`, `auth.login`, `auth.login_failed`, `newq.request`, `newq.job`,
-  `newq.job_failed`, `newq.no_api_key`, `server.error`, `client.error` (errors from the phone or laptop app).
-  In Atlas → Browse Collections → app_logs, filter with e.g. `{ "level": "error" }` or `{ "username": "ganesh" }`.
+- **Render → your service → Logs**: everything: one line per API request, every step of question fetching,
+  each Gemini call, warnings and errors. Never includes passwords, sign-in tokens or progress data.
+- **MongoDB → lineclear → app_logs**: **errors only**, at most **1,000** entries (`LOG_CAP` in Render to change).
+  When 1,000 are stored, storage is full: new errors still appear in Render's logs but are not saved until
+  some are deleted. Entries are never deleted automatically.
+- **Admin** (username `gabbar`; set `ADMIN_USERS=name1,name2` in Render to change): gets a red banner on Today
+  and a badge on Review for new errors or full storage, and can view, filter and delete errors (one, selected
+  or all) in **Review → Server errors**. Other users see none of this.
 
 ## App updates
 Every push builds a new APK with a higher build number, signed with the same key
