@@ -24,6 +24,7 @@ const PROVIDER = gemini.enabled ? 'gemini' : (API_KEY ? 'claude' : '');
                         status "active" | "hidden" (hidden questions are never handed out)
    user_new_questions:  username, topicName, questionPreview, correctOption, yourAnswer, result */
 const L4 = ['A', 'B', 'C', 'D'];
+const CORE_SOURCE = 'core-set';
 const SCHEMAS = {
   new_questions: {
     bsonType: 'object',
@@ -34,6 +35,7 @@ const SCHEMAS = {
       question: { bsonType: 'string', minLength: 5 },
       options: { bsonType: 'object', required: L4, properties: { A: { bsonType: 'string' }, B: { bsonType: 'string' }, C: { bsonType: 'string' }, D: { bsonType: 'string' } } },
       correctOption: { enum: L4 }, explanation: { bsonType: 'string' },
+      covers: { bsonType: 'string' }, passage: { bsonType: 'string' }, chart: { bsonType: ['object', 'array'] },
       status: { enum: ['active', 'hidden'] },
       hash: { bsonType: 'string' }, source: { bsonType: 'string' }, createdAt: { bsonType: 'date' }
     }
@@ -69,7 +71,11 @@ function fromDoc(d) {
     q: String(d.question || '').trim(),
     o: L4.map(k => String(opts[k] !== undefined ? opts[k] : '').trim()),
     a: L4.indexOf(String(d.correctOption || '').trim().toUpperCase()),
-    e: String(d.explanation || '').trim()
+    e: String(d.explanation || '').trim(),
+    covers: d.covers ? String(d.covers) : '',
+    passage: d.passage ? String(d.passage) : '',
+    chart: d.chart && typeof d.chart === 'object' ? d.chart : null,
+    core: d.source === CORE_SOURCE
   };
 }
 const usable = x => x.q.length >= 5 && x.o.length === 4 && x.o.every(Boolean) && x.a >= 0 && x.a <= 3;
@@ -263,7 +269,43 @@ ${list}`;
   return kept;
 }
 
+/* The hand-written, verified core set (shared/core_questions.json, built by tools/core/build.py):
+   at least 10 questions per topic covering every sub-topic. Loaded into new_questions on startup.
+   Existing questions (matched by hash) are left alone, so edits or "hidden" made in Atlas are kept. */
+async function seedCore(db, logger) {
+  const path = require('path'), fs = require('fs');
+  const file = path.join(__dirname, 'shared', 'core_questions.json');
+  if (!fs.existsSync(file)) return;
+  const { appId, questions } = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const NQ = db.collection('new_questions');
+  let added = 0, present = 0, rejected = 0;
+  const base = Date.UTC(2026, 0, 1);                      // earlier than any fetched question, so the core set is handed out first
+  for (let i = 0; i < questions.length; i++) {
+    const c = questions[i], t = TOPIC.get(c.topicId);
+    const x = fromDoc(c);
+    if (!t || !usable(x)) { rejected++; logger.warn('db.seed_bad', { appId, message: `core question ${i + 1} (${c.topicId}) is incomplete; skipped` }); continue; }
+    const hash = hashOf(appId, c.topicId, (c.passage || '') + '\n' + c.question);
+    if (await NQ.findOne({ appId, topicId: c.topicId, hash }, { projection: { _id: 1 } })) { present++; continue; }
+    const doc = {
+      topicName: t.name, section: t.section, covers: c.covers,
+      ...(c.passage ? { passage: c.passage } : {}),
+      question: c.question, options: c.options, correctOption: c.correctOption, explanation: c.explanation,
+      ...(c.chart ? { chart: c.chart } : {}),
+      status: 'active', appId, topicId: c.topicId, source: CORE_SOURCE, createdAt: new Date(base + i * 1000), hash
+    };
+    try { await NQ.insertOne(doc); added++; } catch (e) { if (e.code === 11000) present++; else { rejected++; logger.error('db.seed_failed', { appId, message: `core question ${i + 1}: ${e.message}` }); } }
+  }
+  const counts = new Map((await NQ.aggregate([{ $match: { appId, source: CORE_SOURCE, status: { $ne: 'hidden' } } }, { $group: { _id: '$topicId', n: { $sum: 1 } } }]).toArray()).map(r => [r._id, r.n]));
+  const short = TOPICS.filter(t => (counts.get(t.id) || 0) < 10).map(t => `${t.name} (${counts.get(t.id) || 0})`);
+  logger.info('db.seed', {
+    appId, message: `Core set: ${added} added, ${present} already in the database, ${rejected} rejected. ` +
+      (short.length ? `Topics with fewer than 10 active core questions: ${short.join(', ')}` : `All ${TOPICS.length} topics have at least 10 active core questions.`),
+    details: { added, present, rejected, perTopic: Object.fromEntries(counts) }
+  });
+}
+
 function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
+  seedCore(db, logger).catch(e => logger.error('db.seed_failed', { message: e.message }));
   const NQ = db.collection('new_questions'), UNQ = db.collection('user_new_questions');
   const running = new Set();
   const jobs = new Map();   // last fetch result per app|topic, shown on the topic card
@@ -388,9 +430,14 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
     const appId = req.params.appId;
     const all = await NQ.aggregate([{ $match: { appId, status: { $ne: 'hidden' } } }, { $group: { _id: '$topicId', n: { $sum: 1 } } }]).toArray();
     const mine = await UNQ.aggregate([{ $match: { userId: req.user.id, appId } }, { $group: { _id: '$topicId', n: { $sum: 1 } } }]).toArray();
+    const core = await NQ.aggregate([{ $match: { appId, source: CORE_SOURCE, status: { $ne: 'hidden' } } }, { $group: { _id: '$topicId', n: { $sum: 1 } } }]).toArray();
+    const coreMine = await UNQ.aggregate([{ $match: { userId: req.user.id, appId, fromCoreSet: true, answeredAt: { $exists: true } } }, { $group: { _id: '$topicId', n: { $sum: 1 } } }]).toArray();
     const topics = {};
-    for (const r of all) topics[r._id] = { total: r.n, mine: 0 };
-    for (const r of mine) (topics[r._id] = topics[r._id] || { total: 0, mine: 0 }).mine = r.n;
+    const T0 = id => (topics[id] = topics[id] || { total: 0, mine: 0, core: 0, coreMine: 0 });
+    for (const r of all) T0(r._id).total = r.n;
+    for (const r of mine) T0(r._id).mine = r.n;
+    for (const r of core) T0(r._id).core = r.n;
+    for (const r of coreMine) T0(r._id).coreMine = r.n;
     const status = {};
     for (const [k, v] of jobs) if (k.startsWith(appId + '|') && Date.now() - v.at < 6 * 3600 * 1000) status[k.split('|')[1]] = v;
     res.json({ limit: MAX_PER_TOPIC, batch: BATCH, topics, jobs: status, generating: [...running].filter(k => k.startsWith(appId + '|')).map(k => k.split('|')[1]) });
@@ -418,7 +465,7 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
         const r = await UNQ.insertMany(fresh.map(q => ({
           username: req.user.username, topicName: t.name, section: t.section,
           questionPreview: q.q.replace(/\s+/g, ' ').slice(0, 150), correctOption: L4[q.a],
-          yourAnswer: null, result: 'not answered yet', assignedAt: new Date(),
+          yourAnswer: null, result: 'not answered yet', assignedAt: new Date(), ...(q.core ? { fromCoreSet: true } : {}),
           appId, topicId: topic, userId, questionId: q._id
         })), { ordered: false });
         saved = r && typeof r.insertedCount === 'number' ? r.insertedCount : saved;
@@ -437,7 +484,7 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
       const left = total - had.length - fresh.length;
       if (left < BATCH && total < MAX_PER_TOPIC) fill(appId, topic, req.user.username);          // get the next batch ready
       logger.info('newq.request', { username: req.user.username, appId, message: `${topic}: gave ${fresh.length}`, details: { topic, status: 'ok', given: fresh.length } });
-      return res.json({ status: 'ok', total, remaining: Math.max(0, left), questions: fresh.map(q => ({ id: String(q._id), q: q.q, o: q.o, a: q.a, e: q.e || '' })) });
+      return res.json({ status: 'ok', total, remaining: Math.max(0, left), questions: fresh.map(q => ({ id: String(q._id), q: q.q, o: q.o, a: q.a, e: q.e || '', covers: q.covers || '', passage: q.passage || '', chart: q.chart || null, core: !!q.core })) });
     }
     if (total >= MAX_PER_TOPIC) {
       logger.info('newq.request', { username: req.user.username, appId, message: `${topic}: limit reached`, details: { topic, status: 'limit' } });

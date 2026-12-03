@@ -234,6 +234,11 @@ h3{font-size:1rem;margin-bottom:6px}
 .logs .lm{grid-column:1/-1;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem}
 .logs .lg-error{border-left-color:var(--stop)}.logs .lg-warn{border-left-color:var(--amber)}.logs .lg-info{border-left-color:var(--rail)}
 .gt{margin-top:12px}.gtl{list-style:none;margin:8px 0 0;padding:0;font-size:.85rem}.gtl li{padding:6px 0;border-bottom:1px solid var(--ln);word-break:break-word}.gtl li.ok b{color:var(--go)}.gtl li.no b{color:var(--stop)}
+.cov{margin:0 0 8px;font-size:.82rem;color:var(--mut)}
+.tcm.core{margin-top:2px;font-weight:700;color:var(--rail)}
+.bankbar{height:8px;background:var(--sf2);border-radius:4px;overflow:hidden;margin-top:10px}.bankbar i{display:block;height:100%;background:var(--go)}
+.bank summary{cursor:pointer;color:var(--rail);font-weight:700;margin-top:10px}.bank h4{margin:14px 0 4px;font-family:var(--fd);font-size:.95rem}
+.bank tr.low th,.bank tr.low td{color:var(--stop)}.warn{color:var(--stop)}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 @media (prefers-reduced-motion:reduce){.sig.anim .lamp{animation:none}}
@@ -346,6 +351,20 @@ function svgVenn3(n,r){return `<svg viewBox="0 0 340 220" class="chart" role="im
 <text x="112" y="74" class="val" text-anchor="middle">${r.a}</text><text x="228" y="74" class="val" text-anchor="middle">${r.b}</text><text x="170" y="180" class="val" text-anchor="middle">${r.c}</text>
 <text x="170" y="62" class="val" text-anchor="middle">${r.ab}</text><text x="133" y="134" class="val" text-anchor="middle">${r.ac}</text><text x="207" y="134" class="val" text-anchor="middle">${r.bc}</text><text x="170" y="108" class="val" text-anchor="middle">${r.abc}</text></svg>`;}
 function htmlTable(head,rows,cap){return `<div class="tw"><table class="dt"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>i?`<td>${c}</td>`:`<th>${c}</th>`).join('')}</tr>`).join('')}</tbody></table></div><p class="cap">${cap}</p>`;}
+/* Charts and passages stored with server questions are data, never markup: every label is escaped here. */
+function chartHtml(ch){if(!ch)return '';if(Array.isArray(ch))return ch.map(chartHtml).join('');
+ try{const E=x=>esc(String(x==null?'':x)),N=x=>Number(x)||0,lab=a=>(Array.isArray(a)?a:[]).map(E),num=a=>(Array.isArray(a)?a:[]).map(N),cap=ch.title?`<p class="cap">${E(ch.title)}</p>`:'';
+  switch(ch.type){
+   case 'bar':return svgBars(lab(ch.labels),num(ch.values),E(ch.title));
+   case 'line':return svgLine(lab(ch.labels),num(ch.values),E(ch.title));
+   case 'pie':return svgPie(lab(ch.labels),num(ch.values),E(ch.title));
+   case 'scatter':return svgScatter((ch.points||[]).map(p=>[N(p[0]),N(p[1])]),E(ch.title),E(ch.xLabel),E(ch.yLabel));
+   case 'venn2':return svgVenn2(E((ch.sets||[])[0]),E((ch.sets||[])[1]),N(ch.onlyA),N(ch.both),N(ch.onlyB))+cap;
+   case 'venn3':{const r=ch.regions||{},rr={};['a','b','c','ab','ac','bc','abc'].forEach(k=>rr[k]=N(r[k]));return svgVenn3(lab(ch.sets),rr)+cap;}
+   case 'table':return htmlTable(lab(ch.columns),(ch.rows||[]).map(r=>(Array.isArray(r)?r:[]).map(E)),E(ch.title));
+  }}catch(e){}return '';}
+const qPassage=q=>q.ai?(q.ps?esc(q.ps).replace(/\n/g,'<br>'):''):(q.p||'');
+const qVisual=q=>q.ai?chartHtml(q.ch):(q.v||'');
 
 /* ---------- topics ---------- */
 const SEC={A:{name:'Basic Science & Mathematics',short:'Maths & Science',marks:30},B:{name:'Data Analysis & Interpretation',short:'Data analysis',marks:30},C:{name:'Logical Capability & English RC',short:'Logic & reading',marks:20},D:{name:'Mental Reasoning',short:'Mental reasoning',marks:20}};
@@ -988,6 +1007,13 @@ function showAuth(mode,note){let el=$('#auth');if(!el){el=document.createElement
 function acctCard(){if(!HAS_API)return '';
  if(!AU)return `<div class="card"><h3>Sync across devices</h3><p class="fine">You're using Line Clear on this device only. Sign in to keep your progress in sync between your phone and laptop.</p><button class="btn sm" data-a="signin">Sign in or create an account</button></div>`;
  return `<div class="card"><h3>Account</h3><p class="fine">Signed in as <b>${esc(AU.n||AU.u)}</b> (${esc(AU.u)}): ${syncText()}</p><div class="row" style="margin-top:10px"><button class="btn sm" data-a="syncnow">Sync now</button><button class="btn ghost sm" data-a="signout">Sign out</button></div>${NATIVE?`<p class="fine" style="margin-top:12px">App build ${appVersion()||'?'}. <button class="lnk" data-a="checkupd">Check for updates</button></p><p class="fine" id="updmsg" role="status"></p>`:''}</div>`;}
+function bankCard(){if(!HAS_API||!AU)return '';if(!NQS){loadNQ();return `<div class="card"><h3>Question bank</h3><p class="fine">Loading…</p></div>`;}
+ const ids=Object.keys(T),tp=NQS.topics||{};const g=id=>tp[id]||{total:0,mine:0,core:0,coreMine:0};
+ const core=ids.reduce((a,id)=>a+g(id).core,0),pool=ids.reduce((a,id)=>a+g(id).total,0),done=ids.reduce((a,id)=>a+Math.min(g(id).coreMine||0,g(id).core),0);
+ const short=ids.filter(id=>g(id).core<10);
+ return `<div class="card"><h3>Question bank</h3><p class="fine">${core} core questions (at least 10 per topic, covering every sub-topic) and ${pool} questions in the database in total. ${short.length?`<b class="warn">${short.length} topic${short.length===1?' has':'s have'} fewer than 10 core questions.</b>`:`All ${ids.length} topics have at least 10 core questions ✓`}</p>
+ <div class="bankbar" aria-hidden="true"><i style="width:${core?Math.round(done/core*100):0}%"></i></div><p class="fine">You've done ${done} of ${core} core questions.</p>
+ <details class="bank"><summary>Show all ${ids.length} topics</summary>${['A','B','C','D'].map(k=>`<h4>${SEC[k].name}</h4><table class="dt"><thead><tr><th>Topic</th><th>Core</th><th>Done</th><th>Total</th></tr></thead><tbody>${BY[k].map(id=>{const x=g(id);return `<tr${x.core<10?' class="low"':''}><th>${T[id].name}</th><td>${x.core}</td><td>${Math.min(x.coreMine||0,x.core)}</td><td>${x.total}</td></tr>`;}).join('')}</tbody></table>`).join('')}</details></div>`;}
 let LOGS=null,LOGF={level:'info',q:''},LOGERR='',GT=null,GTB=false;
 function logsCard(){if(!HAS_API||!AU)return '';
  const lv=[['error','Errors'],['warn','Warnings+'],['info','Events+'],['debug','Everything']];
@@ -1094,7 +1120,7 @@ function vRoute(){const nd=nextDay();let h=`<section class="wrap"><h1>Your 40-da
  return h+`</ol></section>`;}
 
 let PF='all',NQS=null,NQL=false,NQT=null;
-async function loadNQ(){if(!HAS_API||!AU||NQL)return;NQL=true;try{NQS=await api('/api/new-questions/'+APP_ID+'/summary');if(view()==='practice'&&!Z)render(true);}catch(e){}NQL=false;
+async function loadNQ(){if(!HAS_API||!AU||NQL)return;NQL=true;try{NQS=await api('/api/new-questions/'+APP_ID+'/summary');if((view()==='practice'||view()==='review')&&!Z)render(true);}catch(e){}NQL=false;
  clearTimeout(NQT);if(NQS&&NQS.generating&&NQS.generating.length)NQT=setTimeout(()=>{if(view()==='practice'&&!Z)loadNQ();},15000);}
 function jobMsg(t){const j=NQS&&NQS.jobs&&NQS.jobs[t];if(!j)return '';
  if(j.state==='running'){const sec=Math.max(0,Math.round((Date.now()-(j.started||j.at))/1000));return `<p class="tmsg info"><span class="spin" aria-hidden="true"></span>Fetching new questions… (${sec<60?sec+' s':Math.floor(sec/60)+' min '+(sec%60)+' s'})</p>${j.step?`<p class="tstep">Now: ${esc(j.step)}</p>`:''}`;}
@@ -1104,7 +1130,7 @@ function topicCard(t){const r=S.topic[t],a=acc(t),pct=a===null?0:Math.round(a*10
  const nq=(NQS&&NQS.topics[t])||{total:0,mine:0},avail=NQS?Math.max(0,nq.total-nq.mine):0,lim=NQS?NQS.limit:80,done=!!NQS&&nq.total>=lim&&avail===0;
  const newBtn=HAS_API&&AU?`<button class="btn ghost sm nq" data-a="newq" data-t="${t}" ${done?'disabled':''}>${done?`All ${lim} done`:'New questions'}${avail?`<span class="badge" title="${avail} ready" aria-label="${avail} ready">${avail}</span>`:''}</button>`:'';
  return `<article class="tc s${T[t].sec}"><div class="tch"><h3>${T[t].name}</h3><span class="acc ${lvl}">${a===null?'Not tried':pct+'%'}</span></div>
- <div class="meter" aria-hidden="true"><i class="${lvl}" style="width:${pct}%"></i></div><p class="tcm">${r?`${r[1]} right out of ${r[0]}`:'No answers yet'}${nq.mine?` · ${nq.mine} new question${nq.mine===1?'':'s'} done`:''}</p>
+ <div class="meter" aria-hidden="true"><i class="${lvl}" style="width:${pct}%"></i></div><p class="tcm">${r?`${r[1]} right out of ${r[0]}`:'No answers yet'}${nq.mine?` · ${nq.mine} new question${nq.mine===1?'':'s'} done`:''}</p>${nq.core?`<p class="tcm core">Core set: ${Math.min(nq.coreMine||0,nq.core)} of ${nq.core} done${(nq.coreMine||0)>=nq.core?' ✓':''}</p>`:''}
  <div class="tca"><button class="btn sm" data-a="drill" data-t="${t}">Practise 10</button>${newBtn}</div>
  <p class="tmsg" role="status" id="msg-${t}"></p>${jobMsg(t)}
  <details class="tnotes"><summary>Formulas and tips</summary><ul>${T[t].notes.split('<br>').map(x=>`<li>${x}</li>`).join('')}</ul></details></article>`;}
@@ -1118,7 +1144,7 @@ function vPractice(){if(HAS_API&&AU&&!NQS)loadNQ();
  return h+`</section>`;}
 async function fetchNew(t,btn){const msg=$('#msg-'+t),old=btn.innerHTML;btn.disabled=true;btn.textContent='Fetching…';msg.textContent='';msg.className='tmsg';
  try{const r=await api('/api/new-questions/'+APP_ID+'/'+t+'/next',{method:'POST'});
-  if(r.status==='ok'&&r.questions&&r.questions.length){NQS=null;startSession({kind:'fresh',title:'New: '+T[t].name,items:r.questions.map(x=>({ai:{q:x.q,o:x.o,a:x.a,e:x.e,t,ai:true,nq:x.id}}))});return;}
+  if(r.status==='ok'&&r.questions&&r.questions.length){NQS=null;startSession({kind:'fresh',title:'New: '+T[t].name,items:r.questions.map(x=>({ai:{q:x.q,o:x.o,a:x.a,e:x.e,t,ai:true,nq:x.id,ps:x.passage||'',ch:x.chart||null,cv:x.covers||'',core:!!x.core}}))});return;}
   if(r.status==='pending'){NQS=null;await loadNQ();return;}
   msg.textContent=r.message||'New questions will be updated soon.';msg.className='tmsg '+(r.status==='limit'?'warn':'info');}
  catch(e){msg.textContent=e.status?e.message:"Can't reach the server. Check your internet and try again.";msg.className='tmsg warn';}
@@ -1139,6 +1165,7 @@ function vReview(){const w=weakest(6);let att=0,cor=0;for(const t in S.topic){at
  <h2>Weakest topics</h2>${w.length?`<ul class="plist">${w.map(t=>`<li><button class="pt" data-a="drill" data-t="${t}"><span>${T[t].name}</span><small class="${acc(t)>=.9?'good':acc(t)>=.7?'mid':'low'}">${Math.round(acc(t)*100)}% of ${S.topic[t][0]}</small></button></li>`).join('')}</ul>`:'<p class="fine">Answer at least 3 questions in a topic to rank it here.</p>'}
  <h2>Exam at a glance</h2><table class="dt glance"><tbody>${['A','B','C','D'].map(k=>`<tr><th>${SEC[k].name}</th><td>${SEC[k].marks}</td></tr>`).join('')}<tr><th>Total, 120 minutes, −⅓ per wrong answer</th><td>100</td></tr></tbody></table>
  <p class="fine">Pattern as published for RRB Station Master CEN 08/2026. Check your regional RRB website for official updates.</p>
+ ${bankCard()}
  ${logsCard()}
  <button class="btn ghost danger" data-a="reset">Reset all progress</button></section>`;}
 
@@ -1170,7 +1197,7 @@ function renderQ(){const q=Z.qs[Z.i],n=Z.qs.length,j0=Z.ans[Z.i],sh=Z.shown[Z.i]
  $('#quiz').innerHTML=`<div class="qh"><button class="ib" data-a="close" aria-label="Close">${IC.x}</button><div class="qt">${esc(Z.title)}</div>${Z.mock?`<button class="ib" data-a="pal" aria-label="All questions">${IC.grid}</button>`:''}<div class="tm" id="tm"></div></div>
  <div class="qp"><i style="width:${((Z.i+1)/n*100).toFixed(1)}%"></i></div>
  <div class="qb" id="qb"><div class="qm"><span>Question ${Z.i+1} of ${n}</span><span class="tag s${sec}">${tp?tp.name:'Claude question'}</span></div>
- ${q.p?`<details class="psg" ${(Z.i===0||Z.qs[Z.i-1].pi!==q.pi)?'open':''}><summary>${(Z.i===0||Z.qs[Z.i-1].pi!==q.pi)?'Passage':'Passage (same as the last question)'}</summary><div class="ptx">${q.p}</div></details>`:''}${q.v?`<div class="vis">${q.v}</div>`:''}
+ ${q.cv?`<p class="cov">${q.core?'Core set · ':''}Covers: ${esc(q.cv)}</p>`:''}${qPassage(q)?(()=>{const same=Z.i>0&&qPassage(Z.qs[Z.i-1])===qPassage(q)&&(q.ai||Z.qs[Z.i-1].pi===q.pi);return `<details class="psg" ${same?'':'open'}><summary>${same?'Passage (same as the last question)':'Passage'}</summary><div class="ptx">${qPassage(q)}</div></details>`;})():''}${qVisual(q)?`<div class="vis">${qVisual(q)}</div>`:''}
  <div class="qx" id="qx"></div><div class="opts">${opt}</div><div id="fb"></div></div>
  <div class="qf">${foot}</div>${Z.mock&&Z.pal?palette():''}`;
  if(q.ai){$('#qx').textContent=q.q;$('#qx').classList.add('pre');}else $('#qx').innerHTML=q.q;
@@ -1186,7 +1213,7 @@ function keyOf(it){return it.ai?'ai:'+it.ai.q:it.t+':'+it.seed;}
 function record(i){const q=Z.qs[i],it=Z.items[i],j=Z.ans[i];if(j===null)return;const ok=j===q.a;const t=q.t;
  if(t&&T[t]){const r=S.topic[t]||[0,0];r[0]++;if(ok)r[1]++;S.topic[t]=r;}
  if(q.nq&&HAS_API&&AU)api('/api/new-questions/'+APP_ID+'/answer',{method:'POST',body:{id:q.nq,chosen:j,correct:ok}}).catch(()=>{});
- const k=keyOf(it);S.mistakes=S.mistakes.filter(m=>keyOf(m)!==k);if(!ok){S.mistakes.push(it.ai?{ai:{q:q.q,o:q.o,a:q.a,e:q.e,t:q.t,ai:true,nq:q.nq}}:{t:it.t,seed:it.seed});if(S.mistakes.length>150)S.mistakes.shift();}}
+ const k=keyOf(it);S.mistakes=S.mistakes.filter(m=>keyOf(m)!==k);if(!ok){S.mistakes.push(it.ai?{ai:{q:q.q,o:q.o,a:q.a,e:q.e,t:q.t,ai:true,nq:q.nq,ps:q.ps||'',ch:q.ch||null,cv:q.cv||'',core:!!q.core}}:{t:it.t,seed:it.seed});if(S.mistakes.length>150)S.mistakes.shift();}}
 function choose(j){if(!Z||Z.done)return;if(Z.mock){Z.ans[Z.i]=Z.ans[Z.i]===j?null:j;saveRun();renderQ();return;}
  if(Z.shown[Z.i])return;const q=Z.qs[Z.i],tr=Z.tries[Z.i]||(Z.tries[Z.i]=[]);if(tr.includes(j))return;stamp();
  if(Z.ans[Z.i]===null){Z.ans[Z.i]=j;record(Z.i);save();}
@@ -1207,12 +1234,12 @@ function finish(){if(!Z||Z.done)return;stamp();Z.done=true;clearInterval(tick);
  <table class="dt"><thead><tr><th>Section</th><th>Right</th><th>Wrong</th><th>Marks</th></tr></thead><tbody>${['A','B','C','D'].filter(k=>sec[k]).map(k=>`<tr><th>${SEC[k].short}</th><td>${sec[k][0]}/${sec[k][2]}</td><td>${sec[k][1]}</td><td>${f2(sec[k][0]-sec[k][1]/3)}</td></tr>`).join('')}</tbody></table>
  <p class="fine">${m/n>=.98?'Exam-ready pace. Keep it steady.':m/n>=.9?'Close. Clear your mistake book to close the gap to 98.':'Review every wrong answer below before moving on; that is where the marks are.'}</p></div>
  <div class="qf"><button class="btn ghost" data-a="rev">Review answers</button><button class="btn" data-a="close">Done</button></div>`;}
-function reviewAll(){const h=Z.qs.map((q,i)=>{const j=Z.ans[i];const st=j===null?'skip':j===q.a?'good':'bad';return `<li class="rv ${st}"><div class="qm"><span>Q${i+1}</span><span class="tag s${T[q.t]?T[q.t].sec:'A'}">${T[q.t]?T[q.t].name:''}</span></div>${q.p?`<details class="psg"><summary>Passage</summary><div class="ptx">${q.p}</div></details>`:''}${q.v?`<div class="vis">${q.v}</div>`:''}<div class="qx" data-i="${i}"></div><p class="ans">Your answer: <b>${j===null?'none':'ABCDE'[j]}</b> · Correct: <b>${'ABCDE'[q.a]}</b> <span class="ca" data-i="${i}"></span></p><p class="ex" data-i="${i}"></p></li>`;}).join('');
+function reviewAll(){const h=Z.qs.map((q,i)=>{const j=Z.ans[i];const st=j===null?'skip':j===q.a?'good':'bad';return `<li class="rv ${st}"><div class="qm"><span>Q${i+1}</span><span class="tag s${T[q.t]?T[q.t].sec:'A'}">${T[q.t]?T[q.t].name:''}</span></div>${qPassage(q)?`<details class="psg"><summary>Passage</summary><div class="ptx">${qPassage(q)}</div></details>`:''}${qVisual(q)?`<div class="vis">${qVisual(q)}</div>`:''}<div class="qx" data-i="${i}"></div><p class="ans">Your answer: <b>${j===null?'none':'ABCDE'[j]}</b> · Correct: <b>${'ABCDE'[q.a]}</b> <span class="ca" data-i="${i}"></span></p><p class="ex" data-i="${i}"></p></li>`;}).join('');
  $('#quiz').innerHTML=`<div class="qh"><button class="ib" data-a="close" aria-label="Close">${IC.x}</button><div class="qt">Answers: ${esc(Z.title)}</div></div><div class="qb"><ol class="rvl">${h}</ol></div><div class="qf"><button class="btn" data-a="close">Done</button></div>`;
  Z.qs.forEach((q,i)=>{const set=(sel,v)=>{const el=document.querySelector(sel+'[data-i="'+i+'"]');if(q.ai)el.textContent=v;else el.innerHTML=v;};set('.qx',q.q);set('.ca','('+q.o[q.a]+')');set('.ex',q.e);});}
 
 async function explain(btn){const q=Z.qs[Z.i];const box=document.querySelector('#fb .aiex');btn.disabled=true;box.textContent='Thinking…';
- const prompt=`A candidate preparing for the Indian Railways RRB Station Master CBT answered this multiple-choice question wrongly. Explain in simple English, step by step, how to solve it, then give one shortcut or trap to remember. Under 150 words. Plain text only, no markdown.\n\nQuestion: ${q.ai?q.q:plain((q.p?'Passage: '+q.p+'\n':'')+q.q+(q.v?' Data: '+plain(q.v):''))}\nOptions: ${q.o.map((o,j)=>'ABCDE'[j]+') '+(q.ai?o:plain(o))).join('  ')}\nCorrect answer: ${'ABCDE'[q.a]}\nCandidate chose: ${'ABCDE'[Z.ans[Z.i]]}\nReference solution: ${q.ai?q.e:plain(q.e)}`;
+ const prompt=`A candidate preparing for the Indian Railways RRB Station Master CBT answered this multiple-choice question wrongly. Explain in simple English, step by step, how to solve it, then give one shortcut or trap to remember. Under 150 words. Plain text only, no markdown.\n\nQuestion: ${q.ai?((q.ps?'Passage: '+q.ps+'\n':'')+q.q+(q.ch?' Data: '+JSON.stringify(q.ch):'')):plain((q.p?'Passage: '+q.p+'\n':'')+q.q+(q.v?' Data: '+plain(q.v):''))}\nOptions: ${q.o.map((o,j)=>'ABCDE'[j]+') '+(q.ai?o:plain(o))).join('  ')}\nCorrect answer: ${'ABCDE'[q.a]}\nCandidate chose: ${'ABCDE'[Z.ans[Z.i]]}\nReference solution: ${q.ai?q.e:plain(q.e)}`;
  try{await SAMPLE(prompt,{modelTier:'quick',onText:({text})=>{box.textContent=text;}});btn.remove();}
  catch(e){box.textContent=e.code==='not_granted'?'Claude was not allowed for this page, so explanations are off.':e.code==='rate_limited'?'Claude is busy right now. Try again in a minute.':'Claude could not answer this time.';btn.disabled=e.code==='not_granted';}}
 async function aiSet(){const t=$('#aiTopic').value,msg=$('#aiMsg'),btn=document.querySelector('[data-a="ai"]');btn.disabled=true;msg.textContent='Claude is writing and checking 5 questions. This can take up to a minute.';

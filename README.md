@@ -103,6 +103,17 @@ The app checks for a newer build when it opens and shows a yellow "New version a
 Review → Account also has "Check for updates". Android requires you to tap Install yourself for apps
 from outside the Play Store.
 
+## Core question set (487 questions, every topic)
+`shared/core_questions.json` holds at least 10 hand-written questions for each of the 47 topics, spread across
+each topic's sub-topics (the `covers` field says which). The server loads them into `new_questions`
+(`source: "core-set"`) on startup; questions already in the database are left alone, so edits or `"hidden"`
+made in Atlas are kept. **New questions** hands out the core set first, then fetched questions.
+Review → Question bank shows the count per topic.
+
+To change the core set: edit `tools/core/*.py`, run `python3 tools/core/build.py` (it re-checks every answer:
+393 are recomputed by the script, syllogisms are tested against every possible Venn diagram and seating/order
+puzzles against every arrangement), and commit the regenerated `shared/core_questions.json`.
+
 ## Reading and editing the data in MongoDB Atlas
 Atlas → Browse Collections → database `lineclear`. Documents are stored with readable field names.
 
