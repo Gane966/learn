@@ -500,11 +500,8 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
   // comes first). n = how many (default 10, up to 30; daily sets ask for 6 or 9). Questions handed out
   // before but never answered (a set left half way) are handed out again. Nothing is written by Gemini
   // here: new questions are only written when the user asks (POST …/fetch).
-  app.post('/api/new-questions/:appId/:topic/next', requireUser, async (req, res) => {
-    if (!(await checkParams(req, res))) return;
-    const { appId, topic } = req.params, userId = req.user.id;
-    const want = Math.max(1, Math.min(30, Number(req.query.n || (req.body && req.body.n)) || BATCH));
-    const why = String(req.query.for || (req.body && req.body.for) || 'practice').slice(0, 20);
+  async function handOut(user, appId, topic, want, why) {
+    const userId = user.id;
     const answered = (await UNQ.find({ userId, appId, topicId: topic, answeredAt: { $exists: true } }, { projection: { questionId: 1 } }).toArray()).map(x => x.questionId);
     const total = await NQ.countDocuments({ appId, topicId: topic, status: { $ne: 'hidden' } });
     const candidates = await NQ.find({ appId, topicId: topic, status: { $ne: 'hidden' }, _id: { $nin: answered } }).sort({ createdAt: 1 }).limit(want * 2 + 5).toArray();
@@ -521,7 +518,7 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
       try {
         const t = TOPIC.get(topic);
         const r = await UNQ.insertMany(fresh.map(q => ({
-          username: req.user.username, topicName: t.name, section: t.section,
+          username: user.username, topicName: t.name, section: t.section,
           questionPreview: q.q.replace(/\s+/g, ' ').slice(0, 150), correctOption: L4[q.a],
           yourAnswer: null, result: 'not answered yet', assignedAt: new Date(), ...(q.core ? { fromCoreSet: true } : {}),
           appId, topicId: topic, userId, questionId: q._id
@@ -534,18 +531,45 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
         saved = (e.result && typeof e.result.insertedCount === 'number') ? e.result.insertedCount : fresh.length - list.length;
         if (bad.length) {
           const first = bad[0], msg = (first.errmsg || first.message || (first.err && first.err.errmsg) || String(first)).slice(0, 300);
-          logger.error('newq.assign_failed', { username: req.user.username, appId, message: `${topic}: could not record ${bad.length} of ${fresh.length} assigned questions in user_new_questions: code ${codeOf(first)} ${msg}`, details: { topic, code: codeOf(first), errInfo: first.errInfo || (first.err && first.err.errInfo) || null } });
-          return res.status(500).json({ error: "Couldn't record your new questions. The reason is in Review → Server logs." });
+          logger.error('newq.assign_failed', { username: user.username, appId, message: `${topic}: could not record ${bad.length} of ${fresh.length} assigned questions in user_new_questions: code ${codeOf(first)} ${msg}`, details: { topic, code: codeOf(first), errInfo: first.errInfo || (first.err && first.err.errInfo) || null } });
+          return { status: 'error', error: "Couldn't record your new questions. The reason is in Review → Server logs." };
         }
       }
       const left = Math.max(0, candidates.length - fresh.length);
-      logger.info('newq.request', { username: req.user.username, appId, message: `${topic}: gave ${fresh.length} unsolved (${why}); ${saved} newly recorded in user_new_questions`, details: { topic, status: 'ok', given: fresh.length, for: why } });
-      return res.json({ status: 'ok', total, remaining: Math.max(0, left), questions: fresh.map(q => ({ id: String(q._id), q: q.q, o: q.o, a: q.a, e: q.e || '', covers: q.covers || '', passage: q.passage || '', chart: q.chart || null, core: !!q.core })) });
+      logger.info('newq.request', { username: user.username, appId, message: `${topic}: gave ${fresh.length} unsolved (${why}); ${saved} newly recorded in user_new_questions`, details: { topic, status: 'ok', given: fresh.length, for: why } });
+      return { status: 'ok', total, remaining: Math.max(0, left), questions: fresh.map(q => ({ id: String(q._id), q: q.q, o: q.o, a: q.a, e: q.e || '', covers: q.covers || '', passage: q.passage || '', chart: q.chart || null, core: !!q.core })) };
     }
-    logger.info('newq.request', { username: req.user.username, appId, message: `${topic}: all ${total} solved (${why})`, details: { topic, status: 'empty', for: why } });
-    res.json({ status: 'empty', total, canFetch: total < MAX_PER_TOPIC,
-      message: total >= MAX_PER_TOPIC ? `You've solved all ${MAX_PER_TOPIC} questions for this topic. That's the limit for each topic.` : `You've solved all ${total} questions for this topic. Tap Get new questions for more.` });
+    logger.info('newq.request', { username: user.username, appId, message: `${topic}: all ${total} solved (${why})`, details: { topic, status: 'empty', for: why } });
+    return { status: 'empty', total, canFetch: total < MAX_PER_TOPIC,
+      message: total >= MAX_PER_TOPIC ? `You've solved all ${MAX_PER_TOPIC} questions for this topic. That's the limit for each topic.` : `You've solved all ${total} questions for this topic. Tap Get new questions for more.` };
+  }
+
+  app.post('/api/new-questions/:appId/:topic/next', requireUser, async (req, res) => {
+    if (!(await checkParams(req, res))) return;
+    const { appId, topic } = req.params;
+    const want = Math.max(1, Math.min(30, Number(req.query.n || (req.body && req.body.n)) || BATCH));
+    const why = String(req.query.for || (req.body && req.body.for) || 'practice').slice(0, 20);
+    const r = await handOut(req.user, appId, topic, want, why);
+    if (r.status === 'error') return res.status(500).json({ error: r.error });
+    res.json(r);
   });
+
+  // Several topics at once (mocks and the final exam): body { want: { topicId: count, … }, for }.
+  // Up to 120 questions in total; each topic as in /next (unsolved only, oldest first).
+  app.post('/api/new-questions/:appId/batch', requireUser, async (req, res) => {
+    if (!(await checkParams(req, res))) return;
+    const appId = req.params.appId, want = (req.body && req.body.want) || {};
+    const why = String((req.body && req.body.for) || 'test').slice(0, 20);
+    const list = Object.entries(want).filter(([t, n]) => TOPIC.has(t) && Number(n) > 0).map(([t, n]) => [t, Math.min(30, Math.floor(Number(n)))]);
+    if (!list.length || list.reduce((a, [, n]) => a + n, 0) > 120) return res.status(400).json({ error: 'Ask for 1 to 120 questions.' });
+    const out = {};
+    for (const [t, n] of list) {
+      const r = await handOut(req.user, appId, t, n, why);
+      out[t] = r.status === 'ok' ? r.questions : [];
+    }
+    res.json({ topics: out });
+  });
+
 
   // Revision: questions this user answered since `since` (the start of their last 7 study days),
   // wrong answers first, then right ones, newest first. Doesn't change what counts as solved.
@@ -570,14 +594,16 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
   });
 
   // Ask Gemini for brand-new questions. Only allowed once this user has solved every question in the pool
-  // for the topic. New questions are checked against the whole pool so none repeats.
+  // for the topic, or when an upcoming day set needs more unsolved questions than are left (body.need). New questions are checked against the whole pool so none repeats.
   app.post('/api/new-questions/:appId/:topic/fetch', requireUser, async (req, res) => {
     if (!(await checkParams(req, res))) return;
     const { appId, topic } = req.params, userId = req.user.id;
     const answered = (await UNQ.find({ userId, appId, topicId: topic, answeredAt: { $exists: true } }, { projection: { questionId: 1 } }).toArray()).map(x => x.questionId);
     const total = await NQ.countDocuments({ appId, topicId: topic, status: { $ne: 'hidden' } });
     const open = await NQ.countDocuments({ appId, topicId: topic, status: { $ne: 'hidden' }, _id: { $nin: answered } });
-    if (open > 0) return res.json({ status: 'unsolved', left: open, message: `You still have ${open} unsolved question${open === 1 ? '' : 's'} here. Solve them first; then you can get new ones.` });
+    // need: how many unsolved questions an upcoming day set wants for this topic (default 1 = only when all solved)
+    const need = Math.max(1, Math.min(30, Number(req.body && req.body.need) || 1));
+    if (open >= need) return res.json({ status: 'unsolved', left: open, message: `You still have ${open} unsolved question${open === 1 ? '' : 's'} here. Solve them first; then you can get new ones.` });
     if (total >= MAX_PER_TOPIC) return res.json({ status: 'limit', message: `You've solved all ${MAX_PER_TOPIC} questions for this topic. That's the limit for each topic.` });
     fill(appId, topic, req.user.username);
     logger.info('newq.request', { username: req.user.username, appId, message: `${topic}: all ${total} solved; writing new questions`, details: { topic, status: 'pending' } });

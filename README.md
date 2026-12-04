@@ -72,6 +72,19 @@ bank, picking questions you haven't solved (oldest first, so the checked core se
 questions). Built-in questions fill in only if a topic's bank runs short or the server can't be reached.
 Weak-topic days use the bank the same way.
 
+**Mocks, sectional tests and the final exam** keep the exam's topic mix but take unsolved bank questions
+for every topic (one request); built-in questions only fill topics whose bank has run out.
+
+**Low-question warning (Today)**: if the next day's topics have fewer unsolved questions than the set needs,
+Today shows them with a **Get new questions** button, so the day doesn't fall back to repeated built-ins.
+
+**Pace**: practice and daily sets show time used against exam pace (72 s per question), e.g. `12:30 / 36:00`.
+
+**Reporting a wrong question**: after answering (and in the answer review) there's a "Report it" link. Reports
+are stored readable in `question_reports` (reason, note, question, options, marked answer, who and when).
+The admin sees a badge and a **Reported questions** card in Review: **Hide question** sets the bank question
+to `status: "hidden"` for everyone; **Dismiss** closes the report.
+
 **Revision (optional, on Today)**: 10, 15 or 20 questions from your last 7 study days (a rolling window:
 on Day 10 it covers Days 4–10). Order of picking: bank questions you got wrong in that window, then
 mistake-book questions from those days' topics, then bank questions you got right, then built-in questions

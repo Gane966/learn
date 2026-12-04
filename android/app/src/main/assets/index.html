@@ -309,6 +309,14 @@ h3{font-size:1rem;margin-bottom:6px}
 .pform label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:.9rem}.pform.col .btn{align-self:flex-start}
 .fmsg{flex-basis:100%;margin:2px 0 0;font-size:.88rem;font-weight:700}.fmsg:empty{display:none}.fmsg.ok{color:var(--go)}.fmsg.bad{color:var(--stop)}
 .dsum{cursor:pointer;font-family:var(--fd);font-weight:800}
+.lnk.rep{display:block;margin-top:10px;font-size:.85rem;color:var(--mut)}
+.repf{max-width:440px;width:100%}.repf h3{margin:0 0 4px}.repf fieldset{border:0;padding:0;margin:8px 0}.rr{display:flex;gap:8px;align-items:center;padding:8px 0;font-weight:600}
+.rn{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:.9rem}.rn textarea{border:1.5px solid var(--ln);border-radius:10px;background:var(--sf);color:var(--ink);padding:8px 10px;font:inherit}
+.replist{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:12px}.replist>li{border-top:1px solid var(--ln);padding-top:10px}
+.rq{font-size:.92rem;margin:6px 0;white-space:pre-wrap}.rnote{font-style:italic;margin:4px 0}.ropts{margin:4px 0 8px;padding-left:22px;font-size:.9rem}.ropts .rmk{font-weight:700}
+.readyc{margin-top:16px;border-color:var(--board)}.readyc h3{margin:0 0 4px}
+.rlist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}.rlist li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;border-top:1px solid var(--ln);padding-top:8px}
+.rlist li div b{display:block}.rlist li div span{font-size:.85rem;color:var(--mut)}.rlist .tmsg,.rlist .tstep{flex-basis:100%;margin:0}
 .revcard{margin-top:16px;padding:14px 16px;border:1.5px dashed var(--ln);border-radius:12px;background:var(--sf)}
 .revcard h3{margin:0 0 4px}.revcard .fine{margin:0}.revcard .opt{font-size:.75rem;font-weight:700;color:var(--mut);border:1px solid var(--ln);border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px}
 .revn{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.revn .btn{flex:1;min-width:0}
@@ -639,7 +647,7 @@ topic('m_prob','A','Probability',
  if(k===0){const s=ri(2,12);const c=6-Math.abs(s-7);return Q(`Two dice are thrown. What is the probability that the sum is ${s}?`,mc(fr(c,36),[fr(c,6),fr(c+1,36),fr(s,36),fr(Math.max(1,c-1),36),fr(c+2,36),fr(1,12),fr(1,9)],x=>x),`Ways to get ${s}: ${c} out of 36, so ${fr(c,36)}.`);}
  if(k===1){const n=ri(2,4),t=2**n;const v=R()<.5;if(v)return Q(`${n} coins are tossed together. What is the probability of getting at least one head?`,mc(fr(t-1,t),[fr(1,t),fr(1,2),fr(n,t),fr(1,3),fr(3,8)],x=>x),`P = 1 − P(no head) = 1 − 1/${t} = ${fr(t-1,t)}.`);
   return Q(`${n} coins are tossed together. What is the probability of exactly one head?`,mc(fr(n,t),[fr(1,t),fr(t-1,t),fr(1,2),fr(1,3),fr(n+1,t),fr(1,8)],x=>x),`Exactly one head can happen in ${n} ways out of ${t}: ${fr(n,t)}.`);}
- if(k===2){const it=pick([['a king','1/13',['1/4','1/52','4/13']],['a heart','1/4',['1/13','13/52 × 2','1/2']],['a face card','3/13',['1/13','4/13','3/52']],['a red king','1/26',['1/13','1/52','2/13']],['an ace or a king','2/13',['1/13','1/26','4/13']],['a black card','1/2',['1/4','1/13','26/13']]]);
+ if(k===2){const it=pick([['a king','1/13',['1/4','1/52','4/13']],['a heart','1/4',['1/13','3/13','1/2']],['a face card','3/13',['1/13','4/13','3/52']],['a red king','1/26',['1/13','1/52','2/13']],['an ace or a king','2/13',['1/13','1/26','4/13']],['a black card','1/2',['1/4','1/13','2/13']]]);
   return Q(`One card is drawn from a well-shuffled pack of 52. What is the probability that it is ${it[0]}?`,mc(it[1],it[2],x=>x),`Count the favourable cards and divide by 52: ${it[1]}.`);}
  const r=ri(2,9),b=ri(2,9),g=ri(2,9),t=r+b+g;const v=R()<.5;
  return Q(`A bag has ${r} red, ${b} blue and ${g} green balls. One ball is picked at random. What is the probability that it is ${v?'red':'not green'}?`,mc(v?fr(r,t):fr(r+b,t),v?[fr(r,t-r),fr(1,3),fr(b,t),fr(r,t+1),fr(r+1,t),fr(g,t)]:[fr(g,t),fr(r,t),fr(r+b,t+1),fr(b,t),fr(r+b+1,t),fr(1,2)],x=>x),`Favourable ${v?r:r+b} out of ${t}.`);});
@@ -1238,12 +1246,39 @@ async function logStatus(){if(!HAS_API||!AU){LST=null;paintBadge();return;}try{L
  paintBadge();if(!Z&&(view()==='today'||view()==='review'))render(true);
  clearTimeout(LSTT);if(LST&&LST.admin)LSTT=setTimeout(()=>{if(document.visibilityState==='visible')logStatus();},120000);}
 function paintBadge(){const a=document.querySelector('.tabs a[data-v="review"]');if(!a)return;let b=a.querySelector('.nbadge');
- const n=LST&&LST.admin?(LST.full?'!':(LST.unseen||0)):0;if(!n){if(b)b.remove();return;}
+ const n=LST&&LST.admin?(LST.full?'!':((LST.unseen||0)+(LST.reports||0))):0;if(!n){if(b)b.remove();return;}
  if(!b){b=document.createElement('span');b.className='nbadge';a.appendChild(b);}b.textContent=n==='!'?'!':(n>99?'99+':String(n));
  b.setAttribute('aria-label',LST.full?'Error storage is full':`${n} new server error${n===1?'':'s'}`);}
 function errBanner(){if(!LST||!LST.admin)return '';
  if(LST.full)return `<a class="alert" href="#review"><b>Error storage is full (${LST.count} of ${LST.cap})</b><span>New errors are not being saved. Open Review → Server errors and delete old ones.</span></a>`;
- if(LST.unseen)return `<a class="alert" href="#review"><b>${LST.unseen} new server error${LST.unseen===1?'':'s'}</b><span>Tap to see ${LST.unseen===1?'it':'them'} in Review → Server errors.</span></a>`;return '';}
+ if(LST.unseen)return `<a class="alert" href="#review"><b>${LST.unseen} new server error${LST.unseen===1?'':'s'}</b><span>Tap to see ${LST.unseen===1?'it':'them'} in Review → Server errors.</span></a>`;
+ if(LST.reports)return `<a class="alert" href="#review"><b>${LST.reports} reported question${LST.reports===1?'':'s'}</b><span>Tap to check ${LST.reports===1?'it':'them'} in Review → Reported questions.</span></a>`;return '';}
+/* ---------- reporting wrong questions ---------- */
+function reportQ(i){if(!Z||!Z.qs[i])return;const q=Z.qs[i],it=Z.items[i];const m=document.createElement('div');m.className='modal';
+ const R=[['wrong_answer','The marked answer is wrong'],['two_answers','More than one option is correct'],['unclear','The question is unclear or has a typo'],['other','Something else']];
+ m.innerHTML=`<form class="mbox repf" role="dialog" aria-modal="true" aria-labelledby="reph"><h3 id="reph">Report this question</h3><p class="fine">The admin checks every report. A question with a wrong answer is removed from the bank for everyone.</p>
+ <fieldset><legend class="fine">What's wrong?</legend>${R.map(([k,l],j)=>`<label class="rr"><input type="radio" name="reason" value="${k}" ${j?'':'checked'}> ${l}</label>`).join('')}</fieldset>
+ <label class="rn">Details (optional)<textarea name="note" maxlength="500" rows="3" placeholder="e.g. I get 42, not 48, because…"></textarea></label><p class="fmsg" role="status"></p>
+ <div class="row"><button type="button" class="btn ghost sm" data-m="0">Cancel</button><button class="btn sm">Send report</button></div></form>`;
+ document.body.appendChild(m);const f=m.querySelector('form');
+ m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-m="0"]'))m.remove();});
+ f.addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();const b=f.querySelector('button:not([type])'),msg=f.querySelector('.fmsg');b.disabled=true;msg.className='fmsg';msg.textContent='Sending…';
+  const txt=h=>q.ai?String(h):plain(h);
+  try{await api('/api/question-reports',{method:'POST',body:{appId:APP_ID,reason:f.reason.value,note:f.note.value,topicId:q.t,topicName:T[q.t]?T[q.t].name:'',
+   question:(q.ai?(q.ps?'Passage: '+q.ps+'\n\n':''):(q.p?'Passage: '+plain(q.p)+'\n\n':''))+txt(q.q)+(q.ch?'\n[chart] '+JSON.stringify(q.ch).slice(0,1500):'')+(!q.ai&&q.v?'\n[data] '+plain(q.v).slice(0,1500):''),
+   options:q.o.map(txt),answer:q.a,chosen:Z.ans[i],questionId:q.nq||'',builtIn:it&&!it.ai?it.t+':'+it.seed:''}});
+   msg.className='fmsg ok';msg.textContent='Thanks. Report sent to the admin.';setTimeout(()=>m.remove(),1200);}
+  catch(x){msg.className='fmsg bad';msg.textContent=x.status?x.message:"Can't reach the server. Try again.";b.disabled=false;}});
+ setTimeout(()=>f.querySelector('input').focus(),30);}
+let REPS=null,REPERR='';
+async function loadReports(){REPERR='';try{REPS=(await api('/api/question-reports')).reports;}catch(e){REPERR=e.status?e.message:"Can't reach the server.";}if(view()==='review'&&!Z)render(true);}
+async function closeReport(id,action,b){b.disabled=true;try{await api('/api/question-reports/'+id,{method:'POST',body:{action}});REPS=REPS.filter(r=>r.id!==id);if(LST)LST.reports=Math.max(0,(LST.reports||1)-1);paintBadge();render(true);}catch(e){b.disabled=false;REPERR=e.status?e.message:"Can't reach the server.";render(true);}}
+function reportsCard(){if(!HAS_API||!AU||!LST||!LST.admin)return '';const n=LST.reports||0;
+ return `<div class="card" id="repcard"><h3>Reported questions <span class="adm">Admin</span></h3><p class="fine">${n?`<b>${n} open report${n===1?'':'s'}.</b> Check the question; hide it if the answer is really wrong (it leaves the bank for everyone), otherwise dismiss.`:'No open reports.'}</p>
+ ${n?`<button class="btn sm" data-a="reps">${REPS?'Refresh':'Show reports'}</button>`:''}${REPERR?`<p class="tmsg warn">${esc(REPERR)}</p>`:''}
+ ${REPS&&REPS.length?`<ul class="replist">${REPS.map(r=>`<li><p class="fine"><b>${esc(r.topicName)}</b> · ${esc(r.reason)} · by ${esc(r.reportedBy)}, ${new Date(r.reportedAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})} · ${esc(r.source)}</p>
+  ${r.note?`<p class="rnote">“${esc(r.note)}”</p>`:''}<p class="rq">${esc(r.question)}</p><ol class="ropts" type="A">${Object.entries(r.options).map(([k,v])=>`<li class="${k===r.markedAnswer?'rmk':''}">${esc(v)}${k===r.markedAnswer?' <b>(marked answer)</b>':''}${k===r.yourAnswer&&k!==r.markedAnswer?' <i>(their answer)</i>':''}</li>`).join('')}</ol>
+  <div class="row">${r.canHide?`<button class="btn sm" data-a="rephide" data-id="${r.id}">Hide question</button>`:`<button class="btn sm" data-a="rephide" data-id="${r.id}">Noted (built-in, fix in code)</button>`}<button class="btn ghost sm" data-a="repdis" data-id="${r.id}">Dismiss</button></div></li>`).join('')}</ul>`:''}</div>`;}
 function logsCard(){if(!HAS_API||!AU||!LST||!LST.admin)return '';
  const pct=Math.min(100,Math.round(LST.count/LST.cap*100)),when=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});
  return `<div class="card" id="errcard"><h3>Server errors <span class="adm">Admin</span></h3>
@@ -1347,7 +1382,7 @@ function vToday(){const done=dayDoneToday();const nd=nextDay();const st=streak()
  ${updateBanner()}${errBanner()}${run?`<div class="resume"><div><b>Unfinished set</b><span>${esc(run.title)}: question ${run.i+1} of ${run.items.length}</span></div><button class="btn sm" data-a="resume">Resume</button></div>`:''}
  <div class="t-side"><div class="boardwrap"><div class="board"><div class="hi">दिन ${d}</div><div class="en">Day ${d}</div><div class="sub">${P.exam?'Final exam: 100 questions, 2 hours':`${left} day${left===1?'':'s'} left on the line`}</div></div><div class="posts"><span></span><span></span></div></div>
  <div class="streak"><span class="lamp ${done?'go':(st?'amber':'off')}"></span><div><b>${st}-day streak</b><span>${done?'Signal green for today.':(st?'Clear today\'s set to keep it.':'Clear today\'s set to start one.')} Best: ${S.best}</span></div></div></div>
- <div class="t-main"><h2>${P.type==='learn'?(P.rev?'Today\'s line: revision':'Today\'s line'):P.title}</h2>${topics}${cta}${revCard()}</div>
+ <div class="t-main"><h2>${P.type==='learn'?(P.rev?'Today\'s line: revision':'Today\'s line'):P.title}</h2>${topics}${cta}${done?readyCard(nextDay(),`Day ${nextDay()}`):readyCard(d,`Day ${d}`)}${revCard()}</div>
  <div class="card proj"><h3>Projected score</h3>${pr?`<div class="pnum"><b>${f2(pr.m)}</b><span>/ 100</span></div><div class="bars">${['A','B','C','D'].map(k=>`<div class="br s${k}"><span>${SEC[k].short}</span><i><em style="width:${Math.round((pr.sec[k].ac||0)*100)}%"></em></i><small>${pr.sec[k].a?Math.round(pr.sec[k].ac*100)+'%':'—'}</small></div>`).join('')}</div>
  <p class="fine">From your accuracy so far, if you attempt every question.${lastM?` Last full mock: ${f2(lastM.m)}.`:''} A score of 98 leaves room for one wrong answer at most, so aim for 99% accuracy before the exam.</p>`:`<p class="fine">Answer 20 questions to see an estimate. A score of 98 with −⅓ marking leaves room for one wrong answer at most.</p>`}</div>
  ${HAS_API&&AU?`<p class="fine sync">${esc(AU.n||AU.u)}: ${syncText()}</p>`:(syncNote?`<p class="fine sync">${syncNote}</p>`:'')}</section>`;}
@@ -1358,8 +1393,8 @@ function vRoute(){const nd=nextDay();let h=`<section class="wrap"><h1>Your 40-da
  return h+`</ol></section>`;}
 
 let PF='all',NQS=null,NQL=false,NQT=null;
-async function loadNQ(){if(!HAS_API||!AU||NQL)return;NQL=true;try{NQS=await api('/api/new-questions/'+APP_ID+'/summary');if((view()==='practice'||view()==='review'||view()==='profile')&&!Z)render(true);}catch(e){}NQL=false;
- clearTimeout(NQT);if(NQS&&NQS.generating&&NQS.generating.length)NQT=setTimeout(()=>{if(view()==='practice'&&!Z)loadNQ();},15000);}
+async function loadNQ(){if(!HAS_API||!AU||NQL)return;NQL=true;try{NQS=await api('/api/new-questions/'+APP_ID+'/summary');if((view()==='practice'||view()==='review'||view()==='profile'||view()==='today')&&!Z)render(true);}catch(e){}NQL=false;
+ clearTimeout(NQT);if(NQS&&NQS.generating&&NQS.generating.length)NQT=setTimeout(()=>{if((view()==='practice'||view()==='today')&&!Z)loadNQ();},15000);}
 function jobMsg(t){const j=NQS&&NQS.jobs&&NQS.jobs[t];if(!j)return '';
  if(j.state==='running'){const sec=Math.max(0,Math.round((Date.now()-(j.started||j.at))/1000));return `<p class="tmsg info"><span class="spin" aria-hidden="true"></span>Writing new questions… (${sec<60?sec+' s':Math.floor(sec/60)+' min '+(sec%60)+' s'})</p>${j.step?`<p class="tstep">Now: ${esc(j.step)}</p>`:''}`;}
  if(j.state==='failed')return `<p class="tmsg warn">Couldn't get new questions: ${esc(j.message||'unknown error')}</p>`;
@@ -1396,7 +1431,7 @@ async function practisePool(t,btn){const msg=$('#msg-'+t);busy(btn);if(msg){msg.
  catch(e){const m=$('#msg-'+t);if(m){m.textContent=e.status?e.message:"Can't reach the server. Check your internet and try again.";m.className='tmsg warn';}}
  unbusy(btn);}
 async function fetchNew(t,btn){busy(btn);btn.textContent='Asking for new questions…';
- try{const r=await api('/api/new-questions/'+APP_ID+'/'+t+'/fetch',{method:'POST'});NQS=null;await loadNQ();
+ try{const r=await api('/api/new-questions/'+APP_ID+'/'+t+'/fetch',{method:'POST',body:{need:+(btn.dataset.need||1)}});NQS=null;await loadNQ();
   const m=$('#msg-'+t);if(m&&r.status!=='pending'){m.textContent=r.message||'';m.className='tmsg '+(r.status==='limit'?'warn':'info');}}
  catch(e){const m=$('#msg-'+t);if(m){m.textContent=e.status?e.message:"Can't reach the server. Check your internet and try again.";m.className='tmsg warn';}unbusy(btn);}}
 
@@ -1415,6 +1450,7 @@ function vReview(){const w=weakest(6);let att=0,cor=0;for(const t in S.topic){at
  <h2>Exam at a glance</h2><table class="dt glance"><tbody>${['A','B','C','D'].map(k=>`<tr><th>${SEC[k].name}</th><td>${SEC[k].marks}</td></tr>`).join('')}<tr><th>Total, 120 minutes, −⅓ per wrong answer</th><td>100</td></tr></tbody></table>
  <p class="fine">Pattern as published for RRB Station Master CEN 08/2026. Check your regional RRB website for official updates.</p>
  ${bankCard()}
+ ${reportsCard()}
  ${logsCard()}
  <button class="btn ghost danger" data-a="reset">Reset all progress</button></section>`;}
 
@@ -1431,9 +1467,15 @@ async function liveItems(t,n,u,why){let got=[];
  if(HAS_API&&AU&&navigator.onLine!==false){try{const r=await Promise.race([api('/api/new-questions/'+APP_ID+'/'+t+'/next?n='+n+'&for='+why,{method:'POST'}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),9000))]);
   if(r&&r.status==='ok')got=r.questions.slice(0,n).map(x=>({ai:{q:x.q,o:x.o,a:x.a,e:x.e,t,ai:true,nq:x.id,ps:x.passage||'',ch:x.chart||null,cv:x.covers||'',core:!!x.core}}));}catch(e){}}
  return got.length<n?got.concat(pickItems(t,n-got.length,u)):got;}
-async function buildDayLive(d){const pl=dayPlan(d);if(!pl||!(HAS_API&&AU))return buildDay(d);const u={};
+/* Swap built-in questions for unsolved bank questions on the same topic (one request), keeping the
+   test's topic mix. Built-in questions stay only where a topic's bank has run out or the server can't be reached. */
+async function liveify(items,why){if(!(HAS_API&&AU&&navigator.onLine!==false))return items;const want={};items.forEach(it=>{if(!it.ai)want[it.t]=(want[it.t]||0)+1;});
+ try{const r=await Promise.race([api('/api/new-questions/'+APP_ID+'/batch',{method:'POST',body:{want,for:why}}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),15000))]);
+  const pool={};for(const t in r.topics||{})pool[t]=(r.topics[t]||[]).map(x=>({ai:{q:x.q,o:x.o,a:x.a,e:x.e,t,ai:true,nq:x.id,ps:x.passage||'',ch:x.chart||null,cv:x.covers||'',core:!!x.core}}));
+  NQS=null;return items.map(it=>!it.ai&&pool[it.t]&&pool[it.t].length?pool[it.t].shift():it);}catch(e){return items;}}
+async function buildDayLive(d){const pl=dayPlan(d);if(!pl||!(HAS_API&&AU))return HAS_API&&AU?liveify(buildDay(d),'day'):buildDay(d);const u={};
  const parts=await Promise.all(pl.map(([t,n])=>liveItems(t,n,u,'day')));NQS=null;return [].concat(...parts);}
-async function startDay(d,again){const P=PLAN[d-1];if(P.type==='mock'){if(again)return startMock(P.kind);const it=buildMock(P.kind);startSession({kind:'day',day:d,mock:true,mkind:P.kind,title:`Day ${d}: ${P.title}`,items:it,minutes:MOCK[P.kind].min});return;}
+async function startDay(d,again){const P=PLAN[d-1];if(P.type==='mock'){if(again)return startMock(P.kind);const it=await liveify(buildMock(P.kind),P.exam?'exam':'mock');startSession({kind:'day',day:d,mock:true,mkind:P.kind,title:`Day ${d}: ${P.title}`,items:it,minutes:MOCK[P.kind].min});return;}
  const items=await buildDayLive(d);startSession(again?{kind:'drill',title:`Day ${d} again`,items}:{kind:'day',day:d,title:`Day ${d}`,items});}
 /* ---------- revision (optional, 10–20 questions from the last 7 study days) ---------- */
 function revWindow(){const ds=Object.keys(S.days).map(Number).sort((a,b)=>(S.days[b].date||'').localeCompare(S.days[a].date||'')||b-a).slice(0,7).sort((a,b)=>a-b);
@@ -1449,10 +1491,16 @@ async function startRevision(n,btn){const w=revWindow();busy(btn);const items=[]
  const tps=w.topics.length?w.topics:weakest(6).length?weakest(6):Object.keys(T);const u={};let g=0;
  while(items.length<n&&g++<200)add(pickItems(tps[g%tps.length],1,u)[0]);
  unbusy(btn);startSession({kind:'revision',title:`Revision: ${daysText(w.days)||'recent topics'}`,items:items.sort(()=>Math.random()-.5)});}
+/* Upcoming set: topics whose bank has fewer unsolved questions than the set needs. */
+function readyCard(d,label){if(!(HAS_API&&AU)||!d||d>N)return '';const pl=dayPlan(d);if(!pl)return '';if(!NQS){loadNQ();return '';}
+ const short=pl.map(([t,n])=>{const x=NQS.topics[t]||{total:0,solved:0};return {t,n,left:Math.max(0,x.total-(x.solved||0)),full:x.total>=NQS.limit};}).filter(x=>x.left<x.n&&!x.full);
+ if(!short.length)return '';
+ return `<div class="card readyc"><h3>${label}: some topics are low on new questions</h3><p class="fine">Get fresh ones now so the set doesn't fall back to repeated built-in questions. It takes a minute or two; you can keep studying.</p>
+ <ul class="rlist">${short.map(x=>{const j=NQS.jobs&&NQS.jobs[x.t],run=j&&j.state==='running';return `<li><div><b>${T[x.t].name}</b><span>${x.left} unsolved left · the set needs ${x.n}</span></div>${run?'':`<button class="btn ghost sm" data-a="newq" data-t="${x.t}" data-need="${x.n}">Get new questions</button>`}<p class="tmsg" role="status" id="msg-${x.t}"></p>${jobMsg(x.t)}</li>`;}).join('')}</ul></div>`;}
 function revCard(){const w=revWindow();if(!w.days.length)return '';
  return `<div class="revcard"><div><h3>Revision <span class="opt">optional</span></h3><p class="fine">${daysText(w.days)}${w.days.length===7?' (your last 7 study days)':''}: questions you got wrong come first, then ones you got right. Doesn't change your streak.</p></div>
  <div class="revn" role="group" aria-label="Revision questions">${[10,15,20].map(k=>`<button class="btn ghost sm" data-a="revise" data-n="${k}">${k} questions</button>`).join('')}</div></div>`;}
-function startMock(k){startSession({kind:'mock',mock:true,mkind:k,title:MOCK[k].title,items:buildMock(k),minutes:MOCK[k].min});}
+async function startMock(k,btn){busy(btn);const items=await liveify(buildMock(k),'mock');unbusy(btn);startSession({kind:'mock',mock:true,mkind:k,title:MOCK[k].title,items,minutes:MOCK[k].min});}
 function startDrill(t){startSession({kind:'drill',title:T[t].name,items:pickItems(t,t==='l_rc'?8:10,{})});}
 function startMistakes(){const it=S.mistakes.slice().sort(()=>Math.random()-.5).slice(0,20);startSession({kind:'mistakes',title:'Mistake book',items:it});}
 
@@ -1460,7 +1508,8 @@ let tick=null;
 function openQuiz(){document.body.classList.add('quizzing');$('#quiz').hidden=false;clearInterval(tick);tick=setInterval(updTimer,1000);renderQ();saveRun();}
 function closeQuiz(){clearInterval(tick);Z=null;$('#quiz').hidden=true;$('#quiz').innerHTML='';document.body.classList.remove('quizzing');render();}
 function mmss(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+pad(s%60);}
-function updTimer(){if(!Z||Z.done)return;const el=$('#tm');if(Z.end){const left=Z.end-Date.now();if(el){el.textContent=mmss(left);el.classList.toggle('low',left<5*60000);}if(left<=0)finish();}else if(el)el.textContent=mmss(Date.now()-Z.t0);}
+function updTimer(){if(!Z||Z.done)return;const el=$('#tm');if(Z.end){const left=Z.end-Date.now();if(el){el.textContent=mmss(left);el.classList.toggle('low',left<5*60000);}if(left<=0)finish();}
+ else if(el){const used=Date.now()-Z.t0,tgt=Z.qs.length*72000;el.textContent=mmss(used)+' / '+mmss(tgt);el.classList.toggle('low',used>tgt);el.title='Time used / exam pace (72 s per question)';el.setAttribute('aria-label',`Time used ${mmss(used)} of ${mmss(tgt)} at exam pace`);}}
 function stamp(){if(!Z)return;Z.times[Z.i]+=Date.now()-Z.qt;Z.qt=Date.now();}
 function plain(h){const d=document.createElement('div');d.innerHTML=h;return d.textContent.replace(/\s+/g,' ').trim();}
 
@@ -1479,7 +1528,7 @@ function renderQ(){const q=Z.qs[Z.i],n=Z.qs.length,j0=Z.ans[Z.i],sh=Z.shown[Z.i]
  if(!Z.mock&&sh)showFb();else if(!Z.mock&&tr.length)$('#fb').innerHTML=`<div class="fbx bad" role="status"><b>Not quite. Choose again.</b><p>Pick another option, or show the answer. Your first answer is the one that counts for your score.</p></div>`;updTimer();$('#qb').scrollTop=0;}
 function showFb(){const q=Z.qs[Z.i],j0=Z.ans[Z.i];const ok=j0===q.a;const fb=$('#fb');
  const fixd=Z.fix&&Z.fix[Z.i],tn=((Z.tries&&Z.tries[Z.i])||[]).length+1;
- fb.innerHTML=`<div class="fbx ${ok?'good':fixd?'skip':j0===null?'skip':'bad'}" role="status"><b>${ok?'Correct':fixd?`Correct on try ${tn}`:`Answer: ${'ABCDE'[q.a]}`}</b>${fixd?'<p class="fine">Your first answer was wrong, so it counts as wrong in your score and goes to the mistake book.</p>':''}<p class="ex"></p>${(!ok&&SAMPLE)?'<button class="lnk" data-a="explain">Ask Claude to explain this step by step</button><div class="aiex pre" aria-live="polite"></div>':''}</div>`;
+ fb.innerHTML=`<div class="fbx ${ok?'good':fixd?'skip':j0===null?'skip':'bad'}" role="status"><b>${ok?'Correct':fixd?`Correct on try ${tn}`:`Answer: ${'ABCDE'[q.a]}`}</b>${fixd?'<p class="fine">Your first answer was wrong, so it counts as wrong in your score and goes to the mistake book.</p>':''}<p class="ex"></p>${(!ok&&SAMPLE)?'<button class="lnk" data-a="explain">Ask Claude to explain this step by step</button><div class="aiex pre" aria-live="polite"></div>':''}${HAS_API&&AU?`<button class="lnk rep" data-a="report" data-i="${Z.i}">Think this question or answer is wrong? Report it</button>`:''}</div>`;
  const ex=fb.querySelector('.ex');if(q.ai)ex.textContent=q.e;else ex.innerHTML=q.e;requestAnimationFrame(()=>fb.scrollIntoView({block:'nearest'}));}
 function palette(){return `<div class="pal" role="dialog" aria-label="All questions"><div class="palh"><b>Questions</b><span><i class="k ans"></i>answered <i class="k fl"></i>marked</span><button class="ib" data-a="pal" aria-label="Close">${IC.x}</button></div><div class="palg">${Z.qs.map((_,i)=>`<button class="pb ${Z.ans[i]!==null?'ans':''} ${Z.flags[i]?'fl':''} ${i===Z.i?'cur':''}" data-a="go" data-i="${i}">${i+1}</button>`).join('')}</div><button class="btn" data-a="submit">Submit test</button></div>`;}
 
@@ -1508,7 +1557,7 @@ function finish(){if(!Z||Z.done)return;stamp();Z.done=true;clearInterval(tick);
  <table class="dt"><thead><tr><th>Section</th><th>Right</th><th>Wrong</th><th>Marks</th></tr></thead><tbody>${['A','B','C','D'].filter(k=>sec[k]).map(k=>`<tr><th>${SEC[k].short}</th><td>${sec[k][0]}/${sec[k][2]}</td><td>${sec[k][1]}</td><td>${f2(sec[k][0]-sec[k][1]/3)}</td></tr>`).join('')}</tbody></table>
  <p class="fine">${m/n>=.98?'Exam-ready pace. Keep it steady.':m/n>=.9?'Close. Clear your mistake book to close the gap to 98.':'Review every wrong answer below before moving on; that is where the marks are.'}</p></div>
  <div class="qf"><button class="btn ghost" data-a="rev">Review answers</button><button class="btn" data-a="close">Done</button></div>`;}
-function reviewAll(){const h=Z.qs.map((q,i)=>{const j=Z.ans[i];const st=j===null?'skip':j===q.a?'good':'bad';return `<li class="rv ${st}"><div class="qm"><span>Q${i+1}</span><span class="tag s${T[q.t]?T[q.t].sec:'A'}">${T[q.t]?T[q.t].name:''}</span></div>${qPassage(q)?`<details class="psg"><summary>Passage</summary><div class="ptx">${qPassage(q)}</div></details>`:''}${qVisual(q)?`<div class="vis">${qVisual(q)}</div>`:''}<div class="qx" data-i="${i}"></div><p class="ans">Your answer: <b>${j===null?'none':'ABCDE'[j]}</b> · Correct: <b>${'ABCDE'[q.a]}</b> <span class="ca" data-i="${i}"></span></p><p class="ex" data-i="${i}"></p></li>`;}).join('');
+function reviewAll(){const h=Z.qs.map((q,i)=>{const j=Z.ans[i];const st=j===null?'skip':j===q.a?'good':'bad';return `<li class="rv ${st}"><div class="qm"><span>Q${i+1}</span><span class="tag s${T[q.t]?T[q.t].sec:'A'}">${T[q.t]?T[q.t].name:''}</span></div>${qPassage(q)?`<details class="psg"><summary>Passage</summary><div class="ptx">${qPassage(q)}</div></details>`:''}${qVisual(q)?`<div class="vis">${qVisual(q)}</div>`:''}<div class="qx" data-i="${i}"></div><p class="ans">Your answer: <b>${j===null?'none':'ABCDE'[j]}</b> · Correct: <b>${'ABCDE'[q.a]}</b> <span class="ca" data-i="${i}"></span></p><p class="ex" data-i="${i}"></p>${HAS_API&&AU?`<button class="lnk rep" data-a="report" data-i="${i}">Report a problem with this question</button>`:''}</li>`;}).join('');
  $('#quiz').innerHTML=`<div class="qh"><button class="ib" data-a="close" aria-label="Close">${IC.x}</button><div class="qt">Answers: ${esc(Z.title)}</div></div><div class="qb"><ol class="rvl">${h}</ol></div><div class="qf"><button class="btn" data-a="close">Done</button></div>`;
  Z.qs.forEach((q,i)=>{const set=(sel,v)=>{const el=document.querySelector(sel+'[data-i="'+i+'"]');if(q.ai)el.textContent=v;else el.innerHTML=v;};set('.qx',q.q);set('.ca','('+q.o[q.a]+')');set('.ex',q.e);});}
 
@@ -1525,7 +1574,7 @@ async function aiSet(){const t=$('#aiTopic').value,msg=$('#aiMsg'),btn=document.
 /* ---------- events ---------- */
 function ask(msg,ok,cancel){return new Promise(res=>{const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="mbox" role="alertdialog" aria-modal="true"><p></p><div class="row">${cancel===null?'':`<button class="btn ghost sm" data-m="0">${cancel||'Cancel'}</button>`}<button class="btn sm" data-m="1">${ok}</button></div></div>`;m.querySelector('p').textContent=msg;document.body.appendChild(m);m.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;m.remove();res(b.dataset.m==='1');});m.querySelector('[data-m="1"]').focus();});}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
- if(a==='day'){const d=+b.dataset.d;if(PLAN[d-1].type!=='mock')busy(b);await startDay(d);unbusy(b);}
+ if(a==='day'){busy(b);await startDay(+b.dataset.d);unbusy(b);}
  else if(a==='peek'){await ask(`Day ${b.dataset.d} unlocks once the days before it are cleared. Its topics are already open in Practice.`,'OK',null);}
  else if(a==='redo'){busy(b);await startDay(+b.dataset.d,true);unbusy(b);}
  else if(a==='drill')startDrill(b.dataset.t);
@@ -1533,7 +1582,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='newq'){fetchNew(b.dataset.t,b);}
  else if(a==='pool'){practisePool(b.dataset.t,b);}
  else if(a==='revise'){startRevision(+b.dataset.n,b);}
- else if(a==='mock')startMock(b.dataset.k);
+ else if(a==='report'){reportQ(+b.dataset.i);}
+ else if(a==='reps'){b.disabled=true;b.textContent='Loading…';await loadReports();}
+ else if(a==='rephide'){closeReport(b.dataset.id,'hide',b);}
+ else if(a==='repdis'){closeReport(b.dataset.id,'dismiss',b);}
+ else if(a==='mock')startMock(b.dataset.k,b);
  else if(a==='mistakes')startMistakes();
  else if(a==='ai')aiSet();
  else if(a==='reset'){if(await ask('Erase your streak, scores and mistake book? This cannot be undone.','Erase progress')){S=blank();clearRun();save();render();}}

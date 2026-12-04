@@ -154,6 +154,13 @@ async function main() {
   const Apps = db.collection('apps'), Users = db.collection('users'), Progress = db.collection('progress');
 
   const app = express();
+  // Express 4 doesn't catch errors thrown in async routes: the request would hang and the error would never
+  // be logged. Send every such error to the error handler at the bottom (logged in app_logs, 500 reply).
+  for (const m of ['get', 'post', 'patch', 'put', 'delete']) {
+    const orig = app[m].bind(app);
+    app[m] = (route, ...fns) => (fns.length ? orig(route, ...fns.map(fn => typeof fn === 'function' && fn.length < 4 ? (req, res, next) => { try { const r = fn(req, res, next); if (r && typeof r.catch === 'function') r.catch(next); } catch (e) { next(e); } } : fn)) : orig(route));
+  }
+  process.on('unhandledRejection', e => logger.error('server.unhandled', { message: String((e && e.message) || e).slice(0, 500), details: { stack: String((e && e.stack) || '').slice(0, 2000) } }));
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use('/api', cors());
@@ -305,11 +312,55 @@ async function main() {
   const isAdminId = async id => { const u = await Users.findOne({ _id: id }, { projection: { role: 1, username: 1 } }); return !!u && (u.role || roleFor(u.username)) === 'admin'; };
   const adminOnly = async (req, res, next) => (await isAdminId(req.user.id)) ? next() : res.status(403).json({ error: 'Only the admin can see server errors.' });
 
+  // Reported questions: anyone can report a question they think is wrong; the admin hides or dismisses it.
+  // Stored readable in question_reports (one document per report).
+  const Reports = db.collection('question_reports');
+  if (!(await db.listCollections({ name: 'question_reports' }, { nameOnly: true }).toArray()).length) { await db.createCollection('question_reports'); console.log('Created collection question_reports'); }
+  await Reports.createIndex({ status: 1, reportedAt: -1 }).catch(() => {});
+  const REASONS = { wrong_answer: 'The marked answer is wrong', two_answers: 'More than one option is correct', unclear: 'The question is unclear or has a typo', other: 'Something else' };
+  const clip = (x, n) => String(x == null ? '' : x).slice(0, n);
+  app.post('/api/question-reports', requireUser, async (req, res) => {
+    const b = req.body || {};
+    if (!REASONS[b.reason]) return res.status(400).json({ error: 'Pick a reason.' });
+    if (!b.question || !Array.isArray(b.options) || b.options.length < 2) return res.status(400).json({ error: 'Missing the question.' });
+    const today = await Reports.countDocuments({ userId: req.user.id, reportedAt: { $gte: new Date(Date.now() - 864e5) } });
+    if (today >= 50) return res.status(429).json({ error: "That's 50 reports today. Try again tomorrow." });
+    const L4 = ['A', 'B', 'C', 'D', 'E'], opts = {};
+    b.options.slice(0, 5).forEach((o, i) => { opts[L4[i]] = clip(o, 500); });
+    const doc = {
+      status: 'open', reason: REASONS[b.reason], note: clip(b.note, 500), topicName: clip(b.topicName, 80), topicId: clip(b.topicId, 40),
+      question: clip(b.question, 3000), options: opts, markedAnswer: L4[Number(b.answer)] || '?', yourAnswer: L4[Number(b.chosen)] || null,
+      source: ObjectId.isValid(String(b.questionId || '')) ? 'question bank' : 'built-in', reportedBy: req.user.username, reportedAt: new Date(),
+      appId: clip(b.appId || 'rrb-station-master', 60), userId: req.user.id,
+      ...(ObjectId.isValid(String(b.questionId || '')) ? { questionId: new ObjectId(String(b.questionId)) } : { builtIn: clip(b.builtIn, 80) })
+    };
+    await Reports.insertOne(doc);
+    logger.info('question.reported', { username: req.user.username, message: `${doc.topicName}: ${doc.reason} (${doc.source})` });
+    res.json({ ok: true });
+  });
+  app.get('/api/question-reports', requireUser, adminOnly, async (req, res) => {
+    const rows = await Reports.find({ status: 'open' }).sort({ reportedAt: -1 }).limit(100).toArray();
+    res.json({ reports: rows.map(r => ({ id: String(r._id), reason: r.reason, note: r.note, topicName: r.topicName, question: r.question, options: r.options, markedAnswer: r.markedAnswer, yourAnswer: r.yourAnswer, source: r.source, reportedBy: r.reportedBy, reportedAt: r.reportedAt, canHide: !!r.questionId })) });
+  });
+  app.post('/api/question-reports/:id', requireUser, adminOnly, async (req, res) => {
+    if (!ObjectId.isValid(req.params.id)) return res.status(400).json({ error: 'Bad report id.' });
+    const action = String((req.body && req.body.action) || '');
+    if (!['hide', 'dismiss'].includes(action)) return res.status(400).json({ error: 'Unknown action.' });
+    const r = await Reports.findOne({ _id: new ObjectId(req.params.id) });
+    if (!r) return res.status(404).json({ error: 'Report not found.' });
+    if (action === 'hide' && r.questionId) {
+      await db.collection('new_questions').updateOne({ _id: r.questionId }, { $set: { status: 'hidden' } });
+      await Reports.updateMany({ questionId: r.questionId, status: 'open' }, { $set: { status: 'question hidden', closedAt: new Date(), closedBy: req.user.username } });
+    } else await Reports.updateOne({ _id: r._id }, { $set: { status: action === 'hide' ? 'noted (built-in question)' : 'dismissed', closedAt: new Date(), closedBy: req.user.username } });
+    logger.info('question.report_closed', { username: req.user.username, message: `${r.topicName}: ${action}` });
+    res.json({ ok: true });
+  });
+
   // Notification data for the app: how many stored errors, whether storage is full, how many are new.
   app.get('/api/logs/status', requireUser, async (req, res) => {
     if (!(await isAdminId(req.user.id))) return res.json({ admin: false });
     const u = await Users.findOne({ _id: req.user.id }, { projection: { logsSeenAt: 1 } });
-    res.json({ admin: true, ...(await logger.status(u && u.logsSeenAt)) });
+    res.json({ admin: true, ...(await logger.status(u && u.logsSeenAt)), reports: await Reports.countDocuments({ status: 'open' }) });
   });
   app.get('/api/logs', requireUser, adminOnly, async (req, res) => {
     res.json({ logs: await logger.recent(req.query), ...(await logger.status(new Date())) });
