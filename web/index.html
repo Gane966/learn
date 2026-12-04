@@ -1303,10 +1303,11 @@ function buildMock(kind){const u={};let it=[];
  if(kind==='full'||kind==='A')it.push(...draw(MATH,18,u),...draw(SCI,12,u));
  if(kind==='full'||kind==='B')it.push(...draw(BY.B,30,u));
  if(kind==='full'||kind==='CD')it.push(...draw(LOGIC,12,u),...pickItems('l_rc',8,u),...draw(BY.D,20,u));return it;}
-function buildDay(d){const P=PLAN[d-1];const u={};let it=[];
- if(P.type==='learn'){const cnt={A:[6,3],B:[6,3],C:[4,2],D:[4,2]};for(const k of ['A','B','C','D']){const t=P.tp[k];const prev=[...new Set(PLAN.slice(0,d-1).filter(p=>p.type==='learn').map(p=>p.tp[k]))].filter(x=>x!==t);const [n1,n2]=cnt[k];
-   it.push(...pickItems(t,prev.length?n1:n1+n2,u));if(prev.length)it.push(...draw(prev,n2,u));}return it;}
- if(P.type==='weak'){let w=weakest(6);if(w.length<3)w=Object.keys(T).sort(()=>Math.random()-.5).slice(0,6);for(let i=0;i<30;i++)it.push(...pickItems(w[i%w.length],1,u));return it;}
+const DAYN={A:9,B:9,C:6,D:6};   // 30 questions, split like the exam (30/30/20/20)
+function dayPlan(d){const P=PLAN[d-1];if(P.type==='learn')return ['A','B','C','D'].map(k=>[P.tp[k],DAYN[k]]);
+ if(P.type==='weak'){let w=weakest(6);if(w.length<3)w=Object.keys(T).sort(()=>Math.random()-.5).slice(0,6);return w.map((t,i)=>[t,Math.floor(30/w.length)+(i<30%w.length?1:0)]);}return null;}
+function buildDay(d){const P=PLAN[d-1];const u={};let it=[];const pl=dayPlan(d);
+ if(pl){for(const [t,n] of pl)it.push(...pickItems(t,n,u));return it;}
  return [...draw(BY.A,9,u),...draw(BY.B,9,u),...draw(LOGIC,4,u),...pickItems('l_rc',2,u),...draw(BY.D,6,u)];}
 
 /* ---------- icons ---------- */
@@ -1357,32 +1358,44 @@ let PF='all',NQS=null,NQL=false,NQT=null;
 async function loadNQ(){if(!HAS_API||!AU||NQL)return;NQL=true;try{NQS=await api('/api/new-questions/'+APP_ID+'/summary');if((view()==='practice'||view()==='review'||view()==='profile')&&!Z)render(true);}catch(e){}NQL=false;
  clearTimeout(NQT);if(NQS&&NQS.generating&&NQS.generating.length)NQT=setTimeout(()=>{if(view()==='practice'&&!Z)loadNQ();},15000);}
 function jobMsg(t){const j=NQS&&NQS.jobs&&NQS.jobs[t];if(!j)return '';
- if(j.state==='running'){const sec=Math.max(0,Math.round((Date.now()-(j.started||j.at))/1000));return `<p class="tmsg info"><span class="spin" aria-hidden="true"></span>Fetching new questions… (${sec<60?sec+' s':Math.floor(sec/60)+' min '+(sec%60)+' s'})</p>${j.step?`<p class="tstep">Now: ${esc(j.step)}</p>`:''}`;}
- if(j.state==='failed')return `<p class="tmsg warn">Couldn't fetch new questions: ${esc(j.message||'unknown error')}</p>`;
+ if(j.state==='running'){const sec=Math.max(0,Math.round((Date.now()-(j.started||j.at))/1000));return `<p class="tmsg info"><span class="spin" aria-hidden="true"></span>Writing new questions… (${sec<60?sec+' s':Math.floor(sec/60)+' min '+(sec%60)+' s'})</p>${j.step?`<p class="tstep">Now: ${esc(j.step)}</p>`:''}`;}
+ if(j.state==='failed')return `<p class="tmsg warn">Couldn't get new questions: ${esc(j.message||'unknown error')}</p>`;
+ const x=NQS.topics[t]||{};if(j.state==='done'&&j.added&&(x.total||0)>(x.solved||0))return `<p class="tmsg info">${j.added} new question${j.added===1?'':'s'} added.</p>`;
  return '';}
-function topicCard(t){const r=S.topic[t],a=acc(t),pct=a===null?0:Math.round(a*100),lvl=a===null?'':a>=.9?'good':a>=.7?'mid':'low';
- const nq=(NQS&&NQS.topics[t])||{total:0,mine:0},avail=NQS?Math.max(0,nq.total-nq.mine):0,lim=NQS?NQS.limit:80,done=!!NQS&&nq.total>=lim&&avail===0;
- const newBtn=HAS_API&&AU?`<button class="btn ghost sm nq" data-a="newq" data-t="${t}" ${done?'disabled':''}>${done?`All ${lim} done`:'New questions'}${avail?`<span class="badge" title="${avail} ready" aria-label="${avail} ready">${avail}</span>`:''}</button>`:'';
- return `<article class="tc s${T[t].sec}"><div class="tch"><h3>${T[t].name}</h3><span class="acc ${lvl}">${a===null?'Not tried':pct+'%'}</span></div>
- <div class="meter" aria-hidden="true"><i class="${lvl}" style="width:${pct}%"></i></div><p class="tcm">${r?`${r[1]} right out of ${r[0]}`:'No answers yet'}${nq.mine?` · ${nq.mine} new question${nq.mine===1?'':'s'} done`:''}</p>${nq.core?`<p class="tcm core">Core set: ${Math.min(nq.coreMine||0,nq.core)} of ${nq.core} done${(nq.coreMine||0)>=nq.core?' ✓':''}</p>`:''}
- <div class="tca"><button class="btn sm" data-a="drill" data-t="${t}">Practise 10</button>${newBtn}</div>
- <p class="tmsg" role="status" id="msg-${t}"></p>${jobMsg(t)}
+function topicCard(t){const r=S.topic[t],a=acc(t),pct=a===null?null:Math.round(a*100),lvl=a===null?'':a>=.9?'good':a>=.7?'mid':'low';
+ const live=HAS_API&&AU&&NQS,nq=(NQS&&NQS.topics[t])||{total:0,solved:0},lim=NQS?NQS.limit:80,present=nq.total,solved=Math.min(nq.solved||0,present),left=present-solved;
+ const j=NQS&&NQS.jobs&&NQS.jobs[t],running=j&&j.state==='running';
+ let body,act;
+ if(live){body=`<div class="meter" aria-hidden="true"><i class="${left?'mid':'good'}" style="width:${present?Math.round(solved/present*100):0}%"></i></div><p class="tcm"><b>${present}</b> question${present===1?'':'s'} · <b>${solved}</b> solved${left?` · ${left} to go`:present?' ✓':''}</p>`;
+  act=left?`<button class="btn sm" data-a="pool" data-t="${t}">Practise · ${left} left</button>`
+   :running?''
+   :present>=lim?`<span class="fine">All ${lim} solved. That's the limit for a topic.</span><button class="btn ghost sm" data-a="drill" data-t="${t}">Extra practice</button>`
+   :`<button class="btn sm" data-a="newq" data-t="${t}">Get new questions</button>`;}
+ else{body=`<div class="meter" aria-hidden="true"><i class="${lvl}" style="width:${pct||0}%"></i></div><p class="tcm">${r?`${r[1]} right out of ${r[0]}`:'No answers yet'}</p>`;act=`<button class="btn sm" data-a="drill" data-t="${t}">Practise 10</button>`;}
+ return `<article class="tc s${T[t].sec}"><div class="tch"><h3>${T[t].name}</h3><span class="acc ${lvl}" title="Accuracy">${pct===null?'Not tried':pct+'%'}</span></div>
+ ${body}<div class="tca">${act}</div>
+ <p class="tmsg" role="status" id="msg-${t}"></p>${live?jobMsg(t):''}
  <details class="tnotes"><summary>Formulas and tips</summary><ul>${T[t].notes.split('<br>').map(x=>`<li>${x}</li>`).join('')}</ul></details></article>`;}
 function vPractice(){if(HAS_API&&AU&&!NQS)loadNQ();
  const chips=[['all','All'],['A','Maths & Science'],['B','Data analysis'],['C','Logic & reading'],['D','Mental reasoning']];
- let h=`<section class="wrap wide"><h1>Practice</h1><p class="lead">Pick a topic and practise 10 questions. Practice is extra; it doesn't affect your streak.</p>
+ let h=`<section class="wrap wide"><h1>Practice</h1><p class="lead">${HAS_API&&AU?"Each topic shows how many questions it has and how many you've solved. Solve them all and you can get brand-new ones.":"Pick a topic and practise 10 questions."} Practice is extra; it doesn't affect your streak.</p>
  <div class="chips" role="tablist" aria-label="Sections">${chips.map(([k,l])=>`<button class="chip ${PF===k?'on':''}" role="tab" aria-selected="${PF===k}" data-a="pf" data-k="${k}">${l}</button>`).join('')}</div>`;
- if(HAS_API&&!AU)h+=`<div class="card tight"><p class="fine">Sign in to get <b>new questions</b> for any topic, fetched fresh from the server.</p><button class="btn sm" data-a="signin">Sign in</button></div>`;
+ if(HAS_API&&!AU)h+=`<div class="card tight"><p class="fine">Sign in to use the checked question bank: questions you've solved never come back.</p><button class="btn sm" data-a="signin">Sign in</button></div>`;
  if(SAMPLE){const opts=Object.keys(T).map(t=>`<option value="${t}">${T[t].name}</option>`).join('');h+=`<div class="card ai"><h3>New questions from Claude</h3><p class="fine">Claude writes 5 original exam-style questions on any topic.</p><div class="row"><select id="aiTopic" aria-label="Topic">${opts}</select><button class="btn sm" data-a="ai">Write 5 questions</button></div><p class="fine" id="aiMsg" role="status"></p></div>`;}
  for(const k of ['A','B','C','D']){if(PF!=='all'&&PF!==k)continue;h+=`<h2 class="sh s${k}">${SEC[k].name}<span>${SEC[k].marks} marks</span></h2><div class="tgrid">${BY[k].map(topicCard).join('')}</div>`;}
  return h+`</section>`;}
-async function fetchNew(t,btn){const msg=$('#msg-'+t),old=btn.innerHTML;btn.disabled=true;btn.textContent='Fetching…';msg.textContent='';msg.className='tmsg';
- try{const r=await api('/api/new-questions/'+APP_ID+'/'+t+'/next',{method:'POST'});
-  if(r.status==='ok'&&r.questions&&r.questions.length){NQS=null;startSession({kind:'fresh',title:'New: '+T[t].name,items:r.questions.map(x=>({ai:{q:x.q,o:x.o,a:x.a,e:x.e,t,ai:true,nq:x.id,ps:x.passage||'',ch:x.chart||null,cv:x.covers||'',core:!!x.core}}))});return;}
-  if(r.status==='pending'){NQS=null;await loadNQ();return;}
-  msg.textContent=r.message||'New questions will be updated soon.';msg.className='tmsg '+(r.status==='limit'?'warn':'info');}
- catch(e){msg.textContent=e.status?e.message:"Can't reach the server. Check your internet and try again.";msg.className='tmsg warn';}
- btn.disabled=false;btn.innerHTML=old;}
+function busy(b){if(!b)return;b.dataset.old=b.innerHTML;b.disabled=true;b.textContent='Getting your questions…';}
+function unbusy(b){if(!b||!b.isConnected||b.dataset.old===undefined)return;b.disabled=false;b.innerHTML=b.dataset.old;}
+async function practisePool(t,btn){const msg=$('#msg-'+t);busy(btn);if(msg){msg.textContent='';msg.className='tmsg';}
+ try{const r=await api('/api/new-questions/'+APP_ID+'/'+t+'/next?n=10&for=practice',{method:'POST'});
+  if(r.status==='ok'&&r.questions&&r.questions.length){NQS=null;startSession({kind:'fresh',title:T[t].name,items:r.questions.map(x=>({ai:{q:x.q,o:x.o,a:x.a,e:x.e,t,ai:true,nq:x.id,ps:x.passage||'',ch:x.chart||null,cv:x.covers||'',core:!!x.core}}))});return;}
+  NQS=null;await loadNQ();}
+ catch(e){const m=$('#msg-'+t);if(m){m.textContent=e.status?e.message:"Can't reach the server. Check your internet and try again.";m.className='tmsg warn';}}
+ unbusy(btn);}
+async function fetchNew(t,btn){busy(btn);btn.textContent='Asking for new questions…';
+ try{const r=await api('/api/new-questions/'+APP_ID+'/'+t+'/fetch',{method:'POST'});NQS=null;await loadNQ();
+  const m=$('#msg-'+t);if(m&&r.status!=='pending'){m.textContent=r.message||'';m.className='tmsg '+(r.status==='limit'?'warn':'info');}}
+ catch(e){const m=$('#msg-'+t);if(m){m.textContent=e.status?e.message:"Can't reach the server. Check your internet and try again.";m.className='tmsg warn';}unbusy(btn);}}
 
 function spark(ms){if(ms.length<2)return '';const W=300,H=70;const xs=ms.map((_,i)=>8+i*(W-16)/(ms.length-1));const Y=v=>H-8-(H-16)*v/100;
  return `<svg viewBox="0 0 ${W} ${H}" class="spark" role="img" aria-label="Full mock scores"><line x1="0" x2="${W}" y1="${Y(98)}" y2="${Y(98)}" class="tgt"/><polyline points="${ms.map((m,i)=>xs[i].toFixed(1)+','+Y(m.m).toFixed(1)).join(' ')}" class="sl"/>${ms.map((m,i)=>`<circle cx="${xs[i].toFixed(1)}" cy="${Y(m.m).toFixed(1)}" r="3.5" class="sd"/>`).join('')}</svg><p class="fine">Dashed line: your target of 98.</p>`;}
@@ -1409,8 +1422,16 @@ function startSession(o){const qs=o.items.map(it=>it.ai?Object.assign({},it.ai):
  if(o.minutes&&!Z.end)Z.end=Date.now()+o.minutes*60000;Z.qt=Date.now();openQuiz();}
 function saveRun(){if(!Z)return;try{localStorage.setItem(RUN,JSON.stringify({kind:Z.kind,title:Z.title,day:Z.day,mock:Z.mock,mkind:Z.mkind,minutes:Z.minutes,end:Z.end,items:Z.items,ans:Z.ans,shown:Z.shown,tries:Z.tries,fix:Z.fix,flags:Z.flags,times:Z.times,i:Z.i,t0:Z.t0}));}catch(e){}}
 function clearRun(){try{localStorage.removeItem(RUN);}catch(e){}}
-function startDay(d){const P=PLAN[d-1];if(P.type==='mock'){const it=buildMock(P.kind);startSession({kind:'day',day:d,mock:true,mkind:P.kind,title:`Day ${d}: ${P.title}`,items:it,minutes:MOCK[P.kind].min});}
- else startSession({kind:'day',day:d,title:`Day ${d}`,items:buildDay(d)});}
+/* Questions for a topic: first the ones you haven't solved from the server's checked bank (never repeats),
+   then built-in questions only if the bank runs short or the server can't be reached. */
+async function liveItems(t,n,u,why){let got=[];
+ if(HAS_API&&AU&&navigator.onLine!==false){try{const r=await Promise.race([api('/api/new-questions/'+APP_ID+'/'+t+'/next?n='+n+'&for='+why,{method:'POST'}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),9000))]);
+  if(r&&r.status==='ok')got=r.questions.slice(0,n).map(x=>({ai:{q:x.q,o:x.o,a:x.a,e:x.e,t,ai:true,nq:x.id,ps:x.passage||'',ch:x.chart||null,cv:x.covers||'',core:!!x.core}}));}catch(e){}}
+ return got.length<n?got.concat(pickItems(t,n-got.length,u)):got;}
+async function buildDayLive(d){const pl=dayPlan(d);if(!pl||!(HAS_API&&AU))return buildDay(d);const u={};
+ const parts=await Promise.all(pl.map(([t,n])=>liveItems(t,n,u,'day')));NQS=null;return [].concat(...parts);}
+async function startDay(d,again){const P=PLAN[d-1];if(P.type==='mock'){if(again)return startMock(P.kind);const it=buildMock(P.kind);startSession({kind:'day',day:d,mock:true,mkind:P.kind,title:`Day ${d}: ${P.title}`,items:it,minutes:MOCK[P.kind].min});return;}
+ const items=await buildDayLive(d);startSession(again?{kind:'drill',title:`Day ${d} again`,items}:{kind:'day',day:d,title:`Day ${d}`,items});}
 function startMock(k){startSession({kind:'mock',mock:true,mkind:k,title:MOCK[k].title,items:buildMock(k),minutes:MOCK[k].min});}
 function startDrill(t){startSession({kind:'drill',title:T[t].name,items:pickItems(t,t==='l_rc'?8:10,{})});}
 function startMistakes(){const it=S.mistakes.slice().sort(()=>Math.random()-.5).slice(0,20);startSession({kind:'mistakes',title:'Mistake book',items:it});}
@@ -1484,12 +1505,13 @@ async function aiSet(){const t=$('#aiTopic').value,msg=$('#aiMsg'),btn=document.
 /* ---------- events ---------- */
 function ask(msg,ok,cancel){return new Promise(res=>{const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="mbox" role="alertdialog" aria-modal="true"><p></p><div class="row">${cancel===null?'':`<button class="btn ghost sm" data-m="0">${cancel||'Cancel'}</button>`}<button class="btn sm" data-m="1">${ok}</button></div></div>`;m.querySelector('p').textContent=msg;document.body.appendChild(m);m.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;m.remove();res(b.dataset.m==='1');});m.querySelector('[data-m="1"]').focus();});}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
- if(a==='day'){startDay(+b.dataset.d);}
+ if(a==='day'){const d=+b.dataset.d;if(PLAN[d-1].type!=='mock')busy(b);await startDay(d);unbusy(b);}
  else if(a==='peek'){await ask(`Day ${b.dataset.d} unlocks once the days before it are cleared. Its topics are already open in Practice.`,'OK',null);}
- else if(a==='redo'){const d=+b.dataset.d;const P=PLAN[d-1];if(P.type==='mock')startMock(P.kind);else startSession({kind:'drill',title:`Day ${d} again`,items:buildDay(d)});}
+ else if(a==='redo'){busy(b);await startDay(+b.dataset.d,true);unbusy(b);}
  else if(a==='drill')startDrill(b.dataset.t);
  else if(a==='pf'){PF=b.dataset.k;render(true);}
  else if(a==='newq'){fetchNew(b.dataset.t,b);}
+ else if(a==='pool'){practisePool(b.dataset.t,b);}
  else if(a==='mock')startMock(b.dataset.k);
  else if(a==='mistakes')startMistakes();
  else if(a==='ai')aiSet();

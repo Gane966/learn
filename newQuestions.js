@@ -437,15 +437,15 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
         else ctx.log(`${drafts.length} written questions kept for the next try (answers not checked yet)`);
         return { existing, drafted, passed, dropped, added, left: drafts.length, checkErr };
       })();
-      const timeout = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error(`Took longer than ${Math.round(JOB_LIMIT_MS / 60000)} minutes (stuck at: ${job.step}). Questions already written are kept; tap New questions to continue.`)), JOB_LIMIT_MS + 90000); });
+      const timeout = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error(`Took longer than ${Math.round(JOB_LIMIT_MS / 60000)} minutes (stuck at: ${job.step}). Questions already written are kept; tap Get new questions to continue.`)), JOB_LIMIT_MS + 90000); });
       const r = await Promise.race([work, timeout]);
       if (r.limit) { jobs.delete(key); ctx.log('Pool already full; nothing to fetch'); return; }
       const { existing, drafted, passed, dropped, added, left, checkErr } = r;
       const why = checkErr ? checkErr.message : '';
       let message = '';
       if (!added) message = left
-        ? `Questions were written, but the answer check didn't finish (${why}). They're kept: tap New questions again to continue checking them.`
-        : 'No new questions passed the answer check this time. Tap New questions to try again.';
+        ? `Questions were written, but the answer check didn't finish (${why}). They're kept: tap Get new questions again to continue checking them.`
+        : 'No new questions passed the answer check this time. Tap Get new questions to try again.';
       jobs.set(key, { state: added ? 'done' : 'failed', at: Date.now(), added, message });
       logger.info('newq.job', { appId, username, message: `${topic}: ${drafted} newly written, ${passed} passed / ${dropped} failed the answer check, ${added} saved, ${left} waiting for a check (pool ${existing.length + added}/${MAX_PER_TOPIC}) in ${Math.round((Date.now() - started) / 1000)}s${why ? '; stopped early: ' + why : ''}`, details: { topic, drafted, passed, dropped, added, left, pool: existing.length + added, ms: Date.now() - started } });
     } catch (e) {
@@ -479,28 +479,39 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
     const mine = await UNQ.aggregate([{ $match: { userId: req.user.id, appId } }, { $group: { _id: '$topicId', n: { $sum: 1 } } }]).toArray();
     const core = await NQ.aggregate([{ $match: { appId, source: CORE_SOURCE, status: { $ne: 'hidden' } } }, { $group: { _id: '$topicId', n: { $sum: 1 } } }]).toArray();
     const coreMine = await UNQ.aggregate([{ $match: { userId: req.user.id, appId, fromCoreSet: true, answeredAt: { $exists: true } } }, { $group: { _id: '$topicId', n: { $sum: 1 } } }]).toArray();
+    const solvedIds = await UNQ.find({ userId: req.user.id, appId, answeredAt: { $exists: true } }, { projection: { questionId: 1 } }).toArray();
     const topics = {};
-    const T0 = id => (topics[id] = topics[id] || { total: 0, mine: 0, core: 0, coreMine: 0 });
+    const T0 = id => (topics[id] = topics[id] || { total: 0, mine: 0, solved: 0, core: 0, coreMine: 0 });
     for (const r of all) T0(r._id).total = r.n;
     for (const r of mine) T0(r._id).mine = r.n;
     for (const r of core) T0(r._id).core = r.n;
     for (const r of coreMine) T0(r._id).coreMine = r.n;
+    // solved = questions in the pool (not hidden) this user has answered
+    if (solvedIds.length) {
+      const live = await NQ.aggregate([{ $match: { _id: { $in: solvedIds.map(x => x.questionId) }, status: { $ne: 'hidden' } } }, { $group: { _id: '$topicId', n: { $sum: 1 } } }]).toArray();
+      for (const r of live) T0(r._id).solved = r.n;
+    }
     const status = {};
     for (const [k, v] of jobs) if (k.startsWith(appId + '|') && Date.now() - v.at < 6 * 3600 * 1000) status[k.split('|')[1]] = v;
     res.json({ limit: MAX_PER_TOPIC, batch: BATCH, topics, jobs: status, generating: [...running].filter(k => k.startsWith(appId + '|')).map(k => k.split('|')[1]) });
   });
 
-  // Give this user up to 10 questions they haven't had yet; refill the pool in the background.
+  // Give this user questions from the pool they haven't answered yet (oldest first, so the checked core set
+  // comes first). n = how many (default 10, up to 30; daily sets ask for 6 or 9). Questions handed out
+  // before but never answered (a set left half way) are handed out again. Nothing is written by Gemini
+  // here: new questions are only written when the user asks (POST …/fetch).
   app.post('/api/new-questions/:appId/:topic/next', requireUser, async (req, res) => {
     if (!(await checkParams(req, res))) return;
     const { appId, topic } = req.params, userId = req.user.id;
-    const had = (await UNQ.find({ userId, appId, topicId: topic }, { projection: { questionId: 1 } }).toArray()).map(x => x.questionId);
-    const total = await NQ.countDocuments({ appId, topicId: topic });
-    const candidates = await NQ.find({ appId, topicId: topic, status: { $ne: 'hidden' }, _id: { $nin: had } }).sort({ createdAt: 1 }).limit(BATCH * 2).toArray();
+    const want = Math.max(1, Math.min(30, Number(req.query.n || (req.body && req.body.n)) || BATCH));
+    const why = String(req.query.for || (req.body && req.body.for) || 'practice').slice(0, 20);
+    const answered = (await UNQ.find({ userId, appId, topicId: topic, answeredAt: { $exists: true } }, { projection: { questionId: 1 } }).toArray()).map(x => x.questionId);
+    const total = await NQ.countDocuments({ appId, topicId: topic, status: { $ne: 'hidden' } });
+    const candidates = await NQ.find({ appId, topicId: topic, status: { $ne: 'hidden' }, _id: { $nin: answered } }).sort({ createdAt: 1 }).limit(want * 2 + 5).toArray();
     const fresh = [];
     for (const d of candidates) {                     // skip hand-edited questions that are now incomplete
       const x = fromDoc(d);
-      if (usable(x)) { if (fresh.length < BATCH) fresh.push(Object.assign(x, { _id: d._id })); }
+      if (usable(x)) { if (fresh.length < want) fresh.push(Object.assign(x, { _id: d._id })); }
       else logger.warn('newq.bad_question', { appId, message: `${topic}: question ${d._id} skipped: needs a question, 4 options (A–D) and correctOption A–D`, details: { topic, id: String(d._id) } });
     }
     if (fresh.length) {
@@ -527,19 +538,28 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
           return res.status(500).json({ error: "Couldn't record your new questions. The reason is in Review → Server logs." });
         }
       }
-      logger.info('newq.assign', { username: req.user.username, appId, message: `${topic}: recorded ${saved} questions in user_new_questions for this user`, details: { topic, saved } });
-      const left = total - had.length - fresh.length;
-      if (left < BATCH && total < MAX_PER_TOPIC) fill(appId, topic, req.user.username);          // get the next batch ready
-      logger.info('newq.request', { username: req.user.username, appId, message: `${topic}: gave ${fresh.length}`, details: { topic, status: 'ok', given: fresh.length } });
+      const left = Math.max(0, candidates.length - fresh.length);
+      logger.info('newq.request', { username: req.user.username, appId, message: `${topic}: gave ${fresh.length} unsolved (${why}); ${saved} newly recorded in user_new_questions`, details: { topic, status: 'ok', given: fresh.length, for: why } });
       return res.json({ status: 'ok', total, remaining: Math.max(0, left), questions: fresh.map(q => ({ id: String(q._id), q: q.q, o: q.o, a: q.a, e: q.e || '', covers: q.covers || '', passage: q.passage || '', chart: q.chart || null, core: !!q.core })) });
     }
-    if (total >= MAX_PER_TOPIC) {
-      logger.info('newq.request', { username: req.user.username, appId, message: `${topic}: limit reached`, details: { topic, status: 'limit' } });
-      return res.json({ status: 'limit', message: `You've done all ${MAX_PER_TOPIC} new questions for this topic. That's the limit for each topic.` });
-    }
+    logger.info('newq.request', { username: req.user.username, appId, message: `${topic}: all ${total} solved (${why})`, details: { topic, status: 'empty', for: why } });
+    res.json({ status: 'empty', total, canFetch: total < MAX_PER_TOPIC,
+      message: total >= MAX_PER_TOPIC ? `You've solved all ${MAX_PER_TOPIC} questions for this topic. That's the limit for each topic.` : `You've solved all ${total} questions for this topic. Tap Get new questions for more.` });
+  });
+
+  // Ask Gemini for brand-new questions. Only allowed once this user has solved every question in the pool
+  // for the topic. New questions are checked against the whole pool so none repeats.
+  app.post('/api/new-questions/:appId/:topic/fetch', requireUser, async (req, res) => {
+    if (!(await checkParams(req, res))) return;
+    const { appId, topic } = req.params, userId = req.user.id;
+    const answered = (await UNQ.find({ userId, appId, topicId: topic, answeredAt: { $exists: true } }, { projection: { questionId: 1 } }).toArray()).map(x => x.questionId);
+    const total = await NQ.countDocuments({ appId, topicId: topic, status: { $ne: 'hidden' } });
+    const open = await NQ.countDocuments({ appId, topicId: topic, status: { $ne: 'hidden' }, _id: { $nin: answered } });
+    if (open > 0) return res.json({ status: 'unsolved', left: open, message: `You still have ${open} unsolved question${open === 1 ? '' : 's'} here. Solve them first; then you can get new ones.` });
+    if (total >= MAX_PER_TOPIC) return res.json({ status: 'limit', message: `You've solved all ${MAX_PER_TOPIC} questions for this topic. That's the limit for each topic.` });
     fill(appId, topic, req.user.username);
-    logger.info('newq.request', { username: req.user.username, appId, message: `${topic}: none ready, fetching`, details: { topic, status: 'pending' } });
-    res.json({ status: 'pending', message: 'New questions will be updated soon. Check back in a few minutes.' });
+    logger.info('newq.request', { username: req.user.username, appId, message: `${topic}: all ${total} solved; writing new questions`, details: { topic, status: 'pending' } });
+    res.json({ status: 'pending', message: 'Writing new questions. This takes a few minutes.' });
   });
 
   // Record this user's first answer to a new question.

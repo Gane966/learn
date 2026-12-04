@@ -65,20 +65,30 @@ In GitHub open `android/app/src/main/assets/config.js`, click the pencil icon, r
 This starts the APK build under **Actions**. Download **LineClear-apk**, unzip, install `app-debug.apk`
 on your phone, and sign in with the same username and password.
 
-## New questions (Practice tab)
-Each topic card has a **New questions** button. Questions come from a shared pool, so every question
-is generated once and reused by all users.
-- `new_questions`: the pool. One document per question (`appId`, `topic`, `q`, `o` (4 options), `a`, `e`,
-  `hash`, `source`, `createdAt`). Unique on `appId + topic + hash`, so the same question can't be stored twice;
-  near-duplicates (85% the same words) are also rejected. **At most 80 per topic.**
-- `user_new_questions`: which questions each user has received (`userId`, `questionId`, `topic`,
-  `assignedAt`) and their first answer (`chosen`, `correct`, `answeredAt`). Unique on `userId + questionId`.
+## Daily sets and the question bank (Today and Practice)
+**Daily sets.** A study day has 30 questions, all from that day's four topics, split like the exam
+(9 maths/science, 9 data analysis, 6 logic/reading, 6 mental reasoning). They come first from the question
+bank, picking questions you haven't solved (oldest first, so the checked core set comes before Gemini
+questions). Built-in questions fill in only if a topic's bank runs short or the server can't be reached.
+Revision of older topics happens on the weak-topic days, the mocks and in the mistake book. Weak-topic
+days use the bank the same way.
 
-When a user asks for new questions, the server hands out up to 10 they haven't had. If none are left,
-it replies "New questions will be updated soon" and starts a background job: Gemini searches the web
-for the current exam style, writes new original questions, a second pass re-solves each one and drops
-any whose answer doesn't match, and duplicates are rejected. Once a topic has 80 and the user has had
-them all, the app says the limit is reached.
+**Practice cards** show how many questions the topic has and how many you've solved, with one button:
+- **Practise · N left**: up to 10 of your unsolved questions.
+- **Get new questions**: appears only once you've solved every question in the topic. Gemini then writes
+  brand-new ones, checked against the whole pool so none repeats (about a minute or two).
+- At 80 questions a topic is full; after that only built-in extra practice is offered.
+
+Questions come from a shared pool, so every question is written once and reused by all users.
+- `new_questions`: the pool, one readable document per question, at most 80 per topic, no duplicates
+  (same text, or 85% the same words).
+- `user_new_questions`: which questions each user has received and their first answer (`yourAnswer`,
+  `result`, `answeredAt`). A question counts as **solved** once answered. Questions handed out but never
+  answered (a set left half way) are handed out again.
+
+Gemini only writes questions when someone taps **Get new questions**; nothing is written in the background.
+It searches the web for the current exam style, writes new original questions, a second pass re-solves
+each one and drops any whose answer doesn't match.
 
 Setup (free): get a key at **aistudio.google.com → Get API key → Create API key**, then add it as
 **GEMINI_API_KEY** in Render → your service → Environment. The server picks the newest Gemini Flash model
@@ -127,7 +137,7 @@ from outside the Play Store.
 `shared/core_questions.json` holds at least 10 hand-written questions for each of the 47 topics, spread across
 each topic's sub-topics (the `covers` field says which). The server loads them into `new_questions`
 (`source: "core-set"`) on startup; questions already in the database are left alone, so edits or `"hidden"`
-made in Atlas are kept. **New questions** hands out the core set first, then fetched questions.
+made in Atlas are kept. Daily sets and Practice hand out the core set first, then Gemini questions.
 Review → Question bank shows the count per topic.
 
 To change the core set: edit `tools/core/*.py`, run `python3 tools/core/build.py` (it re-checks every answer:
@@ -146,7 +156,7 @@ correctOption: "A"                        explanation: "95 ÷ 4 leaves 3, so 7³
 status:        "active"                   ← set to "hidden" to stop handing out a bad question
 appId, topicId, source, createdAt, hash   ← leave these as they are
 ```
-Edits take effect the next time someone taps **New questions**. `correctOption` must be A, B, C or D;
+Edits take effect the next time questions are handed out. `correctOption` must be A, B, C or D;
 a question with a broken edit is skipped and logged as `newq.bad_question`.
 
 **user_new_questions** (who received which question, and how they answered)
