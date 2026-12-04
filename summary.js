@@ -24,7 +24,9 @@ function buildSummary(state, username) {
   state = state || {};
   const days = Object.entries(state.days || {}).map(([day, r]) => ({
     day: Number(day), date: r.date || '', right: r.c || 0, wrong: r.w || 0,
-    unanswered: Math.max(0, (r.n || 0) - (r.c || 0) - (r.w || 0)), marks: r2(r.m || 0), outOf: r.n || 0
+    unanswered: Math.max(0, (r.n || 0) - (r.c || 0) - (r.w || 0)), marks: r2(r.m || 0), outOf: r.n || 0,
+    ...(r.s ? { timeMinutes: r2(r.s / 60), secondsPerAnswer: (r.c || 0) + (r.w || 0) ? Math.round(r.s / ((r.c || 0) + (r.w || 0))) : null } : {}),
+    ...(r.tp ? { byTopic: Object.entries(r.tp).map(([id, v]) => ({ topic: (TOPIC.get(id) || {}).name || id, right: v[0] || 0, wrong: v[1] || 0, left: v[2] || 0, timeMinutes: r2((v[3] || 0) / 60) })) } : {})
   })).sort((a, b) => a.day - b.day);
   let nextDay = 1; while (nextDay <= PLAN_DAYS && (state.days || {})[nextDay]) nextDay++;
   const topics = Object.entries(state.topic || {}).filter(([, v]) => Array.isArray(v) && v[0] > 0).map(([id, v]) => {

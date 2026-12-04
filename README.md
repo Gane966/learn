@@ -78,6 +78,12 @@ for every topic (one request); built-in questions only fill topics whose bank ha
 **Low-question warning (Today)**: if the next day's topics have fewer unsolved questions than the set needs,
 Today shows them with a **Get new questions** button, so the day doesn't fall back to repeated built-ins.
 
+**Route details**: tap a cleared day to see its marks, right/wrong/left, time taken (and seconds per
+question), and a bar per topic with right, wrong and left answers and the time spent on that topic. Saved in
+`progress.state.days[N]` as `s` (seconds) and `tp` (`{ topicId: [right, wrong, left, seconds] }`); readable in
+`progress.summary.days[].timeMinutes` and `byTopic`. Time only counts while the app is on screen.
+Days cleared before this was added show marks only.
+
 **Pace**: practice and daily sets show time used against exam pace (72 s per question), e.g. `12:30 / 36:00`.
 
 **Reporting a wrong question**: after answering (and in the answer review) there's a "Report it" link. Reports
