@@ -84,6 +84,12 @@ question), and a bar per topic with right, wrong and left answers and the time s
 `progress.summary.days[].timeMinutes` and `byTopic`. Time only counts while the app is on screen.
 Days cleared before this was added show marks only.
 
+**Where questions come from**: every set (days, revision, Practice, Weakest topics, mocks, final exam) takes
+questions from the database bank first. Built-in questions are used only when a topic's bank is fully solved,
+when signed out, or when the server can't be reached; the first question then says why, and every question
+shows a small "Question bank" or "Built-in question" tag. The app waits up to 75 s for the free Render server
+to wake ("Waking the server…") before falling back.
+
 **Pace**: practice and daily sets show time used against exam pace (72 s per question), e.g. `12:30 / 36:00`.
 
 **Reporting a wrong question**: after answering (and in the answer review) there's a "Report it" link. Reports

@@ -1451,8 +1451,14 @@ function vPractice(){if(HAS_API&&AU&&!NQS)loadNQ();
  if(SAMPLE){const opts=Object.keys(T).map(t=>`<option value="${t}">${T[t].name}</option>`).join('');h+=`<div class="card ai"><h3>New questions from Claude</h3><p class="fine">Claude writes 5 original exam-style questions on any topic.</p><div class="row"><select id="aiTopic" aria-label="Topic">${opts}</select><button class="btn sm" data-a="ai">Write 5 questions</button></div><p class="fine" id="aiMsg" role="status"></p></div>`;}
  for(const k of ['A','B','C','D']){if(PF!=='all'&&PF!==k)continue;h+=`<h2 class="sh s${k}">${SEC[k].name}<span>${SEC[k].marks} marks</span></h2><div class="tgrid">${BY[k].map(topicCard).join('')}</div>`;}
  return h+`</section>`;}
-function busy(b){if(!b)return;b.dataset.old=b.innerHTML;b.disabled=true;b.textContent='Getting your questions…';}
-function unbusy(b){if(!b||!b.isConnected||b.dataset.old===undefined)return;b.disabled=false;b.innerHTML=b.dataset.old;}
+function busy(b){if(!b)return;b.dataset.old=b.innerHTML;b.disabled=true;b.textContent='Getting your questions…';LIVEFAIL=false;
+ const tm=setTimeout(()=>{if(b.disabled&&b.isConnected)b.textContent='Waking the server (it sleeps when unused). Up to a minute…';},4000);b.dataset.tm=tm;}
+/* Says why a set has built-in questions (shown on its first question). */
+function srcNote(items){if(!(HAS_API&&AU))return '';const k=items.filter(it=>!it.ai).length;if(!k)return '';
+ if(LIVEFAIL)return `The server didn't answer, so ${k} of ${items.length} questions are built-in (they can repeat). Check your internet; the next set will use the question bank again.`;
+ const ts=[...new Set(items.filter(it=>!it.ai).map(it=>T[it.t]?T[it.t].name:it.t))];
+ return `${k} of ${items.length} questions are built-in because you've solved every bank question for ${ts.slice(0,3).join(', ')}${ts.length>3?' and more':''}. Get new questions for ${ts.length===1?'it':'them'} in Practice.`;}
+function unbusy(b){if(b&&b.dataset.tm)clearTimeout(+b.dataset.tm);if(!b||!b.isConnected||b.dataset.old===undefined)return;b.disabled=false;b.innerHTML=b.dataset.old;}
 async function practisePool(t,btn){const msg=$('#msg-'+t);busy(btn);if(msg){msg.textContent='';msg.className='tmsg';}
  try{const r=await api('/api/new-questions/'+APP_ID+'/'+t+'/next?n=10&for=practice',{method:'POST'});
   if(r.status==='ok'&&r.questions&&r.questions.length){NQS=null;startSession({kind:'fresh',title:T[t].name,items:r.questions.map(x=>({ai:{q:x.q,o:x.o,a:x.a,e:x.e,t,ai:true,nq:x.id,ps:x.passage||'',ch:x.chart||null,cv:x.covers||'',core:!!x.core}}))});return;}
@@ -1492,20 +1498,21 @@ function saveRun(){if(!Z)return;try{localStorage.setItem(RUN,JSON.stringify({kin
 function clearRun(){try{localStorage.removeItem(RUN);}catch(e){}}
 /* Questions for a topic: first the ones you haven't solved from the server's checked bank (never repeats),
    then built-in questions only if the bank runs short or the server can't be reached. */
+const WAKE_MS=75000;let LIVEFAIL=false;
 async function liveItems(t,n,u,why){let got=[];
- if(HAS_API&&AU&&navigator.onLine!==false){try{const r=await Promise.race([api('/api/new-questions/'+APP_ID+'/'+t+'/next?n='+n+'&for='+why,{method:'POST'}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),9000))]);
-  if(r&&r.status==='ok')got=r.questions.slice(0,n).map(x=>({ai:{q:x.q,o:x.o,a:x.a,e:x.e,t,ai:true,nq:x.id,ps:x.passage||'',ch:x.chart||null,cv:x.covers||'',core:!!x.core}}));}catch(e){}}
+ if(HAS_API&&AU&&navigator.onLine!==false){try{const r=await Promise.race([api('/api/new-questions/'+APP_ID+'/'+t+'/next?n='+n+'&for='+why,{method:'POST'}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),WAKE_MS))]);
+  if(r&&r.status==='ok')got=r.questions.slice(0,n).map(x=>({ai:{q:x.q,o:x.o,a:x.a,e:x.e,t,ai:true,nq:x.id,ps:x.passage||'',ch:x.chart||null,cv:x.covers||'',core:!!x.core}}));}catch(e){LIVEFAIL=true;}}
  return got.length<n?got.concat(pickItems(t,n-got.length,u)):got;}
 /* Swap built-in questions for unsolved bank questions on the same topic (one request), keeping the
    test's topic mix. Built-in questions stay only where a topic's bank has run out or the server can't be reached. */
 async function liveify(items,why){if(!(HAS_API&&AU&&navigator.onLine!==false))return items;const want={};items.forEach(it=>{if(!it.ai)want[it.t]=(want[it.t]||0)+1;});
- try{const r=await Promise.race([api('/api/new-questions/'+APP_ID+'/batch',{method:'POST',body:{want,for:why}}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),15000))]);
+ try{const r=await Promise.race([api('/api/new-questions/'+APP_ID+'/batch',{method:'POST',body:{want,for:why}}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),WAKE_MS))]);
   const pool={};for(const t in r.topics||{})pool[t]=(r.topics[t]||[]).map(x=>({ai:{q:x.q,o:x.o,a:x.a,e:x.e,t,ai:true,nq:x.id,ps:x.passage||'',ch:x.chart||null,cv:x.covers||'',core:!!x.core}}));
-  NQS=null;return items.map(it=>!it.ai&&pool[it.t]&&pool[it.t].length?pool[it.t].shift():it);}catch(e){return items;}}
+  NQS=null;return items.map(it=>!it.ai&&pool[it.t]&&pool[it.t].length?pool[it.t].shift():it);}catch(e){LIVEFAIL=true;return items;}}
 async function buildDayLive(d){const pl=dayPlan(d);if(!pl||!(HAS_API&&AU))return HAS_API&&AU?liveify(buildDay(d),'day'):buildDay(d);const u={};
  const parts=await Promise.all(pl.map(([t,n])=>liveItems(t,n,u,'day')));NQS=null;return [].concat(...parts);}
-async function startDay(d,again){const P=PLAN[d-1];if(P.type==='mock'){if(again)return startMock(P.kind);const it=await liveify(buildMock(P.kind),P.exam?'exam':'mock');startSession({kind:'day',day:d,mock:true,mkind:P.kind,title:`Day ${d}: ${P.title}`,items:it,minutes:MOCK[P.kind].min});return;}
- const items=await buildDayLive(d);startSession(again?{kind:'drill',title:`Day ${d} again`,items}:{kind:'day',day:d,title:`Day ${d}`,items});}
+async function startDay(d,again){const P=PLAN[d-1];if(P.type==='mock'){if(again)return startMock(P.kind);const it=await liveify(buildMock(P.kind),P.exam?'exam':'mock');startSession({kind:'day',day:d,mock:true,mkind:P.kind,title:`Day ${d}: ${P.title}`,items:it,note:srcNote(it),minutes:MOCK[P.kind].min});return;}
+ const items=await buildDayLive(d),note=srcNote(items);startSession(again?{kind:'drill',title:`Day ${d} again`,items,note}:{kind:'day',day:d,title:`Day ${d}`,items,note});}
 /* ---------- revision (optional, 10–20 questions from the last 7 study days) ---------- */
 function revWindow(){const ds=Object.keys(S.days).map(Number).sort((a,b)=>(S.days[b].date||'').localeCompare(S.days[a].date||'')||b-a).slice(0,7).sort((a,b)=>a-b);
  const topics=[...new Set(ds.flatMap(d=>PLAN[d-1]&&PLAN[d-1].type==='learn'?Object.values(PLAN[d-1].tp):[]))];
@@ -1513,7 +1520,7 @@ function revWindow(){const ds=Object.keys(S.days).map(Number).sort((a,b)=>(S.day
 function daysText(ds){if(!ds.length)return '';const run=ds.every((d,i)=>!i||d===ds[i-1]+1);return ds.length===1?`Day ${ds[0]}`:run?`Days ${ds[0]}–${ds[ds.length-1]}`:`Days ${ds.join(', ')}`;}
 async function startRevision(n,btn){const w=revWindow();busy(btn);const items=[],seen=new Set(),add=it=>{const k=it.ai?'q:'+it.ai.q:it.t+':'+it.seed;if(seen.has(k)||items.length>=n)return;seen.add(k);items.push(it);};
  let wrong=[],right=[];
- if(HAS_API&&AU){try{const [y,m,dd]=w.since.split('-').map(Number);const r=await Promise.race([api('/api/new-questions/'+APP_ID+'/revision?n='+n+'&since='+encodeURIComponent(new Date(y,m-1,dd).toISOString())),new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),9000))]);
+ if(HAS_API&&AU){try{const [y,m,dd]=w.since.split('-').map(Number);const r=await Promise.race([api('/api/new-questions/'+APP_ID+'/revision?n='+n+'&since='+encodeURIComponent(new Date(y,m-1,dd).toISOString())),new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),WAKE_MS))]);
   for(const x of r.questions||[]){const it={ai:{q:x.q,o:x.o,a:x.a,e:x.e,t:x.t,ai:true,nq:x.id,ps:x.passage||'',ch:x.chart||null,cv:x.covers||'',core:!!x.core}};(x.wasWrong?wrong:right).push(it);}}catch(e){}}
  const inWin=it=>{const t=it.ai?it.ai.t:it.t;return !w.topics.length||w.topics.includes(t);};
  wrong.forEach(add);S.mistakes.slice().reverse().filter(inWin).forEach(add);right.forEach(add);
@@ -1529,8 +1536,8 @@ function readyCard(d,label){if(!(HAS_API&&AU)||!d||d>N)return '';const pl=dayPla
 function revCard(){const w=revWindow();if(!w.days.length)return '';
  return `<div class="revcard"><div><h3>Revision <span class="opt">optional</span></h3><p class="fine">${daysText(w.days)}${w.days.length===7?' (your last 7 study days)':''}: questions you got wrong come first, then ones you got right. Doesn't change your streak.</p></div>
  <div class="revn" role="group" aria-label="Revision questions">${[10,15,20].map(k=>`<button class="btn ghost sm" data-a="revise" data-n="${k}">${k} questions</button>`).join('')}</div></div>`;}
-async function startMock(k,btn){busy(btn);const items=await liveify(buildMock(k),'mock');unbusy(btn);startSession({kind:'mock',mock:true,mkind:k,title:MOCK[k].title,items,minutes:MOCK[k].min});}
-function startDrill(t){startSession({kind:'drill',title:T[t].name,items:pickItems(t,t==='l_rc'?8:10,{})});}
+async function startMock(k,btn){busy(btn);const items=await liveify(buildMock(k),'mock');unbusy(btn);startSession({kind:'mock',mock:true,mkind:k,title:MOCK[k].title,items,note:srcNote(items),minutes:MOCK[k].min});}
+async function startDrill(t,btn){busy(btn);const items=await liveItems(t,t==='l_rc'?8:10,{},'practice');unbusy(btn);startSession({kind:'drill',title:T[t].name,items,note:srcNote(items)});}
 function startMistakes(){const it=S.mistakes.slice().sort(()=>Math.random()-.5).slice(0,20);startSession({kind:'mistakes',title:'Mistake book',items:it});}
 
 let tick=null;
@@ -1550,7 +1557,7 @@ function renderQ(){const q=Z.qs[Z.i],n=Z.qs.length,j0=Z.ans[Z.i],sh=Z.shown[Z.i]
  $('#quiz').innerHTML=`<div class="qh"><button class="ib" data-a="close" aria-label="Close">${IC.x}</button><div class="qt">${esc(Z.title)}</div>${Z.mock?`<button class="ib" data-a="pal" aria-label="All questions">${IC.grid}</button>`:''}<div class="tm" id="tm"></div></div>
  <div class="qp"><i style="width:${((Z.i+1)/n*100).toFixed(1)}%"></i></div>
  <div class="qb" id="qb"><div class="qm"><span>Question ${Z.i+1} of ${n}</span><span class="tag s${sec}">${tp?tp.name:'Claude question'}</span></div>
- ${q.cv?`<p class="cov">${q.core?'Core set · ':''}Covers: ${esc(q.cv)}</p>`:''}${qPassage(q)?(()=>{const same=Z.i>0&&qPassage(Z.qs[Z.i-1])===qPassage(q)&&(q.ai||Z.qs[Z.i-1].pi===q.pi);return `<details class="psg" ${same?'':'open'}><summary>${same?'Passage (same as the last question)':'Passage'}</summary><div class="ptx">${qPassage(q)}</div></details>`;})():''}${qVisual(q)?`<div class="vis">${qVisual(q)}</div>`:''}
+ ${Z.note&&Z.i===0?`<p class="tmsg warn">${esc(Z.note)}</p>`:''}${q.ai?`<p class="cov">Question bank${q.core?' · core set':''}${q.cv?` · Covers: ${esc(q.cv)}`:''}</p>`:(HAS_API&&AU?'<p class="cov">Built-in question</p>':'')}${qPassage(q)?(()=>{const same=Z.i>0&&qPassage(Z.qs[Z.i-1])===qPassage(q)&&(q.ai||Z.qs[Z.i-1].pi===q.pi);return `<details class="psg" ${same?'':'open'}><summary>${same?'Passage (same as the last question)':'Passage'}</summary><div class="ptx">${qPassage(q)}</div></details>`;})():''}${qVisual(q)?`<div class="vis">${qVisual(q)}</div>`:''}
  <div class="qx" id="qx"></div><div class="opts">${opt}</div><div id="fb"></div></div>
  <div class="qf">${foot}</div>${Z.mock&&Z.pal?palette():''}`;
  if(q.ai){$('#qx').textContent=q.q;$('#qx').classList.add('pre');}else $('#qx').innerHTML=q.q;
@@ -1608,7 +1615,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  if(a==='day'){busy(b);await startDay(+b.dataset.d);unbusy(b);}
  else if(a==='peek'){await ask(`Day ${b.dataset.d} unlocks once the days before it are cleared. Its topics are already open in Practice.`,'OK',null);}
  else if(a==='redo'){busy(b);await startDay(+b.dataset.d,true);unbusy(b);}
- else if(a==='drill')startDrill(b.dataset.t);
+ else if(a==='drill')startDrill(b.dataset.t,b);
  else if(a==='pf'){PF=b.dataset.k;render(true);}
  else if(a==='newq'){fetchNew(b.dataset.t,b);}
  else if(a==='pool'){practisePool(b.dataset.t,b);}
