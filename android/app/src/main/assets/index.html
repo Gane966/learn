@@ -309,6 +309,9 @@ h3{font-size:1rem;margin-bottom:6px}
 .pform label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:.9rem}.pform.col .btn{align-self:flex-start}
 .fmsg{flex-basis:100%;margin:2px 0 0;font-size:.88rem;font-weight:700}.fmsg:empty{display:none}.fmsg.ok{color:var(--go)}.fmsg.bad{color:var(--stop)}
 .dsum{cursor:pointer;font-family:var(--fd);font-weight:800}
+.revcard{margin-top:16px;padding:14px 16px;border:1.5px dashed var(--ln);border-radius:12px;background:var(--sf)}
+.revcard h3{margin:0 0 4px}.revcard .fine{margin:0}.revcard .opt{font-size:.75rem;font-weight:700;color:var(--mut);border:1px solid var(--ln);border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.revn{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.revn .btn{flex:1;min-width:0}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 @media (prefers-reduced-motion:reduce){.sig.anim .lamp{animation:none}}
@@ -1344,12 +1347,12 @@ function vToday(){const done=dayDoneToday();const nd=nextDay();const st=streak()
  ${updateBanner()}${errBanner()}${run?`<div class="resume"><div><b>Unfinished set</b><span>${esc(run.title)}: question ${run.i+1} of ${run.items.length}</span></div><button class="btn sm" data-a="resume">Resume</button></div>`:''}
  <div class="t-side"><div class="boardwrap"><div class="board"><div class="hi">दिन ${d}</div><div class="en">Day ${d}</div><div class="sub">${P.exam?'Final exam: 100 questions, 2 hours':`${left} day${left===1?'':'s'} left on the line`}</div></div><div class="posts"><span></span><span></span></div></div>
  <div class="streak"><span class="lamp ${done?'go':(st?'amber':'off')}"></span><div><b>${st}-day streak</b><span>${done?'Signal green for today.':(st?'Clear today\'s set to keep it.':'Clear today\'s set to start one.')} Best: ${S.best}</span></div></div></div>
- <div class="t-main"><h2>${P.type==='learn'?(P.rev?'Today\'s line: revision':'Today\'s line'):P.title}</h2>${topics}${cta}</div>
+ <div class="t-main"><h2>${P.type==='learn'?(P.rev?'Today\'s line: revision':'Today\'s line'):P.title}</h2>${topics}${cta}${revCard()}</div>
  <div class="card proj"><h3>Projected score</h3>${pr?`<div class="pnum"><b>${f2(pr.m)}</b><span>/ 100</span></div><div class="bars">${['A','B','C','D'].map(k=>`<div class="br s${k}"><span>${SEC[k].short}</span><i><em style="width:${Math.round((pr.sec[k].ac||0)*100)}%"></em></i><small>${pr.sec[k].a?Math.round(pr.sec[k].ac*100)+'%':'—'}</small></div>`).join('')}</div>
  <p class="fine">From your accuracy so far, if you attempt every question.${lastM?` Last full mock: ${f2(lastM.m)}.`:''} A score of 98 leaves room for one wrong answer at most, so aim for 99% accuracy before the exam.</p>`:`<p class="fine">Answer 20 questions to see an estimate. A score of 98 with −⅓ marking leaves room for one wrong answer at most.</p>`}</div>
  ${HAS_API&&AU?`<p class="fine sync">${esc(AU.n||AU.u)}: ${syncText()}</p>`:(syncNote?`<p class="fine sync">${syncNote}</p>`:'')}</section>`;}
 
-function vRoute(){const nd=nextDay();let h=`<section class="wrap"><h1>Your 40-day line</h1><p class="lead">Days 1–30 teach every topic once, with earlier topics mixed back in. Days 31–40 are tests and repair. Day 41 is the final exam: 2 hours, 100 questions.</p><ol class="route">`;
+function vRoute(){const nd=nextDay();let h=`<section class="wrap"><h1>Your 40-day line</h1><p class="lead">Days 1–30 teach every topic, 30 questions a day; an optional revision set on Today covers your last 7 days. Days 31–40 are tests and repair. Day 41 is the final exam: 2 hours, 100 questions.</p><ol class="route">`;
  for(let d=1;d<=N;d++){if(d===1)h+=`<li class="grp">Learn and practise</li>`;if(d===31)h+=`<li class="grp">Test and repair</li>`;if(PLAN[d-1].exam)h+=`<li class="grp">Exam day</li>`;const r=S.days[d];const cls=r?'done':(d===nd?'now':'');const P=PLAN[d-1];
   h+=`<li class="stn ${cls}"><span class="node"></span><button class="sb" data-a="${r?'redo':(d===nd?'day':'peek')}" data-d="${d}"><b>Day ${d}${P.exam?' · Final exam':P.type==='mock'?' · Test':''}</b><span>${dayLabel(d)}</span>${r?`<small>Cleared ${nice(r.date)}: ${f2(r.m)} / ${r.n} marks</small>`:(d===nd?'<small>Next stop</small>':'')}</button></li>`;}
  return h+`</ol></section>`;}
@@ -1432,6 +1435,23 @@ async function buildDayLive(d){const pl=dayPlan(d);if(!pl||!(HAS_API&&AU))return
  const parts=await Promise.all(pl.map(([t,n])=>liveItems(t,n,u,'day')));NQS=null;return [].concat(...parts);}
 async function startDay(d,again){const P=PLAN[d-1];if(P.type==='mock'){if(again)return startMock(P.kind);const it=buildMock(P.kind);startSession({kind:'day',day:d,mock:true,mkind:P.kind,title:`Day ${d}: ${P.title}`,items:it,minutes:MOCK[P.kind].min});return;}
  const items=await buildDayLive(d);startSession(again?{kind:'drill',title:`Day ${d} again`,items}:{kind:'day',day:d,title:`Day ${d}`,items});}
+/* ---------- revision (optional, 10–20 questions from the last 7 study days) ---------- */
+function revWindow(){const ds=Object.keys(S.days).map(Number).sort((a,b)=>(S.days[b].date||'').localeCompare(S.days[a].date||'')||b-a).slice(0,7).sort((a,b)=>a-b);
+ const topics=[...new Set(ds.flatMap(d=>PLAN[d-1]&&PLAN[d-1].type==='learn'?Object.values(PLAN[d-1].tp):[]))];
+ const since=ds.length?ds.map(d=>S.days[d].date).sort()[0]:today();return {days:ds,topics,since};}
+function daysText(ds){if(!ds.length)return '';const run=ds.every((d,i)=>!i||d===ds[i-1]+1);return ds.length===1?`Day ${ds[0]}`:run?`Days ${ds[0]}–${ds[ds.length-1]}`:`Days ${ds.join(', ')}`;}
+async function startRevision(n,btn){const w=revWindow();busy(btn);const items=[],seen=new Set(),add=it=>{const k=it.ai?'q:'+it.ai.q:it.t+':'+it.seed;if(seen.has(k)||items.length>=n)return;seen.add(k);items.push(it);};
+ let wrong=[],right=[];
+ if(HAS_API&&AU){try{const [y,m,dd]=w.since.split('-').map(Number);const r=await Promise.race([api('/api/new-questions/'+APP_ID+'/revision?n='+n+'&since='+encodeURIComponent(new Date(y,m-1,dd).toISOString())),new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),9000))]);
+  for(const x of r.questions||[]){const it={ai:{q:x.q,o:x.o,a:x.a,e:x.e,t:x.t,ai:true,nq:x.id,ps:x.passage||'',ch:x.chart||null,cv:x.covers||'',core:!!x.core}};(x.wasWrong?wrong:right).push(it);}}catch(e){}}
+ const inWin=it=>{const t=it.ai?it.ai.t:it.t;return !w.topics.length||w.topics.includes(t);};
+ wrong.forEach(add);S.mistakes.slice().reverse().filter(inWin).forEach(add);right.forEach(add);
+ const tps=w.topics.length?w.topics:weakest(6).length?weakest(6):Object.keys(T);const u={};let g=0;
+ while(items.length<n&&g++<200)add(pickItems(tps[g%tps.length],1,u)[0]);
+ unbusy(btn);startSession({kind:'revision',title:`Revision: ${daysText(w.days)||'recent topics'}`,items:items.sort(()=>Math.random()-.5)});}
+function revCard(){const w=revWindow();if(!w.days.length)return '';
+ return `<div class="revcard"><div><h3>Revision <span class="opt">optional</span></h3><p class="fine">${daysText(w.days)}${w.days.length===7?' (your last 7 study days)':''}: questions you got wrong come first, then ones you got right. Doesn't change your streak.</p></div>
+ <div class="revn" role="group" aria-label="Revision questions">${[10,15,20].map(k=>`<button class="btn ghost sm" data-a="revise" data-n="${k}">${k} questions</button>`).join('')}</div></div>`;}
 function startMock(k){startSession({kind:'mock',mock:true,mkind:k,title:MOCK[k].title,items:buildMock(k),minutes:MOCK[k].min});}
 function startDrill(t){startSession({kind:'drill',title:T[t].name,items:pickItems(t,t==='l_rc'?8:10,{})});}
 function startMistakes(){const it=S.mistakes.slice().sort(()=>Math.random()-.5).slice(0,20);startSession({kind:'mistakes',title:'Mistake book',items:it});}
@@ -1512,6 +1532,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='pf'){PF=b.dataset.k;render(true);}
  else if(a==='newq'){fetchNew(b.dataset.t,b);}
  else if(a==='pool'){practisePool(b.dataset.t,b);}
+ else if(a==='revise'){startRevision(+b.dataset.n,b);}
  else if(a==='mock')startMock(b.dataset.k);
  else if(a==='mistakes')startMistakes();
  else if(a==='ai')aiSet();

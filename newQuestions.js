@@ -547,6 +547,28 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
       message: total >= MAX_PER_TOPIC ? `You've solved all ${MAX_PER_TOPIC} questions for this topic. That's the limit for each topic.` : `You've solved all ${total} questions for this topic. Tap Get new questions for more.` });
   });
 
+  // Revision: questions this user answered since `since` (the start of their last 7 study days),
+  // wrong answers first, then right ones, newest first. Doesn't change what counts as solved.
+  app.get('/api/new-questions/:appId/revision', requireUser, async (req, res) => {
+    if (!(await checkParams(req, res))) return;
+    const appId = req.params.appId, userId = req.user.id;
+    const n = Math.max(1, Math.min(20, Number(req.query.n) || 20));
+    let since = new Date(String(req.query.since || ''));
+    if (isNaN(since)) since = new Date(Date.now() - 7 * 864e5);
+    const rows = await UNQ.find({ userId, appId, answeredAt: { $gte: since } }, { projection: { questionId: 1, result: 1, answeredAt: 1, yourAnswer: 1 } }).toArray();
+    rows.sort((x, y) => (x.result === 'wrong' ? 0 : 1) - (y.result === 'wrong' ? 0 : 1) || y.answeredAt - x.answeredAt);
+    const pick = rows.slice(0, n * 2);
+    const docs = new Map((await NQ.find({ _id: { $in: pick.map(r => r.questionId) }, status: { $ne: 'hidden' } }).toArray()).map(d => [String(d._id), d]));
+    const out = [];
+    for (const r of pick) {
+      const d = docs.get(String(r.questionId)); if (!d || out.length >= n) continue;
+      const q = fromDoc(d); if (!usable(q)) continue;
+      out.push({ id: String(d._id), t: d.topicId, q: q.q, o: q.o, a: q.a, e: q.e || '', covers: q.covers || '', passage: q.passage || '', chart: q.chart || null, core: !!q.core, wasWrong: r.result === 'wrong' });
+    }
+    logger.info('newq.revision', { username: req.user.username, appId, message: `revision: ${out.length} questions answered since ${since.toISOString().slice(0, 10)} (${out.filter(x => x.wasWrong).length} were wrong)` });
+    res.json({ questions: out, answeredInWindow: rows.length });
+  });
+
   // Ask Gemini for brand-new questions. Only allowed once this user has solved every question in the pool
   // for the topic. New questions are checked against the whole pool so none repeats.
   app.post('/api/new-questions/:appId/:topic/fetch', requireUser, async (req, res) => {

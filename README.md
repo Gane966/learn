@@ -70,8 +70,12 @@ on your phone, and sign in with the same username and password.
 (9 maths/science, 9 data analysis, 6 logic/reading, 6 mental reasoning). They come first from the question
 bank, picking questions you haven't solved (oldest first, so the checked core set comes before Gemini
 questions). Built-in questions fill in only if a topic's bank runs short or the server can't be reached.
-Revision of older topics happens on the weak-topic days, the mocks and in the mistake book. Weak-topic
-days use the bank the same way.
+Weak-topic days use the bank the same way.
+
+**Revision (optional, on Today)**: 10, 15 or 20 questions from your last 7 study days (a rolling window:
+on Day 10 it covers Days 4–10). Order of picking: bank questions you got wrong in that window, then
+mistake-book questions from those days' topics, then bank questions you got right, then built-in questions
+on those topics to make up the number. Shuffled; doesn't count towards the streak or change what's solved.
 
 **Practice cards** show how many questions the topic has and how many you've solved, with one button:
 - **Practise · N left**: up to 10 of your unsolved questions.
