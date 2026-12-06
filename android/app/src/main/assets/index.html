@@ -127,7 +127,7 @@ h3{font-size:1rem;margin-bottom:6px}
 .qb{flex:1;overflow:auto;padding:16px 18px 24px;max-width:640px;width:100%;margin:0 auto;-webkit-overflow-scrolling:touch}
 .qm{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:.85rem;color:var(--mut);margin-bottom:10px}
 .tag{border-left:4px solid var(--sec);padding:1px 8px;background:var(--sf);border-radius:3px;color:var(--ink);font-size:.8rem}
-.qx{font-size:1.06rem;margin:6px 0 14px}.pre{white-space:pre-wrap}
+.qx{font-size:1.16rem;line-height:1.6;margin:8px 0 16px;max-width:68ch}.pre{white-space:pre-wrap}
 .psg{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:8px 12px;margin-bottom:12px}
 .psg summary{cursor:pointer;font-weight:700;color:var(--rail)}.ptx{font-size:.95rem;line-height:1.65;margin-top:6px;max-width:68ch}
 .vis{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:10px;margin-bottom:12px;overflow-x:auto}
@@ -144,7 +144,7 @@ h3{font-size:1rem;margin-bottom:6px}
 .opts{display:grid;gap:9px}
 .op{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;background:var(--sf);border:1.5px solid var(--ln);border-radius:12px;padding:12px 14px;min-height:52px;cursor:pointer}
 .ol{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.85rem;background:var(--sf2)}
-.ot{padding-top:1px}
+.ot{padding-top:1px;font-size:1.04rem;line-height:1.5}
 .op.sel{border-color:var(--rail);background:var(--sf2)}.op.sel .ol{background:var(--rail);color:var(--onrail)}
 .op.ok{border-color:var(--go);background:var(--goT)}.op.ok .ol{background:var(--go);color:#fff}
 .op.no{border-color:var(--stop);background:var(--stopT)}.op.no .ol{background:var(--stop);color:#fff}
@@ -328,6 +328,32 @@ h3{font-size:1rem;margin-bottom:6px}
 .rlab{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.88rem}.rlab span{color:var(--mut);font-variant-numeric:tabular-nums}
 .rbar{display:flex;gap:2px;height:12px;margin-top:5px}.rbar i{display:block;height:100%}.rbar i:first-child{border-radius:4px 0 0 4px}.rbar i:last-child{border-radius:0 4px 4px 0}.rbar i:only-child{border-radius:4px}
 .rdet>.btn{margin-top:12px}
+.ticket{display:flex;gap:12px;align-items:center;margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--goT);color:var(--ink);text-decoration:none}
+.ticket b{display:block}.ticket span span{display:block;font-size:.88rem;color:var(--mut)}.ticket:hover b{text-decoration:underline}
+.trk{margin-top:14px;background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:14px 16px 12px}
+.trk-n{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;align-items:end}
+.trk-n div{display:flex;flex-direction:column}.trk-n b{font-family:var(--fd);font-weight:800;font-size:1.6rem;line-height:1}.trk-n span{font-size:.8rem;color:var(--mut);margin-top:3px}
+.trk-s{position:relative;padding-left:22px}.trk-s .lamp{position:absolute;left:0;top:6px}.trk-s b{font-size:2.2rem}
+.rails{position:relative;display:flex;justify-content:space-between;gap:3px;margin:16px 0 4px;padding:0 4px;height:34px}
+.rails::before,.rails::after{content:"";position:absolute;left:0;right:0;height:3px;background:var(--mut);opacity:.55;border-radius:2px;z-index:1}
+.rails::before{top:9px}.rails::after{bottom:9px}
+.sl{flex:1;max-width:16px;border-radius:2px;background:var(--sf2);box-shadow:inset 0 0 0 1.5px var(--ln)}
+.sl.on{background:var(--rail);box-shadow:none}.sl.on.today{background:var(--go)}
+.sl.off{background:transparent;box-shadow:inset 0 0 0 1.5px var(--ln);opacity:.7}
+.sl.now{background:transparent;box-shadow:inset 0 0 0 2px var(--amber)}
+.trk-x{display:flex;justify-content:space-between;font-size:.75rem;color:var(--mut)}
+.trk-m{margin:8px 0 0;font-size:.92rem}
+.lsub{margin:-4px 0 12px}
+.lessons{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.lessons>li{background:var(--sf);border:1px solid var(--ln);border-radius:12px;border-left:6px solid var(--sec);overflow:hidden}
+.lessons summary{list-style:none;cursor:pointer;padding:13px 14px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.lessons summary::-webkit-details-marker{display:none}
+.ln-h{display:flex;flex-direction:column;min-width:0;flex:1}.lessons .ts,.lessons .tn{white-space:normal;overflow:visible;text-overflow:clip}.lessons .tn{font-family:var(--fd);font-weight:800;font-size:1.08rem}.lessons .ts{font-size:.82rem;color:var(--mut)}
+.ln-k{flex:none;font-size:.82rem;font-weight:700;color:var(--sec);border:1.5px solid currentColor;border-radius:999px;padding:3px 10px}
+.lessons details[open] .ln-k{background:var(--sec);color:var(--sf);border-color:var(--sec)}
+.kp{margin:0;padding:4px 18px 14px 34px;font-size:1rem;line-height:1.65;max-width:68ch}.kp li{margin:6px 0}.kp li::marker{color:var(--sec)}
+.fcov{margin:4px 0 0;font-size:.85rem;color:var(--mut)}
+.ahead{margin:16px 0 8px;font-size:.92rem;color:var(--mut)}
 .readyc{margin-top:16px;border-color:var(--board)}.readyc h3{margin:0 0 4px}
 .rlist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}.rlist li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;border-top:1px solid var(--ln);padding-top:8px}
 .rlist li div b{display:block}.rlist li div span{font-size:.85rem;color:var(--mut)}.rlist .tmsg,.rlist .tstep{flex-basis:100%;margin:0}
@@ -1338,7 +1364,7 @@ function updateBanner(){if(!UPD)return '';return `<a class="update" href="${esc(
 /* ---------- derived ---------- */
 function streak(){const set=new Set(S.dates);let d=today();if(!set.has(d))d=dAdd(d,-1);let n=0;while(set.has(d)){n++;d=dAdd(d,-1);}return n;}
 function nextDay(){for(let d=1;d<=N;d++)if(!S.days[d])return d;return N+1;}
-function dayDoneToday(){for(const d in S.days)if(S.days[d].date===today())return +d;return 0;}
+function dayDoneToday(){let x=0;for(const d in S.days)if(S.days[d].date===today())x=Math.max(x,+d);return x;}
 function acc(t){const r=S.topic[t];return r&&r[0]?r[1]/r[0]:null;}
 function projected(){const sec={A:[0,0],B:[0,0],C:[0,0],D:[0,0]};let att=0;for(const t in S.topic){if(!T[t])continue;const [a,c]=S.topic[t];sec[T[t].sec][0]+=a;sec[T[t].sec][1]+=c;att+=a;}
  if(att<20)return null;let m=0;const out={};for(const k in sec){const [a,c]=sec[k];const ac=a?c/a:0;out[k]={a,ac};m+=a?SEC[k].marks*(ac-(1-ac)/3):0;}return {m:Math.max(0,m),sec:out};}
@@ -1383,20 +1409,33 @@ function pushWidget(){try{if(!window.LineClearNative)return;const ds=(S.dates||[
 window.addEventListener('hashchange',()=>{if(!Z)render();});
 
 function runSaved(){try{const r=localStorage.getItem(RUN);return r?JSON.parse(r):null;}catch(e){return null;}}
+/* Streak as a stretch of track: one sleeper per day for the last 14 days. */
+function trackCard(st,done){const set=new Set(S.dates),t=today(),best=Math.max(S.best||0,st),days=[...Array(14)].map((_,i)=>dAdd(t,i-13));
+ const nice2=k=>new Date(k+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+ const sl=days.map(k=>{const on=set.has(k),now=k===t;return `<i class="sl ${on?'on':now?'now':'off'}${now?' today':''}" title="${new Date(k+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}: ${on?'studied':now?'not yet':'missed'}"></i>`;}).join('');
+ const studied=days.filter(k=>set.has(k)).length,last=[...set].filter(k=>k<t).sort().pop();
+ let msg;
+ if(!st)msg=last?`Your last run ended on ${nice2(last)}. Clear today's set to start a new one.`:"Clear today's set to start your first run.";
+ else if(st>=best)msg=st===1?(best>1?'':(done?'Day one of your run. Come back tomorrow to make it two.':'')):`Your best run yet.${done?'':" Clear today's set to keep it going."}`;
+ if(st&&best>st){const k=best-st+1;msg=`${k} more day${k===1?'':'s'} beats your best of ${best}.${done?'':" Clear today's set to keep this run alive."}`;}
+ if(st===1&&best<=1&&!msg)msg=done?'Day one of your run. Come back tomorrow to make it two.':"Clear today's set to keep it going.";
+ return `<div class="trk"><div class="trk-n"><div class="trk-s"><span class="lamp ${done?'go':(st?'amber':'off')}"></span><b>${st}</b><span>day streak</span></div><div><b>${best}</b><span>best streak</span></div><div><b>${studied}</b><span>of the last 14 days</span></div></div>
+ <div class="rails" role="img" aria-label="Last 14 days: studied on ${studied}${done?', including today':''}">${sl}</div><div class="trk-x"><span>${nice2(days[0])}</span><span>Today</span></div>${msg?`<p class="trk-m">${msg}</p>`:''}</div>`;}
 function vToday(){const done=dayDoneToday();const nd=nextDay();const st=streak();const run=runSaved();
  if(nd>N){const fx=S.days[N];return `<section class="wrap"><div class="boardwrap"><div class="board"><div class="hi">लाइन क्लियर</div><div class="en">Line clear</div><div class="sub">40-day plan and final exam complete</div></div><div class="posts"><span></span><span></span></div></div>
  <p class="lead">Final exam score: <b>${fx?f2(fx.m):'—'} / 100</b>. Keep taking a full mock every other day until the real exam and keep the mistake book empty.</p><div class="row"><a class="btn" href="#mocks">Take a full mock</a><a class="btn ghost" href="#review">Open mistake book</a></div></section>`;}
- const d=done||nd;const P=PLAN[d-1];const left=N-(done?d:d-1);
- let topics='';if(P.type==='learn'){topics=`<ul class="tlist">${['A','B','C','D'].map(k=>{const t=P.tp[k];return `<li class="s${k}"><details><summary><span class="tn">${T[t].name}</span><span class="ts">${SEC[k].short}</span></summary><div class="notes">${T[t].notes}</div></details></li>`;}).join('')}</ul>`;}
+ const d=nd;const P=PLAN[d-1];const left=N-(d-1);const dr=done?S.days[done]:null;
+ let topics='';if(P.type==='learn'){topics=`<ul class="lessons">${['A','B','C','D'].map(k=>{const t=P.tp[k],pts=T[t].notes.split('<br>').filter(x=>x.trim());
+  return `<li class="s${k}"><details><summary><span class="ln-h"><span class="tn">${T[t].name}</span><span class="ts">${SEC[k].name} · ${DAYN[k]} questions</span></span><span class="ln-k">Key points (${pts.length})</span></summary><ul class="kp">${pts.map(x=>`<li>${x}</li>`).join('')}</ul></details></li>`;}).join('')}</ul>`;}
  else topics=`<p class="lead">${P.exam?'A full 100-question paper in 2 hours, marked exactly like the CBT: +1 right, −⅓ wrong, 0 if left. Sit it in one go, at the time of day your real exam starts, with no breaks and no notes.':P.type==='mock'?`${MOCK[P.kind].n} questions in ${MOCK[P.kind].min} minutes, exam rules: +1 right, −⅓ wrong.`:P.type==='weak'?'30 questions from the topics where your accuracy is lowest.':'30 mixed questions across all four sections.'}</p>`;
- const cta=done?`<div class="cleared"><span class="lamp go big"></span><div><b>Day ${d} cleared.</b> ${d<N?(PLAN[d].exam?`Your final exam is ready tomorrow.`:`Day ${d+1} is ready tomorrow and keeps your streak going.`):''}</div></div>${d<N?`<button class="btn ghost" data-a="day" data-d="${d+1}">${PLAN[d]&&PLAN[d].exam?'Start the final exam now':`Start day ${d+1} early`}</button>`:''}`
-  :`<button class="btn" data-a="day" data-d="${d}">${P.type==='mock'?(P.exam?'Start the final exam':`Start ${P.title.toLowerCase().startsWith('full')?P.title.toLowerCase():'the test'}`):`Start day ${d}: 30 questions`}</button>`;
+ const cta=`${done?`<p class="ahead">You've already studied today, so Day ${d} won't add to your streak. Go ahead if you have time; clear a set tomorrow to keep the streak growing.</p>`:''}<button class="btn" data-a="day" data-d="${d}">${P.type==='mock'?(P.exam?'Start the final exam':`Start ${P.title.toLowerCase().startsWith('full')?P.title.toLowerCase():'the test'}`):`Start day ${d}: 30 questions`}</button>`;
  const pr=projected();const lastM=S.mocks.filter(m=>m.kind==='full').slice(-1)[0];
  return `<section class="wrap wide today">
  ${updateBanner()}${errBanner()}${run?`<div class="resume"><div><b>Unfinished set</b><span>${esc(run.title)}: question ${run.i+1} of ${run.items.length}</span></div><button class="btn sm" data-a="resume">Resume</button></div>`:''}
  <div class="t-side"><div class="boardwrap"><div class="board"><div class="hi">दिन ${d}</div><div class="en">Day ${d}</div><div class="sub">${P.exam?'Final exam: 100 questions, 2 hours':`${left} day${left===1?'':'s'} left on the line`}</div></div><div class="posts"><span></span><span></span></div></div>
- <div class="streak"><span class="lamp ${done?'go':(st?'amber':'off')}"></span><div><b>${st}-day streak</b><span>${done?'Signal green for today.':(st?'Clear today\'s set to keep it.':'Clear today\'s set to start one.')} Best: ${S.best}</span></div></div></div>
- <div class="t-main"><h2>${P.type==='learn'?(P.rev?'Today\'s line: revision':'Today\'s line'):P.title}</h2>${topics}${cta}${done?readyCard(nextDay(),`Day ${nextDay()}`):readyCard(d,`Day ${d}`)}${revCard()}</div>
+ ${dr?`<a class="ticket" href="#route"><span class="lamp go"></span><span><b>Day ${done} cleared today</b><span>${f2(dr.m)} / ${dr.n} marks${dr.s?` in ${fmtSec(dr.s)}`:''}. See the breakdown on the Route.</span></span></a>`:''}
+ ${trackCard(st,done)}</div>
+ <div class="t-main"><h2>${P.type==='learn'?`Day ${d} topics${P.rev?' (revision)':''}`:P.title}</h2>${P.type==='learn'?'<p class="fine lsub">Read the key points first, then take the 30 questions.</p>':''}${topics}${cta}${readyCard(d,`Day ${d}`)}${revCard()}</div>
  <div class="card proj"><h3>Projected score</h3>${pr?`<div class="pnum"><b>${f2(pr.m)}</b><span>/ 100</span></div><div class="bars">${['A','B','C','D'].map(k=>`<div class="br s${k}"><span>${SEC[k].short}</span><i><em style="width:${Math.round((pr.sec[k].ac||0)*100)}%"></em></i><small>${pr.sec[k].a?Math.round(pr.sec[k].ac*100)+'%':'—'}</small></div>`).join('')}</div>
  <p class="fine">From your accuracy so far, if you attempt every question.${lastM?` Last full mock: ${f2(lastM.m)}.`:''} A score of 98 leaves room for one wrong answer at most, so aim for 99% accuracy before the exam.</p>`:`<p class="fine">Answer 20 questions to see an estimate. A score of 98 with −⅓ marking leaves room for one wrong answer at most.</p>`}</div>
  ${HAS_API&&AU?`<p class="fine sync">${esc(AU.n||AU.u)}: ${syncText()}</p>`:(syncNote?`<p class="fine sync">${syncNote}</p>`:'')}</section>`;}
@@ -1557,7 +1596,7 @@ function renderQ(){const q=Z.qs[Z.i],n=Z.qs.length,j0=Z.ans[Z.i],sh=Z.shown[Z.i]
  $('#quiz').innerHTML=`<div class="qh"><button class="ib" data-a="close" aria-label="Close">${IC.x}</button><div class="qt">${esc(Z.title)}</div>${Z.mock?`<button class="ib" data-a="pal" aria-label="All questions">${IC.grid}</button>`:''}<div class="tm" id="tm"></div></div>
  <div class="qp"><i style="width:${((Z.i+1)/n*100).toFixed(1)}%"></i></div>
  <div class="qb" id="qb"><div class="qm"><span>Question ${Z.i+1} of ${n}</span><span class="tag s${sec}">${tp?tp.name:'Claude question'}</span></div>
- ${Z.note&&Z.i===0?`<p class="tmsg warn">${esc(Z.note)}</p>`:''}${q.ai?`<p class="cov">Question bank${q.core?' · core set':''}${q.cv?` · Covers: ${esc(q.cv)}`:''}</p>`:(HAS_API&&AU?'<p class="cov">Built-in question</p>':'')}${qPassage(q)?(()=>{const same=Z.i>0&&qPassage(Z.qs[Z.i-1])===qPassage(q)&&(q.ai||Z.qs[Z.i-1].pi===q.pi);return `<details class="psg" ${same?'':'open'}><summary>${same?'Passage (same as the last question)':'Passage'}</summary><div class="ptx">${qPassage(q)}</div></details>`;})():''}${qVisual(q)?`<div class="vis">${qVisual(q)}</div>`:''}
+ ${Z.note&&Z.i===0?`<p class="tmsg warn">${esc(Z.note)}</p>`:''}${q.ai?`<p class="cov">Question bank${q.core?' · core set':''}</p>`:(HAS_API&&AU?'<p class="cov">Built-in question</p>':'')}${qPassage(q)?(()=>{const same=Z.i>0&&qPassage(Z.qs[Z.i-1])===qPassage(q)&&(q.ai||Z.qs[Z.i-1].pi===q.pi);return `<details class="psg" ${same?'':'open'}><summary>${same?'Passage (same as the last question)':'Passage'}</summary><div class="ptx">${qPassage(q)}</div></details>`;})():''}${qVisual(q)?`<div class="vis">${qVisual(q)}</div>`:''}
  <div class="qx" id="qx"></div><div class="opts">${opt}</div><div id="fb"></div></div>
  <div class="qf">${foot}</div>${Z.mock&&Z.pal?palette():''}`;
  if(q.ai){$('#qx').textContent=q.q;$('#qx').classList.add('pre');}else $('#qx').innerHTML=q.q;
@@ -1565,7 +1604,7 @@ function renderQ(){const q=Z.qs[Z.i],n=Z.qs.length,j0=Z.ans[Z.i],sh=Z.shown[Z.i]
  if(!Z.mock&&sh)showFb();else if(!Z.mock&&tr.length)$('#fb').innerHTML=`<div class="fbx bad" role="status"><b>Not quite. Choose again.</b><p>Pick another option, or show the answer. Your first answer is the one that counts for your score.</p></div>`;updTimer();$('#qb').scrollTop=0;}
 function showFb(){const q=Z.qs[Z.i],j0=Z.ans[Z.i];const ok=j0===q.a;const fb=$('#fb');
  const fixd=Z.fix&&Z.fix[Z.i],tn=((Z.tries&&Z.tries[Z.i])||[]).length+1;
- fb.innerHTML=`<div class="fbx ${ok?'good':fixd?'skip':j0===null?'skip':'bad'}" role="status"><b>${ok?'Correct':fixd?`Correct on try ${tn}`:`Answer: ${'ABCDE'[q.a]}`}</b>${fixd?'<p class="fine">Your first answer was wrong, so it counts as wrong in your score and goes to the mistake book.</p>':''}<p class="ex"></p>${(!ok&&SAMPLE)?'<button class="lnk" data-a="explain">Ask Claude to explain this step by step</button><div class="aiex pre" aria-live="polite"></div>':''}${HAS_API&&AU?`<button class="lnk rep" data-a="report" data-i="${Z.i}">Think this question or answer is wrong? Report it</button>`:''}</div>`;
+ fb.innerHTML=`<div class="fbx ${ok?'good':fixd?'skip':j0===null?'skip':'bad'}" role="status"><b>${ok?'Correct':fixd?`Correct on try ${tn}`:`Answer: ${'ABCDE'[q.a]}`}</b>${q.cv?`<p class="fcov">Tests: ${esc(q.cv)}</p>`:''}${fixd?'<p class="fine">Your first answer was wrong, so it counts as wrong in your score and goes to the mistake book.</p>':''}<p class="ex"></p>${(!ok&&SAMPLE)?'<button class="lnk" data-a="explain">Ask Claude to explain this step by step</button><div class="aiex pre" aria-live="polite"></div>':''}${HAS_API&&AU?`<button class="lnk rep" data-a="report" data-i="${Z.i}">Think this question or answer is wrong? Report it</button>`:''}</div>`;
  const ex=fb.querySelector('.ex');if(q.ai)ex.textContent=q.e;else ex.innerHTML=q.e;requestAnimationFrame(()=>fb.scrollIntoView({block:'nearest'}));}
 function palette(){return `<div class="pal" role="dialog" aria-label="All questions"><div class="palh"><b>Questions</b><span><i class="k ans"></i>answered <i class="k fl"></i>marked</span><button class="ib" data-a="pal" aria-label="Close">${IC.x}</button></div><div class="palg">${Z.qs.map((_,i)=>`<button class="pb ${Z.ans[i]!==null?'ans':''} ${Z.flags[i]?'fl':''} ${i===Z.i?'cur':''}" data-a="go" data-i="${i}">${i+1}</button>`).join('')}</div><button class="btn" data-a="submit">Submit test</button></div>`;}
 

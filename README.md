@@ -78,6 +78,12 @@ for every topic (one request); built-in questions only fill topics whose bank ha
 **Low-question warning (Today)**: if the next day's topics have fewer unsolved questions than the set needs,
 Today shows them with a **Get new questions** button, so the day doesn't fall back to repeated built-ins.
 
+**Today** always shows the next day to do: its four topics with their key points (tap to read before
+starting) and the start button. A day already cleared today shows as a small ticket under the board. The
+streak is drawn as a stretch of track, one sleeper per day for the last 14 days, with the current streak,
+best streak and how many more days beat the best. Clearing two days on one date counts once for the streak.
+What a bank question tests is shown after answering, not before, so it doesn't give the method away.
+
 **Route details**: tap a cleared day to see its marks, right/wrong/left, time taken (and seconds per
 question), and a bar per topic with right, wrong and left answers and the time spent on that topic. Saved in
 `progress.state.days[N]` as `s` (seconds) and `tp` (`{ topicId: [right, wrong, left, seconds] }`); readable in
