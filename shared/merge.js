@@ -34,6 +34,20 @@
       return kx < ky ? -1 : kx > ky ? 1 : 0;
     }).slice(-60);
     out.best = Math.max(a.best || 0, b.best || 0);
+    // Read later: { key: { at, it } }; it = null means removed. The newer change to each key wins, so a
+    // question removed on one device stays removed. Removals are forgotten after 60 days; at most 300 saved.
+    out.later = {};
+    const lcut = Date.now() - 60 * 864e5;
+    [a.later, b.later].forEach(function (src) {
+      if (!src || typeof src !== 'object') return;
+      Object.keys(src).forEach(function (k) {
+        const x = src[k];
+        if (!x || typeof x.at !== 'number' || (!x.it && x.at < lcut)) return;
+        if (!out.later[k] || out.later[k].at < x.at) out.later[k] = x;
+      });
+    });
+    const live = Object.keys(out.later).filter(function (k) { return out.later[k].it; }).sort(function (x, y) { return out.later[y].at - out.later[x].at; });
+    live.slice(300).forEach(function (k) { delete out.later[k]; });
     // Screen time: { device: { date: [focusedSec, partialSec, focusedVisits, partialVisits] } }.
     // Each device only ever adds to its own counters, so the larger number is always the newer one.
     // Kept for 62 days.

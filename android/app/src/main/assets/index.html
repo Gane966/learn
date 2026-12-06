@@ -353,6 +353,17 @@ h3{font-size:1rem;margin-bottom:6px}
 .lessons details[open] .ln-k{background:var(--sec);color:var(--sf);border-color:var(--sec)}
 .kp{margin:0;padding:4px 18px 14px 34px;font-size:1rem;line-height:1.65;max-width:68ch}.kp li{margin:6px 0}.kp li::marker{color:var(--sec)}
 .fcov{margin:4px 0 0;font-size:.85rem;color:var(--mut)}
+.qtag{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0 2px}.qtag .cov{margin:0}
+.bm{display:inline-flex;align-items:center;gap:6px;flex:none;border:1.5px solid var(--ln);background:var(--sf);color:var(--mut);border-radius:999px;padding:5px 12px 5px 9px;font-size:.84rem;font-weight:700;cursor:pointer;min-height:34px}
+.bm:hover{color:var(--ink);border-color:var(--mut)}.bm.on{--bmf:currentColor;color:var(--rail);border-color:var(--rail);background:var(--sf2)}
+.rv .qtag{justify-content:flex-end;margin:4px 0}
+.ltl{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.lt{border:1px solid var(--ln);border-left:5px solid var(--sec);border-radius:10px;background:var(--sf)}
+.lt>details>summary{list-style:none;cursor:pointer;padding:10px 12px}.lt>details>summary::-webkit-details-marker{display:none}
+.lt-h{display:flex;flex-direction:column;gap:2px}.lt-h b{font-size:.85rem;color:var(--sec)}.lt-q{font-size:.95rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lt details[open] .lt-q{display:none}
+.lt-b{padding:0 14px 14px}.lt-b .qx{margin:4px 0 10px}.lt-o{margin:0 0 8px;padding-left:22px;line-height:1.6}.lt-o .ok{font-weight:700;color:var(--go)}
+.lt-e{background:var(--sf2);border-radius:10px;padding:10px 12px;margin:8px 0 12px;line-height:1.6}.lt-e:empty{display:none}
 .ahead{margin:16px 0 8px;font-size:.92rem;color:var(--mut)}
 .readyc{margin-top:16px;border-color:var(--board)}.readyc h3{margin:0 0 4px}
 .rlist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}.rlist li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;border-top:1px solid var(--ln);padding-top:8px}
@@ -411,6 +422,20 @@ h3{font-size:1rem;margin-bottom:6px}
       return kx < ky ? -1 : kx > ky ? 1 : 0;
     }).slice(-60);
     out.best = Math.max(a.best || 0, b.best || 0);
+    // Read later: { key: { at, it } }; it = null means removed. The newer change to each key wins, so a
+    // question removed on one device stays removed. Removals are forgotten after 60 days; at most 300 saved.
+    out.later = {};
+    const lcut = Date.now() - 60 * 864e5;
+    [a.later, b.later].forEach(function (src) {
+      if (!src || typeof src !== 'object') return;
+      Object.keys(src).forEach(function (k) {
+        const x = src[k];
+        if (!x || typeof x.at !== 'number' || (!x.it && x.at < lcut)) return;
+        if (!out.later[k] || out.later[k].at < x.at) out.later[k] = x;
+      });
+    });
+    const live = Object.keys(out.later).filter(function (k) { return out.later[k].it; }).sort(function (x, y) { return out.later[y].at - out.later[x].at; });
+    live.slice(300).forEach(function (k) { delete out.later[k]; });
     // Screen time: { device: { date: [focusedSec, partialSec, focusedVisits, partialVisits] } }.
     // Each device only ever adds to its own counters, so the larger number is always the newer one.
     // Kept for 62 days.
@@ -1094,7 +1119,7 @@ const MATH=BY.A.filter(t=>t[0]==='m'),SCI=BY.A.filter(t=>t[0]==='s'),LOGIC=BY.C.
 function dayLabel(d){const P=PLAN[d-1];if(P.type==='learn')return ['A','B','C','D'].map(k=>T[P.tp[k]].name).join(', ');return P.exam?'100 questions, 2 hours, exam marking':P.title;}
 
 /* ---------- state ---------- */
-const blank=()=>({v:1,updatedAt:0,days:{},dates:[],topic:{},mistakes:[],mocks:[],best:0});
+const blank=()=>({v:1,updatedAt:0,days:{},dates:[],topic:{},mistakes:[],mocks:[],best:0,later:{}});
 function load(){try{const r=localStorage.getItem(KEY);if(r)return Object.assign(blank(),JSON.parse(r));}catch(e){}return blank();}
 let S=load();
 function writeLocal(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
@@ -1313,6 +1338,15 @@ function reportQ(i){if(!Z||!Z.qs[i])return;const q=Z.qs[i],it=Z.items[i];const m
 let REPS=null,REPERR='';
 async function loadReports(){REPERR='';try{REPS=(await api('/api/question-reports')).reports;}catch(e){REPERR=e.status?e.message:"Can't reach the server.";}if(view()==='review'&&!Z)render(true);}
 async function closeReport(id,action,b){b.disabled=true;try{await api('/api/question-reports/'+id,{method:'POST',body:{action}});REPS=REPS.filter(r=>r.id!==id);if(LST)LST.reports=Math.max(0,(LST.reports||1)-1);paintBadge();render(true);}catch(e){b.disabled=false;REPERR=e.status?e.message:"Can't reach the server.";render(true);}}
+function laterView(k,it){const q=it.ai?Object.assign({},it.ai):make(it.t,it.seed),tx=v=>q.ai?esc(v):v;
+ return `<li class="lt s${T[q.t]?T[q.t].sec:'A'}"><details><summary><span class="lt-h"><b>${T[q.t]?T[q.t].name:''}</b><span class="lt-q">${esc(plain(q.ai?q.q:q.q)).slice(0,140)}</span></span></summary>
+ <div class="lt-b">${qPassage(q)?`<details class="psg"><summary>Passage</summary><div class="ptx">${qPassage(q)}</div></details>`:''}${qVisual(q)?`<div class="vis">${qVisual(q)}</div>`:''}
+ <div class="qx ${q.ai?'pre':''}">${tx(q.q)}</div><ol class="lt-o" type="A">${q.o.map((o,j)=>`<li class="${j===q.a?'ok':''}">${tx(o)}${j===q.a?' <b>(correct)</b>':''}</li>`).join('')}</ol>
+ ${q.cv?`<p class="fcov">Tests: ${esc(q.cv)}</p>`:''}<div class="lt-e ${q.ai?'pre':''}">${tx(q.e||'')}</div>
+ <div class="row"><button class="btn sm" data-a="lrm" data-k="${esc(k)}">Understood, remove</button></div></div></details></li>`;}
+function laterCard(){const L=laterList();
+ return `<div class="card" id="later"><h3>Read later</h3><p class="fine">${L.length?`${L.length} question${L.length===1?'':'s'} you saved for a closer look. Open one to read the answer and explanation, or practise them all.`:'Empty. Tap “Read later” on any question to save it here, with its answer and explanation.'}</p>
+ ${L.length?`<div class="row" style="margin-top:10px"><button class="btn sm" data-a="lpractice">Practise ${Math.min(20,L.length)} saved question${L.length===1?'':'s'}</button></div><ul class="ltl">${L.map(([k,v])=>{try{return laterView(k,v.it);}catch(e){return '';}}).join('')}</ul>`:''}</div>`;}
 function reportsCard(){if(!HAS_API||!AU||!LST||!LST.admin)return '';const n=LST.reports||0;
  return `<div class="card" id="repcard"><h3>Reported questions <span class="adm">Admin</span></h3><p class="fine">${n?`<b>${n} open report${n===1?'':'s'}.</b> Check the question; hide it if the answer is really wrong (it leaves the bank for everyone), otherwise dismiss.`:'No open reports.'}</p>
  ${n?`<button class="btn sm" data-a="reps">${REPS?'Refresh':'Show reports'}</button>`:''}${REPERR?`<p class="tmsg warn">${esc(REPERR)}</p>`:''}
@@ -1520,6 +1554,7 @@ function vReview(){const w=weakest(6);let att=0,cor=0;for(const t in S.topic){at
  return `<section class="wrap"><h1>Review</h1>
  <div class="stats"><div><b>${att}</b><span>questions</span></div><div><b>${att?Math.round(cor/att*100)+'%':'—'}</b><span>accuracy</span></div><div><b>${dd}/${N}</b><span>days cleared</span></div></div>
  <div class="card"><h3>Mistake book</h3><p class="fine">${S.mistakes.length?`${S.mistakes.length} question${S.mistakes.length===1?'':'s'} you got wrong. Answer one correctly here and it leaves the book.`:'Empty. Questions you get wrong land here for a second try.'}</p>${S.mistakes.length?`<button class="btn sm" data-a="mistakes">Retry ${Math.min(20,S.mistakes.length)} mistake${Math.min(20,S.mistakes.length)===1?'':'s'}</button>`:''}</div>
+ ${laterCard()}
  <h2>Weakest topics</h2>${w.length?`<ul class="plist">${w.map(t=>`<li><button class="pt" data-a="drill" data-t="${t}"><span>${T[t].name}</span><small class="${acc(t)>=.9?'good':acc(t)>=.7?'mid':'low'}">${Math.round(acc(t)*100)}% of ${S.topic[t][0]}</small></button></li>`).join('')}</ul>`:'<p class="fine">Answer at least 3 questions in a topic to rank it here.</p>'}
  <h2>Exam at a glance</h2><table class="dt glance"><tbody>${['A','B','C','D'].map(k=>`<tr><th>${SEC[k].name}</th><td>${SEC[k].marks}</td></tr>`).join('')}<tr><th>Total, 120 minutes, −⅓ per wrong answer</th><td>100</td></tr></tbody></table>
  <p class="fine">Pattern as published for RRB Station Master CEN 08/2026. Check your regional RRB website for official updates.</p>
@@ -1530,6 +1565,15 @@ function vReview(){const w=weakest(6);let att=0,cor=0;for(const t in S.topic){at
 
 /* ---------- sessions ---------- */
 let Z=null;
+/* ---------- read later ---------- */
+const hash36=x=>{let h=5381;for(let i=0;i<x.length;i++)h=((h<<5)+h+x.charCodeAt(i))|0;return (h>>>0).toString(36);};
+const itKey=it=>it.ai?(it.ai.nq?'n:'+it.ai.nq:'q:'+hash36((it.ai.ps||'')+'|'+it.ai.q)):'b:'+it.t+':'+it.seed;
+const laterList=()=>Object.entries(S.later||{}).filter(([,v])=>v&&v.it).sort((a,b)=>b[1].at-a[1].at);
+const isLater=it=>!!(it&&S.later&&S.later[itKey(it)]&&S.later[itKey(it)].it);
+function setLater(it,on){S.later=S.later||{};S.later[itKey(it)]={at:Date.now(),it:on?it:null,...(on?{d:today()}:{})};save();}
+const IC_BM='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 3.5h12v17l-6-4.2-6 4.2z" fill="var(--bmf,none)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+const laterBtn=(i,on)=>`<button class="bm${on?' on':''}" data-a="later" data-i="${i}" aria-pressed="${on}">${IC_BM}<span>${on?'Saved to read later':'Read later'}</span></button>`;
+function paintLater(b,on){b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=on?'Saved to read later':'Read later';}
 function startSession(o){const qs=o.items.map(it=>it.ai?Object.assign({},it.ai):make(it.t,it.seed));const n=qs.length;
  Z=Object.assign({ans:Array(n).fill(null),shown:Array(n).fill(false),tries:Array.from({length:n},()=>[]),fix:Array(n).fill(false),flags:Array(n).fill(false),times:Array(n).fill(0),i:0,t0:Date.now()},o,{qs});
  if(o.minutes&&!Z.end)Z.end=Date.now()+o.minutes*60000;Z.qt=Date.now();openQuiz();}
@@ -1596,7 +1640,7 @@ function renderQ(){const q=Z.qs[Z.i],n=Z.qs.length,j0=Z.ans[Z.i],sh=Z.shown[Z.i]
  $('#quiz').innerHTML=`<div class="qh"><button class="ib" data-a="close" aria-label="Close">${IC.x}</button><div class="qt">${esc(Z.title)}</div>${Z.mock?`<button class="ib" data-a="pal" aria-label="All questions">${IC.grid}</button>`:''}<div class="tm" id="tm"></div></div>
  <div class="qp"><i style="width:${((Z.i+1)/n*100).toFixed(1)}%"></i></div>
  <div class="qb" id="qb"><div class="qm"><span>Question ${Z.i+1} of ${n}</span><span class="tag s${sec}">${tp?tp.name:'Claude question'}</span></div>
- ${Z.note&&Z.i===0?`<p class="tmsg warn">${esc(Z.note)}</p>`:''}${q.ai?`<p class="cov">Question bank${q.core?' · core set':''}</p>`:(HAS_API&&AU?'<p class="cov">Built-in question</p>':'')}${qPassage(q)?(()=>{const same=Z.i>0&&qPassage(Z.qs[Z.i-1])===qPassage(q)&&(q.ai||Z.qs[Z.i-1].pi===q.pi);return `<details class="psg" ${same?'':'open'}><summary>${same?'Passage (same as the last question)':'Passage'}</summary><div class="ptx">${qPassage(q)}</div></details>`;})():''}${qVisual(q)?`<div class="vis">${qVisual(q)}</div>`:''}
+ ${Z.note&&Z.i===0?`<p class="tmsg warn">${esc(Z.note)}</p>`:''}<div class="qtag">${q.ai?`<span class="cov">Question bank${q.core?' · core set':''}</span>`:(HAS_API&&AU?'<span class="cov">Built-in question</span>':'<span></span>')}${laterBtn(Z.i,isLater(Z.items[Z.i]))}</div>${qPassage(q)?(()=>{const same=Z.i>0&&qPassage(Z.qs[Z.i-1])===qPassage(q)&&(q.ai||Z.qs[Z.i-1].pi===q.pi);return `<details class="psg" ${same?'':'open'}><summary>${same?'Passage (same as the last question)':'Passage'}</summary><div class="ptx">${qPassage(q)}</div></details>`;})():''}${qVisual(q)?`<div class="vis">${qVisual(q)}</div>`:''}
  <div class="qx" id="qx"></div><div class="opts">${opt}</div><div id="fb"></div></div>
  <div class="qf">${foot}</div>${Z.mock&&Z.pal?palette():''}`;
  if(q.ai){$('#qx').textContent=q.q;$('#qx').classList.add('pre');}else $('#qx').innerHTML=q.q;
@@ -1634,7 +1678,7 @@ function finish(){if(!Z||Z.done)return;stamp();Z.done=true;clearInterval(tick);
  <table class="dt"><thead><tr><th>Section</th><th>Right</th><th>Wrong</th><th>Marks</th></tr></thead><tbody>${['A','B','C','D'].filter(k=>sec[k]).map(k=>`<tr><th>${SEC[k].short}</th><td>${sec[k][0]}/${sec[k][2]}</td><td>${sec[k][1]}</td><td>${f2(sec[k][0]-sec[k][1]/3)}</td></tr>`).join('')}</tbody></table>
  <p class="fine">${m/n>=.98?'Exam-ready pace. Keep it steady.':m/n>=.9?'Close. Clear your mistake book to close the gap to 98.':'Review every wrong answer below before moving on; that is where the marks are.'}</p></div>
  <div class="qf"><button class="btn ghost" data-a="rev">Review answers</button><button class="btn" data-a="close">Done</button></div>`;}
-function reviewAll(){const h=Z.qs.map((q,i)=>{const j=Z.ans[i];const st=j===null?'skip':j===q.a?'good':'bad';return `<li class="rv ${st}"><div class="qm"><span>Q${i+1}</span><span class="tag s${T[q.t]?T[q.t].sec:'A'}">${T[q.t]?T[q.t].name:''}</span></div>${qPassage(q)?`<details class="psg"><summary>Passage</summary><div class="ptx">${qPassage(q)}</div></details>`:''}${qVisual(q)?`<div class="vis">${qVisual(q)}</div>`:''}<div class="qx" data-i="${i}"></div><p class="ans">Your answer: <b>${j===null?'none':'ABCDE'[j]}</b> · Correct: <b>${'ABCDE'[q.a]}</b> <span class="ca" data-i="${i}"></span></p><p class="ex" data-i="${i}"></p>${HAS_API&&AU?`<button class="lnk rep" data-a="report" data-i="${i}">Report a problem with this question</button>`:''}</li>`;}).join('');
+function reviewAll(){const h=Z.qs.map((q,i)=>{const j=Z.ans[i];const st=j===null?'skip':j===q.a?'good':'bad';return `<li class="rv ${st}"><div class="qm"><span>Q${i+1}</span><span class="tag s${T[q.t]?T[q.t].sec:'A'}">${T[q.t]?T[q.t].name:''}</span></div><div class="qtag">${laterBtn(i,isLater(Z.items[i]))}</div>${qPassage(q)?`<details class="psg"><summary>Passage</summary><div class="ptx">${qPassage(q)}</div></details>`:''}${qVisual(q)?`<div class="vis">${qVisual(q)}</div>`:''}<div class="qx" data-i="${i}"></div><p class="ans">Your answer: <b>${j===null?'none':'ABCDE'[j]}</b> · Correct: <b>${'ABCDE'[q.a]}</b> <span class="ca" data-i="${i}"></span></p><p class="ex" data-i="${i}"></p>${HAS_API&&AU?`<button class="lnk rep" data-a="report" data-i="${i}">Report a problem with this question</button>`:''}</li>`;}).join('');
  $('#quiz').innerHTML=`<div class="qh"><button class="ib" data-a="close" aria-label="Close">${IC.x}</button><div class="qt">Answers: ${esc(Z.title)}</div></div><div class="qb"><ol class="rvl">${h}</ol></div><div class="qf"><button class="btn" data-a="close">Done</button></div>`;
  Z.qs.forEach((q,i)=>{const set=(sel,v)=>{const el=document.querySelector(sel+'[data-i="'+i+'"]');if(q.ai)el.textContent=v;else el.innerHTML=v;};set('.qx',q.q);set('.ca','('+q.o[q.a]+')');set('.ex',q.e);});}
 
@@ -1661,6 +1705,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='rday'){const d=+b.dataset.d;RO.has(d)?RO.delete(d):RO.add(d);render(true);const x=$('#rd-'+d);if(x)x.scrollIntoView({block:'nearest'});}
  else if(a==='revise'){startRevision(+b.dataset.n,b);}
  else if(a==='report'){reportQ(+b.dataset.i);}
+ else if(a==='later'){if(Z&&Z.items[+b.dataset.i]){const it=Z.items[+b.dataset.i],on=!isLater(it);setLater(it,on);paintLater(b,on);}}
+ else if(a==='lrm'){S.later[b.dataset.k]={at:Date.now(),it:null};save();render(true);}
+ else if(a==='lpractice'){const items=laterList().slice(0,20).map(([,v])=>v.it);if(items.length)startSession({kind:'later',title:'Read later',items});}
  else if(a==='reps'){b.disabled=true;b.textContent='Loading…';await loadReports();}
  else if(a==='rephide'){closeReport(b.dataset.id,'hide',b);}
  else if(a==='repdis'){closeReport(b.dataset.id,'dismiss',b);}

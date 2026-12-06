@@ -84,6 +84,12 @@ streak is drawn as a stretch of track, one sleeper per day for the last 14 days,
 best streak and how many more days beat the best. Clearing two days on one date counts once for the streak.
 What a bank question tests is shown after answering, not before, so it doesn't give the method away.
 
+**Read later**: every question (sets, practice, mocks, and the answer review after a test) has a
+**Read later** button. Saved questions are listed in Review with the answer, what the question tests and the
+explanation; **Understood, remove** takes one off, and **Practise** runs up to 20 of them as a set. Stored in
+`progress.state.later` (`{ key: { at, it } }`, removals kept as `it: null` so they sync), readable in
+`progress.summary.readLater`.
+
 **Route details**: tap a cleared day to see its marks, right/wrong/left, time taken (and seconds per
 question), and a bar per topic with right, wrong and left answers and the time spent on that topic. Saved in
 `progress.state.days[N]` as `s` (seconds) and `tp` (`{ topicId: [right, wrong, left, seconds] }`); readable in

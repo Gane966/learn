@@ -66,7 +66,11 @@ function buildSummary(state, username) {
     days, topics,
     mistakeBook: { total: (state.mistakes || []).length, byTopic },
     tests,
-    screenTime
+    screenTime,
+    readLater: Object.values(state.later || {}).filter(x => x && x.it).sort((x, y) => y.at - x.at).slice(0, 100).map(x => ({
+      topic: (TOPIC.get(x.it.ai ? x.it.ai.t : x.it.t) || {}).name || '', savedOn: x.d || new Date(x.at).toISOString().slice(0, 10),
+      question: x.it.ai ? String(x.it.ai.q).slice(0, 200) : `(built-in question ${x.it.t}:${x.it.seed})`
+    }))
   };
 }
 
