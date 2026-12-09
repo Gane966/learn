@@ -84,6 +84,14 @@ streak is drawn as a stretch of track, one sleeper per day for the last 14 days,
 best streak and how many more days beat the best. Clearing two days on one date counts once for the streak.
 What a bank question tests is shown after answering, not before, so it doesn't give the method away.
 
+**Moving between questions**: every set has **‹ Previous** and **Next ›** (unanswered questions can be
+skipped and come back to) and a grid button in the header that shows every question as right, wrong or not
+answered and jumps to any of them. Daily sets are shuffled, and their topic and source are hidden until the
+question is answered; the explanation then names the topic.
+
+**Practice → Wrong & saved**: a second tab listing the mistake book and Read later questions together, with
+filters (All / Wrong / Saved), practice buttons, **Understood, remove** and a Read later toggle.
+
 **Read later**: every question (sets, practice, mocks, and the answer review after a test) has a
 **Read later** button. Saved questions are listed in Review with the answer, what the question tests and the
 explanation; **Understood, remove** takes one off, and **Practise** runs up to 20 of them as a set. Stored in

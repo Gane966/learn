@@ -156,10 +156,12 @@ h3{font-size:1rem;margin-bottom:6px}
 .qf .btn{margin-top:0;flex:1}
 .pal{position:absolute;left:0;right:0;bottom:0;max-height:75%;background:var(--sf);border-top:1px solid var(--ln);border-radius:16px 16px 0 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;box-shadow:0 -10px 30px rgba(0,0,0,.18)}
 .palh{display:flex;justify-content:space-between;align-items:center;gap:8px}.palh span{font-size:.8rem;color:var(--mut);display:flex;align-items:center;gap:6px}
-.k{display:inline-block;width:12px;height:12px;border-radius:3px}.k.ans{background:var(--rail)}.k.fl{box-shadow:inset 0 0 0 2px var(--amber)}
+.k{display:inline-block;width:12px;height:12px;border-radius:3px}.k.ans{background:var(--rail)}.k.rt{background:var(--rR)}.k.wr{background:var(--rW)}.k.fl{box-shadow:inset 0 0 0 2px var(--amber)}
 .palg{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px;overflow:auto;margin:10px 0;padding:2px}
 .pb{height:40px;border-radius:8px;border:1.5px solid var(--ln);background:var(--sf);cursor:pointer;font-variant-numeric:tabular-nums}
-.pb.ans{background:var(--rail);border-color:var(--rail);color:var(--onrail)}.pb.fl{box-shadow:inset 0 0 0 2.5px var(--amber)}.pb.cur{outline:2px solid var(--board);outline-offset:1px}
+.pb.ans{background:var(--rail);border-color:var(--rail);color:var(--onrail)}
+.pb.rt{background:var(--rR);border-color:var(--rR);color:#fff}.pb.wr{background:var(--rW);border-color:var(--rW);color:#1a1300}.pb.sk{border-style:dashed}
+.qf.qf3{justify-content:space-between}.qf.qf3 .btn{flex:1;max-width:220px}.pb.fl{box-shadow:inset 0 0 0 2.5px var(--amber)}.pb.cur{outline:2px solid var(--board);outline-offset:1px}
 .res{text-align:left}
 .score{display:flex;align-items:baseline;gap:8px;margin:10px 0 4px}.score b{font-family:var(--fd);font-size:3.2rem;font-weight:800;line-height:1}.score span{color:var(--mut)}
 .sig{display:flex;gap:12px;align-items:center;background:var(--goT);border-radius:12px;padding:14px;margin-bottom:8px}.sig b{display:block}.sig span:not(.lamp){font-size:.9rem;color:var(--mut)}
@@ -364,6 +366,14 @@ h3{font-size:1rem;margin-bottom:6px}
 .lt details[open] .lt-q{display:none}
 .lt-b{padding:0 14px 14px}.lt-b .qx{margin:4px 0 10px}.lt-o{margin:0 0 8px;padding-left:22px;line-height:1.6}.lt-o .ok{font-weight:700;color:var(--go)}
 .lt-e{background:var(--sf2);border-radius:10px;padding:10px 12px;margin:8px 0 12px;line-height:1.6}.lt-e:empty{display:none}
+.ptabs{display:flex;gap:4px;background:var(--sf2);border-radius:12px;padding:4px;margin:4px 0 14px;max-width:460px}
+.ptabs button{flex:1;white-space:nowrap;border:0;background:transparent;padding:10px 8px;border-radius:9px;font-weight:700;font-size:.95rem;color:var(--mut);cursor:pointer;display:inline-flex;gap:8px;justify-content:center;align-items:center}
+.ptabs button.on{background:var(--sf);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.ptabs .cnt{font-size:.78rem;background:var(--rail);color:var(--onrail);border-radius:999px;padding:1px 8px}
+.wsl{margin:0 0 10px}.wsb{margin-bottom:12px;flex-wrap:wrap}
+.lt-t{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.bdg{font-size:.72rem;font-weight:700;border-radius:999px;padding:1px 8px}
+.bdg.wr{background:var(--rW);color:#1a1300}.bdg.sv{background:var(--sf2);color:var(--rail);box-shadow:inset 0 0 0 1px var(--rail)}
+.more{margin-top:10px}
 .ahead{margin:16px 0 8px;font-size:.92rem;color:var(--mut)}
 .readyc{margin-top:16px;border-color:var(--board)}.readyc h3{margin:0 0 4px}
 .rlist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}.rlist li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;border-top:1px solid var(--ln);padding-top:8px}
@@ -1338,12 +1348,27 @@ function reportQ(i){if(!Z||!Z.qs[i])return;const q=Z.qs[i],it=Z.items[i];const m
 let REPS=null,REPERR='';
 async function loadReports(){REPERR='';try{REPS=(await api('/api/question-reports')).reports;}catch(e){REPERR=e.status?e.message:"Can't reach the server.";}if(view()==='review'&&!Z)render(true);}
 async function closeReport(id,action,b){b.disabled=true;try{await api('/api/question-reports/'+id,{method:'POST',body:{action}});REPS=REPS.filter(r=>r.id!==id);if(LST)LST.reports=Math.max(0,(LST.reports||1)-1);paintBadge();render(true);}catch(e){b.disabled=false;REPERR=e.status?e.message:"Can't reach the server.";render(true);}}
-function laterView(k,it){const q=it.ai?Object.assign({},it.ai):make(it.t,it.seed),tx=v=>q.ai?esc(v):v;
- return `<li class="lt s${T[q.t]?T[q.t].sec:'A'}"><details><summary><span class="lt-h"><b>${T[q.t]?T[q.t].name:''}</b><span class="lt-q">${esc(plain(q.ai?q.q:q.q)).slice(0,140)}</span></span></summary>
+function laterView(k,it,e){const q=it.ai?Object.assign({},it.ai):make(it.t,it.seed),tx=v=>q.ai?esc(v):v;
+ const badges=e?`${e.wrong?'<span class="bdg wr">Wrong</span>':''}${e.saved?'<span class="bdg sv">Saved</span>':''}`:'';
+ return `<li class="lt s${T[q.t]?T[q.t].sec:'A'}"><details><summary><span class="lt-h"><span class="lt-t"><b>${T[q.t]?T[q.t].name:''}</b>${badges}</span><span class="lt-q">${esc((q.ai?q.q:plain(q.q)).slice(0,140))}</span></span></summary>
  <div class="lt-b">${qPassage(q)?`<details class="psg"><summary>Passage</summary><div class="ptx">${qPassage(q)}</div></details>`:''}${qVisual(q)?`<div class="vis">${qVisual(q)}</div>`:''}
  <div class="qx ${q.ai?'pre':''}">${tx(q.q)}</div><ol class="lt-o" type="A">${q.o.map((o,j)=>`<li class="${j===q.a?'ok':''}">${tx(o)}${j===q.a?' <b>(correct)</b>':''}</li>`).join('')}</ol>
  ${q.cv?`<p class="fcov">Tests: ${esc(q.cv)}</p>`:''}<div class="lt-e ${q.ai?'pre':''}">${tx(q.e||'')}</div>
- <div class="row"><button class="btn sm" data-a="lrm" data-k="${esc(k)}">Understood, remove</button></div></div></details></li>`;}
+ <div class="row">${e?`<button class="btn sm" data-a="erm" data-k="${esc(k)}">Understood, remove</button><button class="btn ghost sm" data-a="ltog" data-k="${esc(k)}">${e.saved?'Remove from Read later':'Read later'}</button>`:`<button class="btn sm" data-a="lrm" data-k="${esc(k)}">Understood, remove</button>`}</div></div></details></li>`;}
+/* Practice > Wrong & saved: the mistake book and Read later in one list (a question in both shows once). */
+let PT='topics',WSF='all',WSN=30;
+function wsEntries(){const m=new Map();
+ S.mistakes.slice().reverse().forEach(it=>{const k=itKey(it);if(!m.has(k))m.set(k,{k,it,wrong:true,saved:false});});
+ laterList().forEach(([k,v])=>{const e=m.get(k);if(e)e.saved=true;else m.set(k,{k,it:v.it,wrong:false,saved:true});});
+ return [...m.values()];}
+function wsView(){const E=wsEntries(),nw=E.filter(e=>e.wrong).length,ns=E.filter(e=>e.saved).length;
+ const list=E.filter(e=>WSF==='all'||(WSF==='wrong'?e.wrong:e.saved));
+ const ch=[['all',`All (${E.length})`],['wrong',`Wrong (${nw})`],['saved',`Saved (${ns})`]];
+ return `<p class="fine wsl">Wrong answers stay here until you get them right in a retry or mark them understood. Saved questions stay until you remove them.</p>
+ <div class="row wsb"><button class="btn sm" data-a="mistakes" ${nw?'':'disabled'}>Practise wrong answers${nw?` (${Math.min(20,nw)})`:''}</button><button class="btn ghost sm" data-a="lpractice" ${ns?'':'disabled'}>Practise saved${ns?` (${Math.min(20,ns)})`:''}</button></div>
+ <div class="chips" role="tablist" aria-label="Show">${ch.map(([k,l])=>`<button class="chip ${WSF===k?'on':''}" role="tab" aria-selected="${WSF===k}" data-a="wsf" data-k="${k}">${l}</button>`).join('')}</div>
+ ${list.length?`<ul class="ltl">${list.slice(0,WSN).map(e=>{try{return laterView(e.k,e.it,e);}catch(x){return '';}}).join('')}</ul>${list.length>WSN?`<button class="btn ghost sm more" data-a="wsmore">Show ${Math.min(30,list.length-WSN)} more</button>`:''}`
+  :`<div class="card tight"><p class="fine">${WSF==='saved'?'Nothing saved yet. Tap “Read later” on any question to keep it here.':WSF==='wrong'?'No wrong answers waiting. Nice work.':'Nothing here yet. Wrong answers and questions you save will collect here.'}</p></div>`}`;}
 function laterCard(){const L=laterList();
  return `<div class="card" id="later"><h3>Read later</h3><p class="fine">${L.length?`${L.length} question${L.length===1?'':'s'} you saved for a closer look. Open one to read the answer and explanation, or practise them all.`:'Empty. Tap “Read later” on any question to save it here, with its answer and explanation.'}</p>
  ${L.length?`<div class="row" style="margin-top:10px"><button class="btn sm" data-a="lpractice">Practise ${Math.min(20,L.length)} saved question${L.length===1?'':'s'}</button></div><ul class="ltl">${L.map(([k,v])=>{try{return laterView(k,v.it);}catch(e){return '';}}).join('')}</ul>`:''}</div>`;}
@@ -1518,8 +1543,10 @@ function topicCard(t){const r=S.topic[t],a=acc(t),pct=a===null?null:Math.round(a
  <details class="tnotes"><summary>Formulas and tips</summary><ul>${T[t].notes.split('<br>').map(x=>`<li>${x}</li>`).join('')}</ul></details></article>`;}
 function vPractice(){if(HAS_API&&AU&&!NQS)loadNQ();
  const chips=[['all','All'],['A','Maths & Science'],['B','Data analysis'],['C','Logic & reading'],['D','Mental reasoning']];
- let h=`<section class="wrap wide"><h1>Practice</h1><p class="lead">${HAS_API&&AU?"Each topic shows how many questions it has and how many you've solved. Solve them all and you can get brand-new ones.":"Pick a topic and practise 10 questions."} Practice is extra; it doesn't affect your streak.</p>
- <div class="chips" role="tablist" aria-label="Sections">${chips.map(([k,l])=>`<button class="chip ${PF===k?'on':''}" role="tab" aria-selected="${PF===k}" data-a="pf" data-k="${k}">${l}</button>`).join('')}</div>`;
+ let h=`<section class="wrap wide"><h1>Practice</h1><p class="lead">${PT==='ws'?'Go back over the questions you got wrong and the ones you saved.':HAS_API&&AU?"Each topic shows how many questions it has and how many you've solved. Solve them all and you can get brand-new ones.":"Pick a topic and practise 10 questions."} Practice is extra; it doesn't affect your streak.</p>
+ <div class="ptabs" role="tablist" aria-label="Practice"><button role="tab" aria-selected="${PT==='topics'}" class="${PT==='topics'?'on':''}" data-a="ptab" data-k="topics">Topics</button><button role="tab" aria-selected="${PT==='ws'}" class="${PT==='ws'?'on':''}" data-a="ptab" data-k="ws">Wrong &amp; saved <span class="cnt">${wsEntries().length}</span></button></div>`;
+ if(PT==='ws')return h+wsView()+`</section>`;
+ h+=`<div class="chips" role="tablist" aria-label="Sections">${chips.map(([k,l])=>`<button class="chip ${PF===k?'on':''}" role="tab" aria-selected="${PF===k}" data-a="pf" data-k="${k}">${l}</button>`).join('')}</div>`;
  if(HAS_API&&!AU)h+=`<div class="card tight"><p class="fine">Sign in to use the checked question bank: questions you've solved never come back.</p><button class="btn sm" data-a="signin">Sign in</button></div>`;
  if(SAMPLE){const opts=Object.keys(T).map(t=>`<option value="${t}">${T[t].name}</option>`).join('');h+=`<div class="card ai"><h3>New questions from Claude</h3><p class="fine">Claude writes 5 original exam-style questions on any topic.</p><div class="row"><select id="aiTopic" aria-label="Topic">${opts}</select><button class="btn sm" data-a="ai">Write 5 questions</button></div><p class="fine" id="aiMsg" role="status"></p></div>`;}
  for(const k of ['A','B','C','D']){if(PF!=='all'&&PF!==k)continue;h+=`<h2 class="sh s${k}">${SEC[k].name}<span>${SEC[k].marks} marks</span></h2><div class="tgrid">${BY[k].map(topicCard).join('')}</div>`;}
@@ -1592,8 +1619,9 @@ async function liveify(items,why){if(!(HAS_API&&AU&&navigator.onLine!==false))re
  try{const r=await Promise.race([api('/api/new-questions/'+APP_ID+'/batch',{method:'POST',body:{want,for:why}}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),WAKE_MS))]);
   const pool={};for(const t in r.topics||{})pool[t]=(r.topics[t]||[]).map(x=>({ai:{q:x.q,o:x.o,a:x.a,e:x.e,t,ai:true,nq:x.id,ps:x.passage||'',ch:x.chart||null,cv:x.covers||'',core:!!x.core}}));
   NQS=null;return items.map(it=>!it.ai&&pool[it.t]&&pool[it.t].length?pool[it.t].shift():it);}catch(e){LIVEFAIL=true;return items;}}
-async function buildDayLive(d){const pl=dayPlan(d);if(!pl||!(HAS_API&&AU))return HAS_API&&AU?liveify(buildDay(d),'day'):buildDay(d);const u={};
- const parts=await Promise.all(pl.map(([t,n])=>liveItems(t,n,u,'day')));NQS=null;return [].concat(...parts);}
+const shufR=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};   // truly random order (shuf uses the question generator's seeded random)
+async function buildDayLive(d){const pl=dayPlan(d);if(!pl||!(HAS_API&&AU))return HAS_API&&AU?liveify(buildDay(d),'day'):(pl?shufR(buildDay(d)):buildDay(d));const u={};
+ const parts=await Promise.all(pl.map(([t,n])=>liveItems(t,n,u,'day')));NQS=null;return shufR([].concat(...parts));}
 async function startDay(d,again){const P=PLAN[d-1];if(P.type==='mock'){if(again)return startMock(P.kind);const it=await liveify(buildMock(P.kind),P.exam?'exam':'mock');startSession({kind:'day',day:d,mock:true,mkind:P.kind,title:`Day ${d}: ${P.title}`,items:it,note:srcNote(it),minutes:MOCK[P.kind].min});return;}
  const items=await buildDayLive(d),note=srcNote(items);startSession(again?{kind:'drill',title:`Day ${d} again`,items,note}:{kind:'day',day:d,title:`Day ${d}`,items,note});}
 /* ---------- revision (optional, 10–20 questions from the last 7 study days) ---------- */
@@ -1634,23 +1662,26 @@ const usedMs=()=>Z?Z.times.reduce((a,b)=>a+b,0)+(Z.paused?0:Date.now()-Z.qt):0;
 function plain(h){const d=document.createElement('div');d.innerHTML=h;return d.textContent.replace(/\s+/g,' ').trim();}
 
 function renderQ(){const q=Z.qs[Z.i],n=Z.qs.length,j0=Z.ans[Z.i],sh=Z.shown[Z.i],tp=T[q.t],tr=(Z.tries&&Z.tries[Z.i])||[];const sec=tp?tp.sec:'A';
+ const hideT=Z.kind==='day'&&!Z.mock&&!sh;   // daily sets: topic shows only after answering
  const opt=q.o.map((o,j)=>{let c='op';if(Z.mock){if(j0===j)c+=' sel';}else if(sh){if(j===q.a)c+=' ok';else if(j===j0||tr.includes(j))c+=' no';}else if(tr.includes(j))c+=' no';return `<button class="${c}" data-a="pick" data-j="${j}" ${(!Z.mock&&(sh||tr.includes(j)))?'aria-disabled="true"':''}><span class="ol">${'ABCDE'[j]}</span><span class="ot"></span></button>`;}).join('');
  const foot=Z.mock?`<button class="btn ghost sm" data-a="prev" ${Z.i?'':'disabled'}>Previous</button><button class="btn ghost sm ${Z.flags[Z.i]?'flag':''}" data-a="flag">${Z.flags[Z.i]?'Marked':'Mark'}</button><button class="btn sm" data-a="${Z.i<n-1?'next':'submit'}">${Z.i<n-1?'Save and next':'Submit test'}</button>`
-  :(sh?`<button class="btn" data-a="${Z.i<n-1?'next':'finish'}">${Z.i<n-1?'Next question':'See results'}</button>`:tr.length?`<button class="btn ghost" data-a="reveal">Show the answer</button>`:`<button class="btn ghost" data-a="skip">Skip and show answer</button>`);
- $('#quiz').innerHTML=`<div class="qh"><button class="ib" data-a="close" aria-label="Close">${IC.x}</button><div class="qt">${esc(Z.title)}</div>${Z.mock?`<button class="ib" data-a="pal" aria-label="All questions">${IC.grid}</button>`:''}<div class="tm" id="tm"></div></div>
+  :`<button class="btn ghost sm nav" data-a="prev" ${Z.i?'':'disabled'} aria-label="Previous question">‹ Previous</button>${sh?'':tr.length?`<button class="btn ghost sm" data-a="reveal">Show answer</button>`:`<button class="btn ghost sm" data-a="skip">Show answer</button>`}${Z.i<n-1?`<button class="btn sm nav ${sh?'':'ghost'}" data-a="next" aria-label="Next question">Next ›</button>`:`<button class="btn sm ${sh||Z.ans.every(x=>x!==null)?'':'ghost'}" data-a="finish">See results</button>`}`;
+ $('#quiz').innerHTML=`<div class="qh"><button class="ib" data-a="close" aria-label="Close">${IC.x}</button><div class="qt">${esc(Z.title)}</div><button class="ib" data-a="pal" aria-label="All questions">${IC.grid}</button><div class="tm" id="tm"></div></div>
  <div class="qp"><i style="width:${((Z.i+1)/n*100).toFixed(1)}%"></i></div>
- <div class="qb" id="qb"><div class="qm"><span>Question ${Z.i+1} of ${n}</span><span class="tag s${sec}">${tp?tp.name:'Claude question'}</span></div>
- ${Z.note&&Z.i===0?`<p class="tmsg warn">${esc(Z.note)}</p>`:''}<div class="qtag">${q.ai?`<span class="cov">Question bank${q.core?' · core set':''}</span>`:(HAS_API&&AU?'<span class="cov">Built-in question</span>':'<span></span>')}${laterBtn(Z.i,isLater(Z.items[Z.i]))}</div>${qPassage(q)?(()=>{const same=Z.i>0&&qPassage(Z.qs[Z.i-1])===qPassage(q)&&(q.ai||Z.qs[Z.i-1].pi===q.pi);return `<details class="psg" ${same?'':'open'}><summary>${same?'Passage (same as the last question)':'Passage'}</summary><div class="ptx">${qPassage(q)}</div></details>`;})():''}${qVisual(q)?`<div class="vis">${qVisual(q)}</div>`:''}
+ <div class="qb" id="qb"><div class="qm"><span>Question ${Z.i+1} of ${n}</span>${hideT?'':`<span class="tag s${sec}">${tp?tp.name:'Claude question'}</span>`}</div>
+ ${Z.note&&Z.i===0?`<p class="tmsg warn">${esc(Z.note)}</p>`:''}<div class="qtag">${hideT?'<span></span>':q.ai?`<span class="cov">Question bank${q.core?' · core set':''}</span>`:(HAS_API&&AU?'<span class="cov">Built-in question</span>':'<span></span>')}${laterBtn(Z.i,isLater(Z.items[Z.i]))}</div>${qPassage(q)?(()=>{const same=Z.i>0&&qPassage(Z.qs[Z.i-1])===qPassage(q)&&(q.ai||Z.qs[Z.i-1].pi===q.pi);return `<details class="psg" ${same?'':'open'}><summary>${same?'Passage (same as the last question)':'Passage'}</summary><div class="ptx">${qPassage(q)}</div></details>`;})():''}${qVisual(q)?`<div class="vis">${qVisual(q)}</div>`:''}
  <div class="qx" id="qx"></div><div class="opts">${opt}</div><div id="fb"></div></div>
- <div class="qf">${foot}</div>${Z.mock&&Z.pal?palette():''}`;
+ <div class="qf ${Z.mock?'':'qf3'}">${foot}</div>${Z.pal?palette():''}`;
  if(q.ai){$('#qx').textContent=q.q;$('#qx').classList.add('pre');}else $('#qx').innerHTML=q.q;
  document.querySelectorAll('#quiz .op .ot').forEach((el,j)=>{if(q.ai)el.textContent=q.o[j];else el.innerHTML=q.o[j];});
  if(!Z.mock&&sh)showFb();else if(!Z.mock&&tr.length)$('#fb').innerHTML=`<div class="fbx bad" role="status"><b>Not quite. Choose again.</b><p>Pick another option, or show the answer. Your first answer is the one that counts for your score.</p></div>`;updTimer();$('#qb').scrollTop=0;}
 function showFb(){const q=Z.qs[Z.i],j0=Z.ans[Z.i];const ok=j0===q.a;const fb=$('#fb');
  const fixd=Z.fix&&Z.fix[Z.i],tn=((Z.tries&&Z.tries[Z.i])||[]).length+1;
- fb.innerHTML=`<div class="fbx ${ok?'good':fixd?'skip':j0===null?'skip':'bad'}" role="status"><b>${ok?'Correct':fixd?`Correct on try ${tn}`:`Answer: ${'ABCDE'[q.a]}`}</b>${q.cv?`<p class="fcov">Tests: ${esc(q.cv)}</p>`:''}${fixd?'<p class="fine">Your first answer was wrong, so it counts as wrong in your score and goes to the mistake book.</p>':''}<p class="ex"></p>${(!ok&&SAMPLE)?'<button class="lnk" data-a="explain">Ask Claude to explain this step by step</button><div class="aiex pre" aria-live="polite"></div>':''}${HAS_API&&AU?`<button class="lnk rep" data-a="report" data-i="${Z.i}">Think this question or answer is wrong? Report it</button>`:''}</div>`;
+ fb.innerHTML=`<div class="fbx ${ok?'good':fixd?'skip':j0===null?'skip':'bad'}" role="status"><b>${ok?'Correct':fixd?`Correct on try ${tn}`:`Answer: ${'ABCDE'[q.a]}`}</b>${Z.kind==='day'&&T[q.t]?`<p class="fcov">Topic: ${T[q.t].name}</p>`:''}${q.cv?`<p class="fcov">Tests: ${esc(q.cv)}</p>`:''}${fixd?'<p class="fine">Your first answer was wrong, so it counts as wrong in your score and goes to the mistake book.</p>':''}<p class="ex"></p>${(!ok&&SAMPLE)?'<button class="lnk" data-a="explain">Ask Claude to explain this step by step</button><div class="aiex pre" aria-live="polite"></div>':''}${HAS_API&&AU?`<button class="lnk rep" data-a="report" data-i="${Z.i}">Think this question or answer is wrong? Report it</button>`:''}</div>`;
  const ex=fb.querySelector('.ex');if(q.ai)ex.textContent=q.e;else ex.innerHTML=q.e;requestAnimationFrame(()=>fb.scrollIntoView({block:'nearest'}));}
-function palette(){return `<div class="pal" role="dialog" aria-label="All questions"><div class="palh"><b>Questions</b><span><i class="k ans"></i>answered <i class="k fl"></i>marked</span><button class="ib" data-a="pal" aria-label="Close">${IC.x}</button></div><div class="palg">${Z.qs.map((_,i)=>`<button class="pb ${Z.ans[i]!==null?'ans':''} ${Z.flags[i]?'fl':''} ${i===Z.i?'cur':''}" data-a="go" data-i="${i}">${i+1}</button>`).join('')}</div><button class="btn" data-a="submit">Submit test</button></div>`;}
+function palette(){if(!Z.mock){const st=i=>Z.ans[i]===null?(Z.shown[i]?'sk':''):Z.ans[i]===Z.qs[i].a?'rt':'wr';
+ return `<div class="pal" role="dialog" aria-label="All questions"><div class="palh"><b>Questions</b><span><i class="k rt"></i>right <i class="k wr"></i>wrong <i class="k"></i>not answered</span><button class="ib" data-a="pal" aria-label="Close">${IC.x}</button></div><div class="palg">${Z.qs.map((_,i)=>`<button class="pb ${st(i)} ${i===Z.i?'cur':''}" data-a="go" data-i="${i}" aria-label="Question ${i+1}: ${({rt:'right',wr:'wrong',sk:'answer shown'})[st(i)]||'not answered'}">${i+1}</button>`).join('')}</div><button class="btn" data-a="finish">See results</button></div>`;}
+ return `<div class="pal" role="dialog" aria-label="All questions"><div class="palh"><b>Questions</b><span><i class="k ans"></i>answered <i class="k fl"></i>marked</span><button class="ib" data-a="pal" aria-label="Close">${IC.x}</button></div><div class="palg">${Z.qs.map((_,i)=>`<button class="pb ${Z.ans[i]!==null?'ans':''} ${Z.flags[i]?'fl':''} ${i===Z.i?'cur':''}" data-a="go" data-i="${i}">${i+1}</button>`).join('')}</div><button class="btn" data-a="submit">Submit test</button></div>`;}
 
 function keyOf(it){return it.ai?'ai:'+it.ai.q:it.t+':'+it.seed;}
 function record(i){const q=Z.qs[i],it=Z.items[i],j=Z.ans[i];if(j===null)return;const ok=j===q.a;const t=q.t;
@@ -1706,6 +1737,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='revise'){startRevision(+b.dataset.n,b);}
  else if(a==='report'){reportQ(+b.dataset.i);}
  else if(a==='later'){if(Z&&Z.items[+b.dataset.i]){const it=Z.items[+b.dataset.i],on=!isLater(it);setLater(it,on);paintLater(b,on);}}
+ else if(a==='ptab'){PT=b.dataset.k;render(true);}
+ else if(a==='wsf'){WSF=b.dataset.k;WSN=30;render(true);}
+ else if(a==='wsmore'){WSN+=30;render(true);}
+ else if(a==='erm'){const k=b.dataset.k;S.mistakes=S.mistakes.filter(m=>itKey(m)!==k);if(S.later&&S.later[k]&&S.later[k].it)S.later[k]={at:Date.now(),it:null};save();render(true);}
+ else if(a==='ltog'){const e=wsEntries().find(x=>x.k===b.dataset.k);if(e){setLater(e.it,!e.saved);render(true);}}
  else if(a==='lrm'){S.later[b.dataset.k]={at:Date.now(),it:null};save();render(true);}
  else if(a==='lpractice'){const items=laterList().slice(0,20).map(([,v])=>v.it);if(items.length)startSession({kind:'later',title:'Read later',items});}
  else if(a==='reps'){b.disabled=true;b.textContent='Loading…';await loadReports();}
