@@ -310,7 +310,53 @@ async function main() {
   // Server errors (Review → Server errors). Only admins can see, be notified about and delete them.
   // ADMIN_USERS (comma-separated usernames) overrides the default admin.
   const isAdminId = async id => { const u = await Users.findOne({ _id: id }, { projection: { role: 1, username: 1 } }); return !!u && (u.role || roleFor(u.username)) === 'admin'; };
-  const adminOnly = async (req, res, next) => (await isAdminId(req.user.id)) ? next() : res.status(403).json({ error: 'Only the admin can see server errors.' });
+  const adminOnly = async (req, res, next) => (await isAdminId(req.user.id)) ? next() : res.status(403).json({ error: 'Only the admin can do this.' });
+
+  // All users at a glance (admin only): account, where each one is in the plan, streak, scores, study time.
+  // Built from each progress document's readable summary (rebuilt here if it is missing).
+  app.get('/api/admin/users', requireUser, adminOnly, async (req, res) => {
+    const users = await Users.find({}, { projection: { passwordHash: 0 } }).toArray();
+    const progress = await Progress.find({}).toArray();
+    const bankBy = new Map();             // question-bank answers per user
+    for (const r of await db.collection('user_new_questions').find({ answeredAt: { $exists: true } }, { projection: { userId: 1, result: 1 } }).toArray()) {
+      const b = bankBy.get(String(r.userId)) || { answered: 0, right: 0 };
+      b.answered++; if (r.result === 'right') b.right++; bankBy.set(String(r.userId), b);
+    }
+    const todayIST = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    const daysBetween = (a, b) => Math.round((new Date(b + 'T00:00:00Z') - new Date(a + 'T00:00:00Z')) / 864e5);
+    const pct = x => { const n = parseFloat(x); return isNaN(n) ? null : n; };
+    const rows = users.map(u => {
+      const mine = progress.filter(p => String(p.userId) === String(u._id)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      const apps = mine.map(p => {
+        const sm = p.summary && p.summary.days ? p.summary : buildSummary(p.state || {}, u.username);
+        const days = sm.days || [], last = days[days.length - 1] || null, recent = days.slice(-5);
+        const full = (sm.tests || []).filter(t => t.test === 'full' || t.test === 'exam');
+        const topics = (sm.topics || []).filter(t => t.answered >= 5).map(t => ({ topic: t.topic, answered: t.answered, accuracy: pct(t.accuracy) })).sort((a, b) => a.accuracy - b.accuracy);
+        const st = sm.screenTime || {};
+        return {
+          appId: p.appId, daysCleared: sm.daysCleared || 0, planDays: sm.planDays || 41, nextDay: sm.nextDay || 1,
+          streak: sm.currentStreakDays || 0, best: sm.bestStreakDays || 0, lastStudied: sm.lastStudied || null,
+          answered: sm.totalAnswered || 0, accuracy: pct(sm.overallAccuracy),
+          lastDay: last ? { day: last.day, date: last.date, marks: last.marks, outOf: last.outOf, timeMinutes: last.timeMinutes || null } : null,
+          avgRecent: recent.length ? Math.round(recent.reduce((a, d) => a + d.marks / (d.outOf || 30) * 100, 0) / recent.length) : null,
+          bestMock: full.length ? Math.max(...full.map(t => t.marks)) : null, tests: (sm.tests || []).slice(-8),
+          mistakes: (sm.mistakeBook && sm.mistakeBook.total) || 0, readLater: (sm.readLater || []).length,
+          screen: { todayMin: (st.today && st.today.totalMinutes) || 0, todayFocusedMin: (st.today && st.today.focusedMinutes) || 0, avg7: (st.last7Days && st.last7Days.averageMinutesPerDay) || 0 },
+          days: days.slice(-10).reverse().map(d => ({ day: d.day, date: d.date, marks: d.marks, outOf: d.outOf, right: d.right, wrong: d.wrong, timeMinutes: d.timeMinutes || null })),
+          weakest: topics.slice(0, 3), lastActive: p.updatedAt || null
+        };
+      });
+      const a = apps[0] || null, gap = a && a.lastStudied ? daysBetween(a.lastStudied, todayIST) : null;
+      const status = !a || !a.daysCleared ? 'not started' : gap === 0 ? 'studied today' : gap === 1 ? 'studied yesterday' : `missed ${gap - 1} day${gap - 1 === 1 ? '' : 's'}`;
+      const b = bankBy.get(String(u._id));
+      return { username: u.username, name: u.name || u.username, role: u.role || roleFor(u.username), joined: u.createdAt || null, lastLogin: u.lastLoginAt || null,
+        theme: (u.preferences && u.preferences.theme) || 'system', status, app: a, apps: apps.length,
+        bank: b ? { answered: b.answered, right: b.right } : { answered: 0, right: 0 } };
+    });
+    rows.sort((x, y) => new Date((y.app && y.app.lastActive) || y.lastLogin || 0) - new Date((x.app && x.app.lastActive) || x.lastLogin || 0));
+    logger.info('admin.users', { username: req.user.username, message: `viewed ${rows.length} users` });
+    res.json({ today: todayIST, users: rows });
+  });
 
   // Reported questions: anyone can report a question they think is wrong; the admin hides or dismisses it.
   // Stored readable in question_reports (one document per report).

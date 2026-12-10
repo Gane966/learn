@@ -374,6 +374,24 @@ h3{font-size:1rem;margin-bottom:6px}
 .lt-t{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.bdg{font-size:.72rem;font-weight:700;border-radius:999px;padding:1px 8px}
 .bdg.wr{background:var(--rW);color:#1a1300}.bdg.sv{background:var(--sf2);color:var(--rail);box-shadow:inset 0 0 0 1px var(--rail)}
 .more{margin-top:10px}
+.adminlink{display:flex;flex-direction:column;gap:2px;margin:18px 0 6px;padding:12px 14px;border:1.5px solid var(--board);border-radius:12px;background:var(--sf);color:var(--ink);text-decoration:none}
+.adminlink b{font-family:var(--fd)}.adminlink span{font-size:.88rem;color:var(--mut)}.adminlink:hover b{text-decoration:underline}
+.usum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 14px}.usum div{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:10px 12px}
+.usum b{display:block;font-family:var(--fd);font-size:1.5rem}.usum span{font-size:.8rem;color:var(--mut)}
+@media (max-width:520px){.usum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ubar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.ubar input{flex:1 1 220px;min-height:42px;border-radius:10px;border:1.5px solid var(--ln);background:var(--sf);color:var(--ink);padding:8px 12px;font:inherit}
+.usort{display:flex;gap:6px;align-items:center;font-size:.88rem;font-weight:700}.usort select{min-height:42px;border-radius:10px;border:1.5px solid var(--ln);background:var(--sf);color:var(--ink);padding:0 8px;font:inherit}
+.ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}@media (min-width:900px){.ul{grid-template-columns:1fr 1fr;align-items:start}}
+.uc{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:14px 16px}
+.uc-h{display:flex;gap:12px;align-items:center}.avatar.sm{width:42px;height:42px;font-size:.95rem}.uc-n{flex:1;min-width:0;display:flex;flex-direction:column}.uc-n b{font-size:1.05rem}.uc-n span{font-size:.85rem;color:var(--mut)}
+.ust{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--sf2);white-space:nowrap}
+.ust .lamp{width:10px;height:10px}.lamp.stop{background:var(--stop);box-shadow:none}.ust.stop{color:var(--stop)}
+.uc-p{margin:12px 0 8px}.uc-pl{display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:4px}.uc-pl span:first-child{font-weight:700}
+.uc-s{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.uc-s div{background:var(--sf2);border-radius:10px;padding:8px 10px}
+.uc-s b{display:block;font-family:var(--fd);font-size:1.15rem}.uc-s b small{font-size:.75rem;color:var(--mut);font-weight:600}.uc-s span{font-size:.74rem;color:var(--mut)}
+.uc-m{margin:10px 0 4px}.uc-d{margin-top:8px;border-top:1px solid var(--ln);padding-top:8px}.uc-d h4{margin:10px 0 6px;font-size:.9rem}
+.utab{width:100%;border-collapse:collapse;font-size:.85rem}.utab th,.utab td{padding:5px 6px;border-bottom:1px solid var(--ln);text-align:right;font-variant-numeric:tabular-nums}.utab th:nth-child(-n+2),.utab td:nth-child(-n+2){text-align:left}.utab th{color:var(--mut);font-size:.78rem}
+.uw{list-style:none;margin:0;padding:0}.uw li{display:flex;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--ln);font-size:.9rem}.uw li span{flex:1}.uw small{color:var(--mut)}
 .ahead{margin:16px 0 8px;font-size:.92rem;color:var(--mut)}
 .readyc{margin-top:16px;border-color:var(--board)}.readyc h3{margin:0 0 4px}
 .rlist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}.rlist li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;border-top:1px solid var(--ln);padding-top:8px}
@@ -1300,7 +1318,7 @@ function vProfile(){if(HAS_API&&AU&&!ME&&!MEL)loadMe();if(HAS_API&&AU&&!NQS)load
   :`<ul class="papps"><li><div><b>RRB Station Master</b><span>RRB Station Master CBT (CEN 08/2026)</span></div><div class="pa-r"><span class="pill">In use</span><small>Day ${dd} of ${N} cleared</small></div></li></ul>`}
  <h2>Theme</h2><div class="seg" role="radiogroup" aria-label="Theme">${[['system','System'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button role="radio" aria-checked="${THEME===k}" class="${THEME===k?'on':''}" data-a="theme" data-k="${k}">${l}</button>`).join('')}</div>
  <p class="fine">System follows your phone or computer's setting.${AU&&HAS_API?' Saved to your account, so it applies on every device.':''}</p>
- <h2>Account</h2>${acctCard()}
+ ${(AU&&(AU.r==='admin'||(ME&&ME.user.role==='admin')||(LST&&LST.admin)))?`<a class="adminlink" href="#users"><b>All users</b><span>See every user's day, streak, scores and study time.</span></a>`:''}<h2>Account</h2>${acctCard()}
  ${AU&&HAS_API?`<div class="card"><h3>Your name</h3><form data-f="name" class="pform"><input name="name" maxlength="60" value="${esc(AU.n||'')}" aria-label="Your name" autocomplete="name"><button class="btn sm">Save name</button><p class="fmsg" role="status"></p></form></div>
  <div class="card"><details><summary class="dsum">Change password</summary><form data-f="pw" class="pform col"><label>Current password<input name="current" type="password" autocomplete="current-password" required></label><label>New password<input name="next" type="password" autocomplete="new-password" minlength="6" required></label><button class="btn sm">Change password</button><p class="fmsg" role="status"></p></form></details></div>`:''}
  </section>`;}
@@ -1458,11 +1476,11 @@ const IC={
  grid:'<svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>'};
 
 /* ---------- views ---------- */
-const VIEWS=['today','route','practice','mocks','review','profile'];
+const VIEWS=['today','route','practice','mocks','review','profile','users'];
 function view(){const h=(location.hash||'').slice(1);return VIEWS.includes(h)?h:'today';}
 function render(keep){const v=view();document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===v?'page':'false'));
  const st=streak();$('#chip').innerHTML=`<span class="lamp ${dayDoneToday()?'go':(st?'amber':'off')}"></span>${st} day${st===1?'':'s'}`;
- $('#view').innerHTML=({today:vToday,route:vRoute,practice:vPractice,mocks:vMocks,review:vReview,profile:vProfile})[v]();paintMe(v);if(!keep)window.scrollTo(0,0);pushWidget();}
+ $('#view').innerHTML=({today:vToday,route:vRoute,practice:vPractice,mocks:vMocks,review:vReview,profile:vProfile,users:vUsers})[v]();paintMe(v);if(!keep)window.scrollTo(0,0);pushWidget();}
 /* phone home-screen widget (Android app only) */
 function pushWidget(){try{if(!window.LineClearNative)return;const ds=(S.dates||[]).slice().sort();const last=ds.length?ds[ds.length-1]:'';let lastDay=0;for(const d in S.days)if(S.days[d].date===last)lastDay=Math.max(lastDay,+d);window.LineClearNative.updateWidget(JSON.stringify({s:streak(),best:S.best||0,last,lastDay,next:nextDay(),total:N}));}catch(e){}}
 window.addEventListener('hashchange',()=>{if(!Z)render();});
@@ -1577,6 +1595,38 @@ function vMocks(){const full=S.mocks.filter(m=>m.kind==='full');
  <div class="mgrid"><button class="mk main" data-a="mock" data-k="full"><b>Full mock</b><span>100 questions · 120 min</span></button>${['A','B','CD'].map(k=>`<button class="mk" data-a="mock" data-k="${k}"><b>${MOCK[k].title.replace('Sectional: ','')}</b><span>${MOCK[k].n} questions · ${MOCK[k].min} min</span></button>`).join('')}</div>
  <h2>Your scores</h2>${S.mocks.length?spark(full.slice(-10))+`<ul class="hist">${S.mocks.slice().reverse().slice(0,15).map(m=>`<li><span>${esc(m.title)}<small>${nice(m.date)} · ${m.c} right, ${m.w} wrong</small></span><b>${f2(m.m)}<small>/${m.n}</small></b></li>`).join('')}</ul>`:'<p class="fine">No tests yet. Your first sectional test is on day 31, but you can take one any time.</p>'}</section>`;}
 
+/* ---------- admin: all users ---------- */
+let UL=null,ULL=false,ULERR='',USORT='active',UQ='',UOPEN=new Set();
+async function loadUsers(){if(ULL)return;ULL=true;ULERR='';try{UL=await api('/api/admin/users');}catch(e){ULERR=e.status===403?'Only the admin can see this page.':e.status?e.message:"Can't reach the server. Check your internet and try again.";}ULL=false;if(view()==='users'&&!Z)render(true);}
+const agoU=d=>{if(!d)return 'never';const m=Math.round((Date.now()-new Date(d))/60000);if(m<1)return 'just now';if(m<60)return `${m} min ago`;const h=Math.round(m/60);if(h<24)return `${h} h ago`;const dd=Math.round(h/24);return dd===1?'yesterday':`${dd} days ago`;};
+const stCls=s=>s==='studied today'?'go':s==='studied yesterday'?'amber':s==='not started'?'off':'stop';
+function userCard(u){const a=u.app,open=UOPEN.has(u.username),pc=a?Math.round(a.daysCleared/(a.planDays||41)*100):0;
+ const stat=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
+ return `<li class="uc"><div class="uc-h"><div class="avatar sm">${esc(initials(u.name))}</div><div class="uc-n"><b>${esc(u.name)}</b><span>@${esc(u.username)}${u.role==='admin'?' <span class="role admin">Admin</span>':''}</span></div>
+ <span class="ust ${stCls(u.status)}"><span class="lamp ${stCls(u.status)}"></span>${u.status[0].toUpperCase()+u.status.slice(1)}</span></div>
+ ${a&&a.daysCleared?`<div class="uc-p"><div class="uc-pl"><span>Day ${Math.min(a.nextDay,a.planDays)} of ${a.planDays}</span><span>${a.daysCleared} cleared</span></div><div class="meter" aria-hidden="true"><i class="good" style="width:${pc}%"></i></div></div>
+ <div class="uc-s">${stat(`${a.streak}<small> / ${a.best}</small>`,'streak / best')}${stat(a.accuracy!==null?a.accuracy+'%':'—','accuracy')}${stat(a.lastDay?`${f2(a.lastDay.marks)}<small>/${a.lastDay.outOf}</small>`:'—',a.lastDay?`Day ${a.lastDay.day} marks`:'last day')}${stat(a.bestMock!==null?`${f2(a.bestMock)}<small>/100</small>`:'—','best full mock')}${stat(fmtDur(a.screen.todayMin*60),'study time today')}${stat(fmtDur(a.screen.avg7*60),'avg a day (7 days)')}</div>`
+ :`<p class="fine">Hasn't started the plan yet.</p>`}
+ <p class="fine uc-m">Last active ${agoU(a&&a.lastActive||u.lastLogin)}. Joined ${dShort(u.joined)}.${a?` ${a.answered} questions answered; ${a.mistakes} in the mistake book.`:''}</p>
+ ${a&&a.daysCleared?`<button class="lnk" data-a="uopen" data-u="${esc(u.username)}" aria-expanded="${open}">${open?'Hide details':'Show details'}</button>`:''}
+ ${a&&a.daysCleared&&open?`<div class="uc-d">${a.days.length?`<h4>Recent days</h4><table class="utab"><thead><tr><th>Day</th><th>Date</th><th>Marks</th><th>Right</th><th>Wrong</th><th>Time</th></tr></thead><tbody>${a.days.map(d=>`<tr><td>${d.day}</td><td>${nice(d.date)}</td><td>${f2(d.marks)}/${d.outOf}</td><td>${d.right}</td><td>${d.wrong}</td><td>${d.timeMinutes?fmtDur(d.timeMinutes*60):'—'}</td></tr>`).join('')}</tbody></table>`:''}
+  ${a.weakest.length?`<h4>Weakest topics</h4><ul class="uw">${a.weakest.map(t=>`<li><span>${esc(t.topic)}</span><b>${t.accuracy}%</b><small>${t.answered} answered</small></li>`).join('')}</ul>`:''}
+  ${a.tests.length?`<h4>Tests</h4><ul class="uw">${a.tests.slice().reverse().map(t=>`<li><span>${esc(t.test==='full'?'Full mock':t.test==='exam'?'Final exam':'Sectional test')} · ${nice(t.date)}</span><b>${f2(t.marks)}/${t.outOf}</b></li>`).join('')}</ul>`:''}
+  <p class="fine">Question bank: ${u.bank.answered} answered${u.bank.answered?`, ${Math.round(u.bank.right/u.bank.answered*100)}% right`:''}. Saved to read later: ${a.readLater}. Last sign-in ${dTime(u.lastLogin)}.</p></div>`:''}</li>`;}
+function vUsers(){if(!(HAS_API&&AU))return `<section class="wrap"><h1>All users</h1><p class="lead">Sign in as the admin to see this page.</p></section>`;
+ if(!UL&&!ULL&&!ULERR)loadUsers();
+ let list=UL?UL.users.slice():[];const q=UQ.trim().toLowerCase();if(q)list=list.filter(u=>(u.name+' '+u.username).toLowerCase().includes(q));
+ const key={active:u=>-new Date((u.app&&u.app.lastActive)||u.lastLogin||0),day:u=>-(u.app?u.app.daysCleared:-1),streak:u=>-(u.app?u.app.streak:-1),score:u=>-(u.app&&u.app.avgRecent!==null?u.app.avgRecent:-1),name:u=>u.name.toLowerCase()}[USORT];
+ list.sort((x,y)=>{const a=key(x),b=key(y);return a<b?-1:a>b?1:0;});
+ const all=UL?UL.users:[],today=all.filter(u=>u.status==='studied today').length,week=all.filter(u=>u.app&&u.app.lastActive&&Date.now()-new Date(u.app.lastActive)<7*864e5).length,behind=all.filter(u=>/^missed/.test(u.status)).length;
+ const sorts=[['active','Last active'],['day','Day'],['streak','Streak'],['score','Recent marks'],['name','Name']];
+ return `<section class="wrap wide users"><h1>All users</h1><p class="lead">Everyone using the app, most recently active first. Numbers come from each user's last sync.</p>
+ ${ULERR?`<p class="tmsg warn">${esc(ULERR)}</p>`:''}${!UL&&!ULERR?'<p class="fine">Loading…</p>':''}
+ ${UL?`<div class="usum"><div><b>${all.length}</b><span>users</span></div><div><b>${today}</b><span>studied today</span></div><div><b>${week}</b><span>active this week</span></div><div><b>${behind}</b><span>missed days</span></div></div>
+ <div class="ubar"><input type="search" id="uq" placeholder="Search by name or username" value="${esc(UQ)}" aria-label="Search users"><label class="usort">Sort by <select id="us" aria-label="Sort users">${sorts.map(([k,l])=>`<option value="${k}" ${USORT===k?'selected':''}>${l}</option>`).join('')}</select></label><button class="btn ghost sm" data-a="ureload">Refresh</button></div>
+ ${list.length?`<ul class="ul">${list.map(userCard).join('')}</ul>`:`<p class="fine">No users match “${esc(UQ)}”.</p>`}`:''}</section>`;}
+document.addEventListener('input',e=>{if(e.target.id==='uq'){UQ=e.target.value;const pos=e.target.selectionStart;render(true);const x=$('#uq');if(x){x.focus();try{x.setSelectionRange(pos,pos);}catch(_){}}}});
+document.addEventListener('change',e=>{if(e.target.id==='us'){USORT=e.target.value;render(true);}});
 function vReview(){const w=weakest(6);let att=0,cor=0;for(const t in S.topic){att+=S.topic[t][0];cor+=S.topic[t][1];}const dd=Object.keys(S.days).length;
  return `<section class="wrap"><h1>Review</h1>
  <div class="stats"><div><b>${att}</b><span>questions</span></div><div><b>${att?Math.round(cor/att*100)+'%':'—'}</b><span>accuracy</span></div><div><b>${dd}/${N}</b><span>days cleared</span></div></div>
@@ -1586,6 +1636,7 @@ function vReview(){const w=weakest(6);let att=0,cor=0;for(const t in S.topic){at
  <h2>Exam at a glance</h2><table class="dt glance"><tbody>${['A','B','C','D'].map(k=>`<tr><th>${SEC[k].name}</th><td>${SEC[k].marks}</td></tr>`).join('')}<tr><th>Total, 120 minutes, −⅓ per wrong answer</th><td>100</td></tr></tbody></table>
  <p class="fine">Pattern as published for RRB Station Master CEN 08/2026. Check your regional RRB website for official updates.</p>
  ${bankCard()}
+ ${LST&&LST.admin?`<a class="adminlink" href="#users"><b>All users</b><span>See every user's day, streak, scores and study time.</span></a>`:''}
  ${reportsCard()}
  ${logsCard()}
  <button class="btn ghost danger" data-a="reset">Reset all progress</button></section>`;}
@@ -1737,6 +1788,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='revise'){startRevision(+b.dataset.n,b);}
  else if(a==='report'){reportQ(+b.dataset.i);}
  else if(a==='later'){if(Z&&Z.items[+b.dataset.i]){const it=Z.items[+b.dataset.i],on=!isLater(it);setLater(it,on);paintLater(b,on);}}
+ else if(a==='uopen'){const u=b.dataset.u;UOPEN.has(u)?UOPEN.delete(u):UOPEN.add(u);render(true);}
+ else if(a==='ureload'){UL=null;b.disabled=true;b.textContent='Refreshing…';await loadUsers();}
  else if(a==='ptab'){PT=b.dataset.k;render(true);}
  else if(a==='wsf'){WSF=b.dataset.k;WSN=30;render(true);}
  else if(a==='wsmore'){WSN+=30;render(true);}

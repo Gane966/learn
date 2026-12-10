@@ -146,6 +146,15 @@ daily limit, and uses Google Search grounding when the key allows it.
 Optional: `GEMINI_MODEL` to force a model, `USE_WEB_SEARCH=false` to skip search.
 (Alternative: set `ANTHROPIC_API_KEY` instead to use Claude; Gemini is used when both are set.)
 
+## All users (admin)
+Profile → **All users** (also linked in Review for the admin). Shows how many users there are, how many
+studied today, were active this week or have missed days, then one card per user: status (studied today /
+yesterday / missed N days / not started), day in the plan, streak and best, accuracy, last day's marks, best
+full mock, study time today and the 7-day average, last active and join date. **Show details** lists recent
+days (marks, right, wrong, time), weakest topics, tests and question-bank answers. Search by name, sort by
+last active, day, streak, recent marks or name. Server: `GET /api/admin/users` (admin only), built from each
+user's `progress.summary`.
+
 ## Profile page
 Tap the round initials at the top right (phone and laptop). It shows your name, username, role
 (Admin/Customer), member since and last sign-in; your stats (days cleared, streak, questions and accuracy,
