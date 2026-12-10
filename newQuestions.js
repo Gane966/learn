@@ -571,6 +571,14 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
   });
 
 
+  // Look questions up by id (reviewing a past day's wrong and left questions). Up to 100 at a time.
+  app.post('/api/new-questions/:appId/byids', requireUser, async (req, res) => {
+    if (!(await checkParams(req, res))) return;
+    const ids = ((req.body && req.body.ids) || []).map(String).filter(x => ObjectId.isValid(x)).slice(0, 100);
+    const docs = ids.length ? await NQ.find({ _id: { $in: ids.map(x => new ObjectId(x)) }, appId: req.params.appId }).toArray() : [];
+    res.json({ questions: docs.map(d => { const q = fromDoc(d); return { id: String(d._id), t: d.topicId, q: q.q, o: q.o, a: q.a, e: q.e || '', covers: q.covers || '', passage: q.passage || '', chart: q.chart || null, core: !!q.core, hidden: d.status === 'hidden' }; }) });
+  });
+
   // Revision: questions this user answered since `since` (the start of their last 7 study days),
   // wrong answers first, then right ones, newest first. Doesn't change what counts as solved.
   app.get('/api/new-questions/:appId/revision', requireUser, async (req, res) => {

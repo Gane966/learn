@@ -392,6 +392,9 @@ h3{font-size:1rem;margin-bottom:6px}
 .uc-m{margin:10px 0 4px}.uc-d{margin-top:8px;border-top:1px solid var(--ln);padding-top:8px}.uc-d h4{margin:10px 0 6px;font-size:.9rem}
 .utab{width:100%;border-collapse:collapse;font-size:.85rem}.utab th,.utab td{padding:5px 6px;border-bottom:1px solid var(--ln);text-align:right;font-variant-numeric:tabular-nums}.utab th:nth-child(-n+2),.utab td:nth-child(-n+2){text-align:left}.utab th{color:var(--mut);font-size:.78rem}
 .uw{list-style:none;margin:0;padding:0}.uw li{display:flex;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--ln);font-size:.9rem}.uw li span{flex:1}.uw small{color:var(--mut)}
+.miss{margin:14px 0;padding:12px 14px;border:1.5px solid var(--rW);border-radius:12px;background:var(--sf)}.miss>b{font-family:var(--fd)}.miss .fine{margin:2px 0 10px}.miss .row{flex-wrap:wrap}
+.revc{position:sticky;top:0;z-index:2;background:var(--bg);padding:6px 0 10px;margin:0}
+.rdet .rdb{margin-top:12px;flex-wrap:wrap}.rdet>.btn{margin-top:12px}
 .ahead{margin:16px 0 8px;font-size:.92rem;color:var(--mut)}
 .readyc{margin-top:16px;border-color:var(--board)}.readyc h3{margin:0 0 4px}
 .rlist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}.rlist li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;border-top:1px solid var(--ln);padding-top:8px}
@@ -1530,7 +1533,8 @@ function dayDetail(d,r){const left=Math.max(0,r.n-r.c-r.w),per=r.s&&r.c+r.w?Math
    <div class="rbar" aria-hidden="true">${v[0]?`<i class="rR" style="width:${w(v[0])}%"></i>`:''}${v[1]?`<i class="rW" style="width:${w(v[1])}%"></i>`:''}${v[2]?`<i class="rL" style="width:${w(v[2])}%"></i>`:''}</div></div>`;}).join('')}
   <details class="sttab"><summary>Show as table</summary><table><thead><tr><th>Topic</th><th>Right</th><th>Wrong</th><th>Left</th><th>Time</th></tr></thead><tbody>${rows.map(([t,v])=>`<tr><td>${T[t]?T[t].name:esc(t)}</td><td>${v[0]}</td><td>${v[1]}</td><td>${v[2]}</td><td>${v[3]?fmtSec(v[3]):'—'}</td></tr>`).join('')}</tbody></table></details></div>`;}
  else chart=`<p class="fine">The per-topic breakdown and time are saved for days cleared from now on. Day ${d} was cleared before this was added.</p>`;
- return `<div class="rdet" id="rd-${d}">${tiles}${chart}<button class="btn ghost sm" data-a="redo" data-d="${d}">Do Day ${d} again</button></div>`;}
+ const nwl=r.wl?r.wl.length:0;
+ return `<div class="rdet" id="rd-${d}">${tiles}${chart}<div class="row rdb">${nwl?`<button class="btn sm" data-a="dayrev" data-d="${d}">See wrong and left (${nwl})</button>`:''}<button class="btn ghost sm" data-a="redo" data-d="${d}">Do Day ${d} again</button></div>${!r.wl&&r.c<r.n?`<p class="fine">Wrong and left questions are kept for days cleared from now on.</p>`:''}<p class="tmsg" role="status"></p></div>`;}
 function vRoute(){const nd=nextDay();let h=`<section class="wrap"><h1>Your 40-day line</h1><p class="lead">Days 1–30 teach every topic, 30 questions a day; an optional revision set on Today covers your last 7 days. Days 31–40 are tests and repair. Day 41 is the final exam: 2 hours, 100 questions.</p><ol class="route">`;
  for(let d=1;d<=N;d++){if(d===1)h+=`<li class="grp">Learn and practise</li>`;if(d===31)h+=`<li class="grp">Test and repair</li>`;if(PLAN[d-1].exam)h+=`<li class="grp">Exam day</li>`;const r=S.days[d];const cls=r?'done':(d===nd?'now':'');const P=PLAN[d-1];
   const open=r&&RO.has(d);
@@ -1750,7 +1754,7 @@ function finish(){if(!Z||Z.done)return;stamp();Z.done=true;clearInterval(tick);
  const n=Z.qs.length;let c=0,w=0;const sec={},tp={};Z.qs.forEach((q,i)=>{const s=T[q.t]?T[q.t].sec:'A';sec[s]=sec[s]||[0,0,0];sec[s][2]++;const r=tp[q.t]||(tp[q.t]=[0,0,0,0]);r[3]+=Math.round((Z.times[i]||0)/1000);if(Z.ans[i]===null){r[2]++;return;}if(Z.ans[i]===q.a){c++;sec[s][0]++;r[0]++;}else{w++;sec[s][1]++;r[1]++;}});
  const secs=Math.round(Z.times.reduce((a,b)=>a+b,0)/1000);
  const m=c-w/3;const before=streak();let first=false;
- if(Z.kind==='day'&&!S.days[Z.day]){S.days[Z.day]={date:today(),c,w,n,m:+m.toFixed(2),s:secs,tp};first=true;if(!S.dates.includes(today()))S.dates.push(today());}
+ if(Z.kind==='day'&&!S.days[Z.day]){S.days[Z.day]={date:today(),c,w,n,m:+m.toFixed(2),s:secs,tp,wl:Z.qs.map((q,i)=>Z.ans[i]===q.a?null:[itKey(Z.items[i]),Z.ans[i]]).filter(x=>x&&!/^q:/.test(x[0]))};first=true;if(!S.dates.includes(today()))S.dates.push(today());}
  if(Z.mock)S.mocks.push({ts:Date.now(),date:today(),kind:Z.mkind,title:Z.title,c,w,n,m:+m.toFixed(2),s:secs});if(S.mocks.length>60)S.mocks.shift();
  S.best=Math.max(S.best||0,streak());save();clearRun();pushWidget();
  const after=streak();const tq=Z.times.reduce((a,b)=>a+b,0)/Math.max(1,c+w);
@@ -1758,11 +1762,24 @@ function finish(){if(!Z||Z.done)return;stamp();Z.done=true;clearInterval(tick);
  ${first?`<div class="sig ${after>before?'anim':''}"><span class="lamp go big"></span><div><b>Day ${Z.day} cleared</b><span>${after}-day streak</span></div></div>`:''}
  <div class="score"><b>${f2(m)}</b><span>out of ${n}</span></div><p class="lead">${c} right, ${w} wrong (−${f2(w/3)}), ${n-c-w} left. Accuracy ${c+w?Math.round(c/(c+w)*100):0}%.${secs?` Time: ${fmtSec(secs)}${c+w?`, about ${Math.round(tq/1000)} s per answered question (the exam allows 72 s)`:''}.`:''}</p>
  <table class="dt"><thead><tr><th>Section</th><th>Right</th><th>Wrong</th><th>Marks</th></tr></thead><tbody>${['A','B','C','D'].filter(k=>sec[k]).map(k=>`<tr><th>${SEC[k].short}</th><td>${sec[k][0]}/${sec[k][2]}</td><td>${sec[k][1]}</td><td>${f2(sec[k][0]-sec[k][1]/3)}</td></tr>`).join('')}</tbody></table>
+ ${w+(n-c-w)?`<div class="miss"><b>Go over what you missed</b><p class="fine">See each one with the right answer and the explanation, or try them again.</p><div class="row">${w?`<button class="btn sm" data-a="revw">Wrong (${w})</button>`:''}${n-c-w?`<button class="btn sm" data-a="revl">Left (${n-c-w})</button>`:''}<button class="btn ghost sm" data-a="again">Practise ${w+(n-c-w)===1?'it':`these ${w+(n-c-w)}`} again</button></div></div>`:''}
  <p class="fine">${m/n>=.98?'Exam-ready pace. Keep it steady.':m/n>=.9?'Close. Clear your mistake book to close the gap to 98.':'Review every wrong answer below before moving on; that is where the marks are.'}</p></div>
  <div class="qf"><button class="btn ghost" data-a="rev">Review answers</button><button class="btn" data-a="close">Done</button></div>`;}
-function reviewAll(){const h=Z.qs.map((q,i)=>{const j=Z.ans[i];const st=j===null?'skip':j===q.a?'good':'bad';return `<li class="rv ${st}"><div class="qm"><span>Q${i+1}</span><span class="tag s${T[q.t]?T[q.t].sec:'A'}">${T[q.t]?T[q.t].name:''}</span></div><div class="qtag">${laterBtn(i,isLater(Z.items[i]))}</div>${qPassage(q)?`<details class="psg"><summary>Passage</summary><div class="ptx">${qPassage(q)}</div></details>`:''}${qVisual(q)?`<div class="vis">${qVisual(q)}</div>`:''}<div class="qx" data-i="${i}"></div><p class="ans">Your answer: <b>${j===null?'none':'ABCDE'[j]}</b> · Correct: <b>${'ABCDE'[q.a]}</b> <span class="ca" data-i="${i}"></span></p><p class="ex" data-i="${i}"></p>${HAS_API&&AU?`<button class="lnk rep" data-a="report" data-i="${i}">Report a problem with this question</button>`:''}</li>`;}).join('');
- $('#quiz').innerHTML=`<div class="qh"><button class="ib" data-a="close" aria-label="Close">${IC.x}</button><div class="qt">Answers: ${esc(Z.title)}</div></div><div class="qb"><ol class="rvl">${h}</ol></div><div class="qf"><button class="btn" data-a="close">Done</button></div>`;
- Z.qs.forEach((q,i)=>{const set=(sel,v)=>{const el=document.querySelector(sel+'[data-i="'+i+'"]');if(q.ai)el.textContent=v;else el.innerHTML=v;};set('.qx',q.q);set('.ca','('+q.o[q.a]+')');set('.ex',q.e);});}
+function reviewAll(f){f=f||Z.revf||'all';Z.revf=f;const stOf=i=>Z.ans[i]===null?'left':Z.ans[i]===Z.qs[i].a?'right':'wrong';const nW=Z.qs.filter((_,i)=>stOf(i)==='wrong').length,nL=Z.qs.filter((_,i)=>stOf(i)==='left').length;
+ const show=i=>f==='all'||stOf(i)===f||(f==='missed'&&stOf(i)!=='right');
+ const h=Z.qs.map((q,i)=>{if(!show(i))return '';const j=Z.ans[i];const st=j===null?'skip':j===q.a?'good':'bad';return `<li class="rv ${st}"><div class="qm"><span>Q${i+1}</span><span class="tag s${T[q.t]?T[q.t].sec:'A'}">${T[q.t]?T[q.t].name:''}</span></div><div class="qtag">${laterBtn(i,isLater(Z.items[i]))}</div>${qPassage(q)?`<details class="psg"><summary>Passage</summary><div class="ptx">${qPassage(q)}</div></details>`:''}${qVisual(q)?`<div class="vis">${qVisual(q)}</div>`:''}<div class="qx" data-i="${i}"></div><p class="ans">${j===null?'You left this one.':`Your answer: <b>${'ABCDE'[j]}</b>${j!==q.a?` <span class="ya" data-i="${i}"></span>`:''}`} Correct: <b>${'ABCDE'[q.a]}</b> <span class="ca" data-i="${i}"></span></p><p class="ex" data-i="${i}"></p>${HAS_API&&AU?`<button class="lnk rep" data-a="report" data-i="${i}">Report a problem with this question</button>`:''}</li>`;}).join('');
+ $('#quiz').innerHTML=`<div class="qh"><button class="ib" data-a="close" aria-label="Close">${IC.x}</button><div class="qt">Answers: ${esc(Z.title)}</div></div><div class="qb"><div class="chips revc" role="tablist" aria-label="Show">${[['all',`All (${Z.qs.length})`],['wrong',`Wrong (${nW})`],['left',`Left (${nL})`]].map(([k,l])=>`<button class="chip ${f===k?'on':''}" role="tab" aria-selected="${f===k}" data-a="revf" data-k="${k}">${l}</button>`).join('')}</div>${h?`<ol class="rvl">${h}</ol>`:`<p class="fine">${f==='wrong'?'No wrong answers in this set.':f==='left'?'You answered every question.':'Nothing to show.'}</p>`}</div><div class="qf">${nW+nL&&!Z.past?`<button class="btn ghost" data-a="again">Practise wrong and left (${nW+nL})</button>`:Z.past&&nW+nL?`<button class="btn ghost" data-a="again">Practise these again</button>`:''}<button class="btn" data-a="close">Done</button></div>`;
+ Z.qs.forEach((q,i)=>{if(!show(i))return;const set=(sel,v)=>{const el=document.querySelector(sel+'[data-i="'+i+'"]');if(!el)return;if(q.ai)el.textContent=v;else el.innerHTML=v;};set('.qx',q.q);set('.ca','('+q.o[q.a]+')');set('.ex',q.e);if(Z.ans[i]!==null&&Z.ans[i]!==q.a)set('.ya','('+q.o[Z.ans[i]]+')');});$('#quiz .qb').scrollTop=0;}
+/* Wrong and left questions as a new set. */
+function practiseMissed(){const items=Z.items.filter((_,i)=>Z.ans[i]!==Z.qs[i].a);if(!items.length)return;const t=Z.title.replace(/^Day (\d+).*$/,'Day $1');startSession({kind:'drill',title:`${t}: wrong and left`,items});}
+/* A cleared day's wrong and left questions, from the Route (bank questions are fetched by id). */
+async function openDayReview(d,b){const r=S.days[d];if(!r||!r.wl||!r.wl.length)return;const ids=r.wl.filter(([k])=>k.startsWith('n:')).map(([k])=>k.slice(2));const bank={};
+ if(ids.length){busy(b);try{const x=await api('/api/new-questions/'+APP_ID+'/byids',{method:'POST',body:{ids}});(x.questions||[]).forEach(q=>{bank[q.id]=q;});}catch(e){}unbusy(b);}
+ const items=[],ans=[];for(const [k,a] of r.wl){if(k.startsWith('b:')){const p=k.split(':');items.push({t:p[1],seed:+p[2]});ans.push(a);}else if(k.startsWith('n:')&&bank[k.slice(2)]){const x=bank[k.slice(2)];items.push({ai:{q:x.q,o:x.o,a:x.a,e:x.e,t:x.t,ai:true,nq:x.id,ps:x.passage||'',ch:x.chart||null,cv:x.covers||'',core:!!x.core}});ans.push(a);}}
+ if(!items.length){const m=$('#rd-'+d+' .tmsg');if(m){m.textContent="Can't load these questions right now. Check your internet and try again.";m.className='tmsg warn';}return;}
+ const qs=items.map(it=>it.ai?Object.assign({},it.ai):make(it.t,it.seed));
+ Z={kind:'review',title:`Day ${d}`,items,qs,ans,shown:ans.map(()=>true),tries:ans.map(()=>[]),fix:ans.map(()=>false),flags:ans.map(()=>false),times:ans.map(()=>0),i:0,t0:Date.now(),done:true,past:true};
+ document.body.classList.add('quizzing');$('#quiz').hidden=false;reviewAll(ans.some(x=>x!==null)?'all':'all');}
 
 async function explain(btn){const q=Z.qs[Z.i];const box=document.querySelector('#fb .aiex');btn.disabled=true;box.textContent='Thinking…';
  const prompt=`A candidate preparing for the Indian Railways RRB Station Master CBT answered this multiple-choice question wrongly. Explain in simple English, step by step, how to solve it, then give one shortcut or trap to remember. Under 150 words. Plain text only, no markdown.\n\nQuestion: ${q.ai?((q.ps?'Passage: '+q.ps+'\n':'')+q.q+(q.ch?' Data: '+JSON.stringify(q.ch):'')):plain((q.p?'Passage: '+q.p+'\n':'')+q.q+(q.v?' Data: '+plain(q.v):''))}\nOptions: ${q.o.map((o,j)=>'ABCDE'[j]+') '+(q.ai?o:plain(o))).join('  ')}\nCorrect answer: ${'ABCDE'[q.a]}\nCandidate chose: ${'ABCDE'[Z.ans[Z.i]]}\nReference solution: ${q.ai?q.e:plain(q.e)}`;
@@ -1788,6 +1805,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='revise'){startRevision(+b.dataset.n,b);}
  else if(a==='report'){reportQ(+b.dataset.i);}
  else if(a==='later'){if(Z&&Z.items[+b.dataset.i]){const it=Z.items[+b.dataset.i],on=!isLater(it);setLater(it,on);paintLater(b,on);}}
+ else if(a==='revw'){reviewAll('wrong');}
+ else if(a==='revl'){reviewAll('left');}
+ else if(a==='revf'){reviewAll(b.dataset.k);}
+ else if(a==='again'){practiseMissed();}
+ else if(a==='dayrev'){openDayReview(+b.dataset.d,b);}
  else if(a==='uopen'){const u=b.dataset.u;UOPEN.has(u)?UOPEN.delete(u):UOPEN.add(u);render(true);}
  else if(a==='ureload'){UL=null;b.disabled=true;b.textContent='Refreshing…';await loadUsers();}
  else if(a==='ptab'){PT=b.dataset.k;render(true);}
@@ -1830,7 +1852,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='skip'||a==='reveal'){stamp();Z.shown[Z.i]=true;saveRun();renderQ();}
  else if(a==='finish')finish();
  else if(a==='submit'){const left=Z.ans.filter(x=>x===null).length;if(await ask(left?`${left} question${left===1?' is':'s are'} unanswered. Submit the test now?`:'Submit the test now?','Submit test','Keep going'))finish();}
- else if(a==='rev')reviewAll();
+ else if(a==='rev')reviewAll('all');
  else if(a==='explain')explain(b);
  else if(a==='close'){if(Z.done)closeQuiz();else if(await ask('Leave this set? You can resume it from Today.','Leave','Stay'))closeQuiz();}
 });

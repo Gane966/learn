@@ -89,6 +89,12 @@ skipped and come back to) and a grid button in the header that shows every quest
 answered and jumps to any of them. Daily sets are shuffled, and their topic and source are hidden until the
 question is answered; the explanation then names the topic.
 
+**Wrong and left questions**: the results screen of every set has **Go over what you missed**: Wrong (N)
+and Left (N) open the answers filtered to those questions (your answer, the correct one, the explanation), and
+**Practise these again** runs them as a new set. Each cleared day keeps its wrong and left questions
+(`progress.state.days[N].wl`, `[questionKey, yourAnswer]`), so the Route's day details have **See wrong and
+left**; bank questions are fetched by id (`POST /api/new-questions/:appId/byids`).
+
 **Practice → Wrong & saved**: a second tab listing the mistake book and Read later questions together, with
 filters (All / Wrong / Saved), practice buttons, **Understood, remove** and a Read later toggle.
 
