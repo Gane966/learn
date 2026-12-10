@@ -394,7 +394,10 @@ h3{font-size:1rem;margin-bottom:6px}
 .uw{list-style:none;margin:0;padding:0}.uw li{display:flex;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--ln);font-size:.9rem}.uw li span{flex:1}.uw small{color:var(--mut)}
 .miss{margin:14px 0;padding:12px 14px;border:1.5px solid var(--rW);border-radius:12px;background:var(--sf)}.miss>b{font-family:var(--fd)}.miss .fine{margin:2px 0 10px}.miss .row{flex-wrap:wrap}
 .revc{position:sticky;top:0;z-index:2;background:var(--bg);padding:6px 0 10px;margin:0}
-.rdet .rdb{margin-top:12px;flex-wrap:wrap}.rdet>.btn{margin-top:12px}
+.rdet .rdb{margin-top:12px;flex-wrap:wrap}
+.dm{margin-top:14px;border-top:1px solid var(--ln);padding-top:12px}.dm h4{margin:0 0 8px;font-family:var(--fd);font-size:1rem;display:flex;gap:8px;align-items:baseline}.dm h4 .fine{font-family:var(--fb, inherit);font-weight:400}
+.dm .ltl{margin-top:6px}.dm .lt-b .bm{margin-top:2px}.lt-o .no{color:var(--stop);font-weight:700}.bdg.lf{background:var(--sf2);color:var(--mut);box-shadow:inset 0 0 0 1px var(--ln)}
+.dmp{margin-top:12px}.rdet>.btn{margin-top:12px}
 .ahead{margin:16px 0 8px;font-size:.92rem;color:var(--mut)}
 .readyc{margin-top:16px;border-color:var(--board)}.readyc h3{margin:0 0 4px}
 .rlist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}.rlist li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;border-top:1px solid var(--ln);padding-top:8px}
@@ -1533,8 +1536,35 @@ function dayDetail(d,r){const left=Math.max(0,r.n-r.c-r.w),per=r.s&&r.c+r.w?Math
    <div class="rbar" aria-hidden="true">${v[0]?`<i class="rR" style="width:${w(v[0])}%"></i>`:''}${v[1]?`<i class="rW" style="width:${w(v[1])}%"></i>`:''}${v[2]?`<i class="rL" style="width:${w(v[2])}%"></i>`:''}</div></div>`;}).join('')}
   <details class="sttab"><summary>Show as table</summary><table><thead><tr><th>Topic</th><th>Right</th><th>Wrong</th><th>Left</th><th>Time</th></tr></thead><tbody>${rows.map(([t,v])=>`<tr><td>${T[t]?T[t].name:esc(t)}</td><td>${v[0]}</td><td>${v[1]}</td><td>${v[2]}</td><td>${v[3]?fmtSec(v[3]):'—'}</td></tr>`).join('')}</tbody></table></details></div>`;}
  else chart=`<p class="fine">The per-topic breakdown and time are saved for days cleared from now on. Day ${d} was cleared before this was added.</p>`;
- const nwl=r.wl?r.wl.length:0;
- return `<div class="rdet" id="rd-${d}">${tiles}${chart}<div class="row rdb">${nwl?`<button class="btn sm" data-a="dayrev" data-d="${d}">See wrong and left (${nwl})</button>`:''}<button class="btn ghost sm" data-a="redo" data-d="${d}">Do Day ${d} again</button></div>${!r.wl&&r.c<r.n?`<p class="fine">Wrong and left questions are kept for days cleared from now on.</p>`:''}<p class="tmsg" role="status"></p></div>`;}
+ return `<div class="rdet" id="rd-${d}">${tiles}${chart}${missedBlock(d,r)}<div class="row rdb"><button class="btn ghost sm" data-a="redo" data-d="${d}">Do Day ${d} again</button></div></div>`;}
+/* Wrong and left questions of a cleared day, listed inside its Route panel. Days cleared after the update
+   carry their own list (r.wl); for older days it is rebuilt from the answers the server recorded that day. */
+const DMISS={};
+const aiItem=x=>({ai:{q:x.q,o:x.o,a:x.a,e:x.e,t:x.t,ai:true,nq:x.id,ps:x.passage||'',ch:x.chart||null,cv:x.covers||'',core:!!x.core}});
+async function loadMissed(d){const r=S.days[d];if(!r)return;DMISS[d]={st:'loading'};let list=[],rebuilt=false;
+ try{if(r.wl){const ids=r.wl.filter(([k])=>k.startsWith('n:')).map(([k])=>k.slice(2)),bank={};
+   if(ids.length&&HAS_API&&AU){const x=await api('/api/new-questions/'+APP_ID+'/byids',{method:'POST',body:{ids}});(x.questions||[]).forEach(q=>{bank[q.id]=q;});}
+   for(const [k,a] of r.wl){if(k.startsWith('b:')){const p=k.split(':');list.push({it:{t:p[1],seed:+p[2]},ans:a});}else if(bank[k.slice(2)])list.push({it:aiItem(bank[k.slice(2)]),ans:a});}}
+  else if(HAS_API&&AU){const P=PLAN[d-1],tps=P&&P.type==='learn'?Object.values(P.tp):Object.keys(r.tp||{});rebuilt=true;
+   if(tps.length){const x=await api('/api/new-questions/'+APP_ID+'/day-missed?date='+r.date+'&topics='+tps.join(','));list=(x.questions||[]).map(q=>({it:aiItem(q),ans:q.ans}));}}
+  list.sort((a,b)=>(a.ans===null)-(b.ans===null));DMISS[d]={st:'ok',list,rebuilt};}
+ catch(e){DMISS[d]={st:'err',msg:e.status?e.message:"Can't reach the server. Check your internet and try again."};}
+ if(view()==='route'&&!Z)render(true);}
+function missView(d,i,it,ans){const q=it.ai?Object.assign({},it.ai):make(it.t,it.seed),tx=v=>q.ai?esc(v):v,saved=isLater(it);
+ return `<li class="lt s${T[q.t]?T[q.t].sec:'A'}"><details><summary><span class="lt-h"><span class="lt-t"><b>${T[q.t]?T[q.t].name:''}</b><span class="bdg ${ans===null?'lf':'wr'}">${ans===null?'Left':'Wrong'}</span></span><span class="lt-q">${esc((q.ai?q.q:plain(q.q)).slice(0,140))}</span></span></summary>
+ <div class="lt-b">${qPassage(q)?`<details class="psg"><summary>Passage</summary><div class="ptx">${qPassage(q)}</div></details>`:''}${qVisual(q)?`<div class="vis">${qVisual(q)}</div>`:''}
+ <div class="qx ${q.ai?'pre':''}">${tx(q.q)}</div><ol class="lt-o" type="A">${q.o.map((o,j)=>`<li class="${j===q.a?'ok':j===ans?'no':''}">${tx(o)}${j===q.a?' <b>(correct)</b>':j===ans?' <b>(your answer)</b>':''}</li>`).join('')}</ol>
+ ${q.cv?`<p class="fcov">Tests: ${esc(q.cv)}</p>`:''}<div class="lt-e ${q.ai?'pre':''}">${tx(q.e||'')}</div>
+ <button class="bm${saved?' on':''}" data-a="dmlater" data-d="${d}" data-i="${i}" aria-pressed="${saved}">${IC_BM}<span>${saved?'Saved to read later':'Read later'}</span></button></div></details></li>`;}
+function missedBlock(d,r){if(r.c>=r.n)return '';const M=DMISS[d];
+ if(!M){setTimeout(()=>{if(!DMISS[d])loadMissed(d);},0);return `<div class="dm"><p class="fine">Loading your wrong and left questions…</p></div>`;}
+ if(M.st==='loading')return `<div class="dm"><p class="fine">Loading your wrong and left questions…</p></div>`;
+ if(M.st==='err')return `<div class="dm"><p class="tmsg warn">${esc(M.msg)}</p><button class="btn ghost sm" data-a="dmretry" data-d="${d}">Try again</button></div>`;
+ const L=M.list,nw=L.filter(x=>x.ans!==null).length,nl=L.length-nw;
+ if(!L.length)return `<div class="dm"><p class="fine">${M.rebuilt?`These questions weren't from the question bank, so they can't be shown again. Days cleared from now on keep them.`:'No wrong or left questions saved for this day.'}</p></div>`;
+ return `<div class="dm"><h4>Wrong and left <span class="fine">${nw} wrong${nl?`, ${nl} left`:''}</span></h4>${M.rebuilt&&L.length<(r.n-r.c)?`<p class="fine">Showing the ${L.length} that came from the question bank; the other ${r.n-r.c-L.length} were built-in questions and weren't kept.</p>`:''}
+ <ul class="ltl">${L.map((x,i)=>{try{return missView(d,i,x.it,x.ans);}catch(e){return '';}}).join('')}</ul>
+ <button class="btn sm dmp" data-a="dmprac" data-d="${d}">Practise these ${L.length} again</button></div>`;}
 function vRoute(){const nd=nextDay();let h=`<section class="wrap"><h1>Your 40-day line</h1><p class="lead">Days 1–30 teach every topic, 30 questions a day; an optional revision set on Today covers your last 7 days. Days 31–40 are tests and repair. Day 41 is the final exam: 2 hours, 100 questions.</p><ol class="route">`;
  for(let d=1;d<=N;d++){if(d===1)h+=`<li class="grp">Learn and practise</li>`;if(d===31)h+=`<li class="grp">Test and repair</li>`;if(PLAN[d-1].exam)h+=`<li class="grp">Exam day</li>`;const r=S.days[d];const cls=r?'done':(d===nd?'now':'');const P=PLAN[d-1];
   const open=r&&RO.has(d);
@@ -1810,6 +1840,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='revf'){reviewAll(b.dataset.k);}
  else if(a==='again'){practiseMissed();}
  else if(a==='dayrev'){openDayReview(+b.dataset.d,b);}
+ else if(a==='dmretry'){loadMissed(+b.dataset.d);render(true);}
+ else if(a==='dmlater'){const M=DMISS[+b.dataset.d],x=M&&M.list[+b.dataset.i];if(x){const on=!isLater(x.it);setLater(x.it,on);paintLater(b,on);}}
+ else if(a==='dmprac'){const M=DMISS[+b.dataset.d];if(M&&M.list.length)startSession({kind:'drill',title:`Day ${b.dataset.d}: wrong and left`,items:M.list.map(x=>x.it)});}
  else if(a==='uopen'){const u=b.dataset.u;UOPEN.has(u)?UOPEN.delete(u):UOPEN.add(u);render(true);}
  else if(a==='ureload'){UL=null;b.disabled=true;b.textContent='Refreshing…';await loadUsers();}
  else if(a==='ptab'){PT=b.dataset.k;render(true);}
