@@ -580,13 +580,14 @@ function newQuestionRoutes({ app, db, requireUser, appExists, logger }) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !topics.length) return res.status(400).json({ error: 'Need a date and topics.' });
     const from = new Date(date + 'T00:00:00+05:30'), to = new Date(from.getTime() + 864e5), base = { userId: req.user.id, appId: req.params.appId, topicId: { $in: topics } };
     const wrong = await UNQ.find({ ...base, result: 'wrong', answeredAt: { $gte: from, $lt: to } }).sort({ answeredAt: 1 }).limit(60).toArray();
+    const right = req.query.right ? await UNQ.find({ ...base, result: 'right', answeredAt: { $gte: from, $lt: to } }).sort({ answeredAt: 1 }).limit(100).toArray() : [];
     const left = await UNQ.find({ ...base, answeredAt: { $exists: false }, assignedAt: { $gte: from, $lt: to } }).sort({ assignedAt: 1 }).limit(60).toArray();
-    const rows = wrong.map(r => [r, L4.indexOf(r.yourAnswer)]).concat(left.map(r => [r, null]));
+    const rows = wrong.map(r => [r, L4.indexOf(r.yourAnswer), 'wrong']).concat(right.map(r => [r, L4.indexOf(r.yourAnswer), 'right']), left.map(r => [r, null, 'left']));
     const docs = new Map((await NQ.find({ _id: { $in: rows.map(([r]) => r.questionId) } }).toArray()).map(d => [String(d._id), d]));
     const out = [];
-    for (const [r, ans] of rows) {
+    for (const [r, ans, res2] of rows) {
       const d = docs.get(String(r.questionId)); if (!d) continue; const q = fromDoc(d);
-      out.push({ id: String(d._id), t: d.topicId, q: q.q, o: q.o, a: q.a, e: q.e || '', covers: q.covers || '', passage: q.passage || '', chart: q.chart || null, core: !!q.core, ans: ans >= 0 ? ans : null });
+      out.push({ id: String(d._id), t: d.topicId, q: q.q, o: q.o, a: q.a, e: q.e || '', covers: q.covers || '', passage: q.passage || '', chart: q.chart || null, core: !!q.core, ans: ans >= 0 ? ans : null, res: res2 });
     }
     res.json({ questions: out });
   });

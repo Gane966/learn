@@ -92,11 +92,14 @@ question is answered; the explanation then names the topic.
 **Wrong and left questions**: the results screen of every set has **Go over what you missed**: Wrong (N)
 and Left (N) open the answers filtered to those questions (your answer, the correct one, the explanation), and
 **Practise these again** runs them as a new set. Each cleared day keeps its wrong and left questions
-(`progress.state.days[N].wl`, `[questionKey, yourAnswer]`), so the Route's day details list them right there
-under the topic bars: tap one for your answer, the correct answer and the explanation, save it to Read later,
-or practise them all again. Bank questions are fetched by id (`POST /api/new-questions/:appId/byids`). For days
-cleared before this was added, the list is rebuilt from the answers recorded that day for the day's topics
-(`GET /api/new-questions/:appId/day-missed`); built-in questions from those days can't be shown.
+(`progress.state.days[N].wl`, `[questionKey, yourAnswer]`), so on the Route you can tap a day's **right**, **wrong** or
+**left** count to open those questions in a side panel (a full-screen sheet on phones) with a **Close** button
+(Esc also closes): each question with your answer, the correct one and the explanation, Read later, and
+practise them again. Each cleared day keeps all its questions (`progress.state.days[N].qa`:
+`[questionKey, yourAnswer, 0 right | 1 wrong | 2 left]`). Bank questions are fetched by id
+(`POST /api/new-questions/:appId/byids`). Days cleared before this was added are rebuilt from the answers
+recorded that day for the day's topics (`GET /api/new-questions/:appId/day-missed?right=1`), capped at that
+day's own counts; built-in questions from those days can't be shown.
 
 **Practice → Wrong & saved**: a second tab listing the mistake book and Read later questions together, with
 filters (All / Wrong / Saved), practice buttons, **Understood, remove** and a Read later toggle.
