@@ -24,7 +24,7 @@ The server checks access on every request for lessons and progress, so hiding a 
 **Merge Ready files**
 - `interview/`: lessons and interview answers (`days.js`), quiz (`quiz.js`), Python problems (`problems.js`), SQL problems and
   the made-up database (`sql.js`), final exam (`exam.js`), incidents (`incidents.js`). To add a question, add it to one of these.
-- `web/interview/`: the screens (`app.js`), Python and SQL runners and editor (`engine.js`), pretend API (`apisim.js`), look (`style.css`).
+- `web/interview/`: the screens (`app.js`), Python and SQL runners and editor (`engine.js`), pretend API (`apisim.js`), look (`style.css`), drawings and icons (`art.js`).
 - `web/apps.js`: the app switcher and access requests, used by both apps.
 - `access.js`: access rules on the server. `web/interview/merge.js` must stay an exact copy of `shared/merge.js`.
 - Python runs on the user's device with Pyodide 0.27.7 (first use downloads about 13 MB from jsDelivr, or from this server if
