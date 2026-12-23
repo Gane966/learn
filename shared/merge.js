@@ -51,9 +51,13 @@
     // Screen time: { device: { date: [focusedSec, partialSec, focusedVisits, partialVisits] } }.
     // Each device only ever adds to its own counters, so the larger number is always the newer one.
     // Kept for 62 days.
-    out.st = {};
+    out.st = mergeScreenTime(a.st, b.st);
+    return out;
+  }
+  function mergeScreenTime(sa, sb) {
+    const out = { st: {} };
     const cutoff = new Date(Date.now() - 62 * 864e5).toISOString().slice(0, 10);
-    [a.st, b.st].forEach(function (src) {
+    [sa, sb].forEach(function (src) {
       if (!src || typeof src !== 'object') return;
       Object.keys(src).slice(0, 40).forEach(function (dev) {
         const days = src[dev];
@@ -66,6 +70,26 @@
         });
       });
     });
+    return out.st;
+  }
+  // Merge Ready (interview app). Everything is a small record under a key: { key: { at, ... } }, for example a
+  // solved problem, a quiz answer, a note or an exam result. For each key the newer record wins.
+  function mergeItems(a, b) {
+    if (!a || typeof a !== 'object') a = {};
+    if (!b || typeof b !== 'object') b = {};
+    const out = { v: 1, updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0), items: {} };
+    [a.items, b.items].forEach(function (src) {
+      if (!src || typeof src !== 'object') return;
+      Object.keys(src).slice(0, 3000).forEach(function (k) {
+        const x = src[k];
+        if (!/^[a-z]{1,4}:[\w.:-]{1,60}$/.test(k) || !x || typeof x !== 'object' || typeof x.at !== 'number') return;
+        const y = Object.prototype.hasOwnProperty.call(out.items, k) ? out.items[k] : null;
+        if (!y || x.at > y.at) out.items[k] = x;
+      });
+    });
+    out.dates = Array.from(new Set([].concat(a.dates || [], b.dates || []))).filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }).sort();
+    out.best = Math.max(a.best || 0, b.best || 0);
+    out.st = mergeScreenTime(a.st, b.st);
     return out;
   }
   // Adds up all devices: { date: [focusedSec, partialSec, focusedVisits, partialVisits] }.
@@ -77,6 +101,6 @@
     }
     return out;
   }
-  if (typeof module !== 'undefined' && module.exports) module.exports = { mergeState: mergeState, sumScreenTime: sumScreenTime };
-  else { root.mergeState = mergeState; root.sumScreenTime = sumScreenTime; }
+  if (typeof module !== 'undefined' && module.exports) module.exports = { mergeState: mergeState, mergeItems: mergeItems, sumScreenTime: sumScreenTime };
+  else { root.mergeState = mergeState; root.mergeItems = mergeItems; root.sumScreenTime = sumScreenTime; }
 })(this);

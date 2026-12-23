@@ -431,13 +431,14 @@ body.drawing{overflow:hidden}
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="1.5" width="10" height="16" rx="5" fill="#121212"/><circle cx="12" cy="6.5" r="2.6" fill="#1B9E55"/><circle cx="12" cy="12.5" r="2.6" fill="#3a3a3a"/><rect x="11" y="17.5" width="2" height="5" fill="#121212"/></svg>Line Clear 40</div><div class="hr"><div id="chip" aria-label="Current streak"></div><a id="me" class="me" href="#profile" aria-label="Your profile"></a></div></header>
+<header class="top"><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="1.5" width="10" height="16" rx="5" fill="#121212"/><circle cx="12" cy="6.5" r="2.6" fill="#1B9E55"/><circle cx="12" cy="12.5" r="2.6" fill="#3a3a3a"/><rect x="11" y="17.5" width="2" height="5" fill="#121212"/></svg>Line Clear 40</div><div class="hr"><button data-appswitch="Apps"></button><div id="chip" aria-label="Current streak"></div><a id="me" class="me" href="#profile" aria-label="Your profile"></a></div></header>
 <main id="view"></main>
 <nav class="tabs" aria-label="Sections">
 <a href="#today" data-v="today"></a><a href="#route" data-v="route"></a><a href="#practice" data-v="practice"></a><a href="#mocks" data-v="mocks"></a><a href="#review" data-v="review"></a>
 </nav>
 <div id="quiz" hidden></div>
 <script src="config.js"></script>
+<script src="apps.js"></script>
 <script>
 /* Combines two copies of a user's progress (e.g. phone and laptop) without losing anything.
    Used by both the server and the app, so they always agree. */
@@ -492,9 +493,13 @@ body.drawing{overflow:hidden}
     // Screen time: { device: { date: [focusedSec, partialSec, focusedVisits, partialVisits] } }.
     // Each device only ever adds to its own counters, so the larger number is always the newer one.
     // Kept for 62 days.
-    out.st = {};
+    out.st = mergeScreenTime(a.st, b.st);
+    return out;
+  }
+  function mergeScreenTime(sa, sb) {
+    const out = { st: {} };
     const cutoff = new Date(Date.now() - 62 * 864e5).toISOString().slice(0, 10);
-    [a.st, b.st].forEach(function (src) {
+    [sa, sb].forEach(function (src) {
       if (!src || typeof src !== 'object') return;
       Object.keys(src).slice(0, 40).forEach(function (dev) {
         const days = src[dev];
@@ -507,6 +512,26 @@ body.drawing{overflow:hidden}
         });
       });
     });
+    return out.st;
+  }
+  // Merge Ready (interview app). Everything is a small record under a key: { key: { at, ... } }, for example a
+  // solved problem, a quiz answer, a note or an exam result. For each key the newer record wins.
+  function mergeItems(a, b) {
+    if (!a || typeof a !== 'object') a = {};
+    if (!b || typeof b !== 'object') b = {};
+    const out = { v: 1, updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0), items: {} };
+    [a.items, b.items].forEach(function (src) {
+      if (!src || typeof src !== 'object') return;
+      Object.keys(src).slice(0, 3000).forEach(function (k) {
+        const x = src[k];
+        if (!/^[a-z]{1,4}:[\w.:-]{1,60}$/.test(k) || !x || typeof x !== 'object' || typeof x.at !== 'number') return;
+        const y = Object.prototype.hasOwnProperty.call(out.items, k) ? out.items[k] : null;
+        if (!y || x.at > y.at) out.items[k] = x;
+      });
+    });
+    out.dates = Array.from(new Set([].concat(a.dates || [], b.dates || []))).filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }).sort();
+    out.best = Math.max(a.best || 0, b.best || 0);
+    out.st = mergeScreenTime(a.st, b.st);
     return out;
   }
   // Adds up all devices: { date: [focusedSec, partialSec, focusedVisits, partialVisits] }.
@@ -518,8 +543,8 @@ body.drawing{overflow:hidden}
     }
     return out;
   }
-  if (typeof module !== 'undefined' && module.exports) module.exports = { mergeState: mergeState, sumScreenTime: sumScreenTime };
-  else { root.mergeState = mergeState; root.sumScreenTime = sumScreenTime; }
+  if (typeof module !== 'undefined' && module.exports) module.exports = { mergeState: mergeState, mergeItems: mergeItems, sumScreenTime: sumScreenTime };
+  else { root.mergeState = mergeState; root.mergeItems = mergeItems; root.sumScreenTime = sumScreenTime; }
 })(this);
 
 </script>
@@ -1241,7 +1266,7 @@ async function syncNow(){if(!HAS_API||!AU)return;if(SYNC.busy){SYNC.again=true;r
  catch(e){if(e.status===401){SYNC.busy=false;signOut(true);return;}SYNC.state='offline';}
  SYNC.busy=false;if(SYNC.again){SYNC.again=false;syncNow();}
  const n=document.querySelector('.sync');if(n&&AU&&!Z)n.textContent=(AU.n||AU.u)+': '+syncText();}
-function signOut(expired){AU=null;ME=null;VIS=null;stKeep();newDev();LST=null;LOGS=null;paintBadge();try{localStorage.removeItem(AUTHK);}catch(e){}S=blank();writeLocal();clearRun();SYNC.state='idle';if(Z){clearInterval(tick);Z=null;$('#quiz').hidden=true;document.body.classList.remove('quizzing');}render();showAuth('in',expired?'Your session expired. Sign in again to keep syncing.':'');}
+function signOut(expired){AU=null;ME=null;setTimeout(()=>window.AppSwitch&&AppSwitch.refresh(),0);VIS=null;stKeep();newDev();LST=null;LOGS=null;paintBadge();try{localStorage.removeItem(AUTHK);}catch(e){}S=blank();writeLocal();clearRun();SYNC.state='idle';if(Z){clearInterval(tick);Z=null;$('#quiz').hidden=true;document.body.classList.remove('quizzing');}render();showAuth('in',expired?'Your session expired. Sign in again to keep syncing.':'');}
 function hideAuth(){const el=$('#auth');if(el){el.hidden=true;el.innerHTML='';}}
 function showAuth(mode,note){let el=$('#auth');if(!el){el=document.createElement('div');el.id='auth';document.body.appendChild(el);}el.hidden=false;const reg=mode==='up';
  el.innerHTML=`<div class="authbox"><div class="board sm"><div class="hi">लाइन क्लियर</div><div class="en">Line Clear</div></div>
@@ -1258,7 +1283,7 @@ function showAuth(mode,note){let el=$('#auth');if(!el){el=document.createElement
   const body={username:f.username.value.trim(),password:f.password.value};if(reg)body.name=f.name.value.trim();
   btn.disabled=true;err.textContent='';btn.textContent=reg?'Creating account…':'Signing in…';
   try{const r=await api(reg?'/api/auth/register':'/api/auth/login',{method:'POST',body});
-   AU={t:r.token,u:r.user.username,n:r.user.name,r:r.user.role};if(r.user.theme)setTheme(r.user.theme,true);ME=null;try{localStorage.setItem(AUTHK,JSON.stringify(AU));localStorage.removeItem(OFFK);}catch(e){}
+   AU={t:r.token,u:r.user.username,n:r.user.name,r:r.user.role};if(r.user.theme)setTheme(r.user.theme,true);ME=null;try{localStorage.setItem(AUTHK,JSON.stringify(AU));localStorage.removeItem(OFFK);}catch(e){}if(window.AppSwitch)AppSwitch.refresh();
    if(S.owner&&S.owner!==AU.u){S=blank();clearRun();VIS=null;stKeep();newDev();}S.owner=AU.u;writeLocal();hideAuth();render();syncNow();logStatus();}
   catch(e){err.textContent=e.status?e.message:"Can't reach the server. Check your internet. The free server can take up to a minute to wake up, so try again shortly.";btn.disabled=false;btn.textContent=reg?'Create account':'Sign in';}});}
 function acctCard(){if(!HAS_API)return '';
@@ -1339,7 +1364,7 @@ function vProfile(){if(HAS_API&&AU&&!ME&&!MEL)loadMe();if(HAS_API&&AU&&!NQS)load
   ${AU&&HAS_API?tile(nq?nq.newAnswered:'…','new questions answered',nq&&nq.newAnswered?`${Math.round(nq.newRight/nq.newAnswered*100)}% right`:''):''}
  </div>
  ${vScreen()}
- <h2>Apps</h2>${AU&&HAS_API?(ME?`<ul class="papps">${apps.map(a=>`<li><div><b>${esc(a.name)}</b><span>${esc(a.exam)}</span></div><div class="pa-r"><span class="pill">${a.id===APP_ID?'In use':'Used'}</span><small>Day ${a.daysCleared}${a.planDays?` of ${a.planDays}`:''} cleared · last used ${dTime(a.lastUsed)}</small></div></li>`).join('')||'<li><div><b>RRB Station Master</b><span>Not started yet</span></div></li>'}${avail.map(a=>`<li class="off"><div><b>${esc(a.name)}</b><span>${esc(a.exam)}</span></div><div class="pa-r"><span class="pill">Available</span></div></li>`).join('')}</ul>`:'<p class="fine">Loading…</p>')
+ <h2>Apps</h2>${AU&&HAS_API?(ME?`<ul class="papps">${apps.map(a=>`<li><div><b>${esc(a.name)}</b><span>${esc(a.exam)}</span></div><div class="pa-r"><span class="pill">${a.id===APP_ID?'In use':'Used'}</span><small>Day ${a.daysCleared}${a.planDays?` of ${a.planDays}`:''} cleared · last used ${dTime(a.lastUsed)}</small></div></li>`).join('')||'<li><div><b>RRB Station Master</b><span>Not started yet</span></div></li>'}${avail.map(a=>`<li class="off"><div><b>${esc(a.name)}</b><span>${esc(a.exam)}</span></div><div class="pa-r"><span class="pill">Available</span></div></li>`).join('')}</ul><p style="margin-top:10px"><button class="btn ghost sm" data-a="apps">Switch app or ask for access</button></p>`:'<p class="fine">Loading…</p>')
   :`<ul class="papps"><li><div><b>RRB Station Master</b><span>RRB Station Master CBT (CEN 08/2026)</span></div><div class="pa-r"><span class="pill">In use</span><small>Day ${dd} of ${N} cleared</small></div></li></ul>`}
  <h2>Theme</h2><div class="seg" role="radiogroup" aria-label="Theme">${[['system','System'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button role="radio" aria-checked="${THEME===k}" class="${THEME===k?'on':''}" data-a="theme" data-k="${k}">${l}</button>`).join('')}</div>
  <p class="fine">System follows your phone or computer's setting.${AU&&HAS_API?' Saved to your account, so it applies on every device.':''}</p>
@@ -1943,6 +1968,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='logdel'){await deleteLogs({ids:[...LSEL]},`${LSEL.size} selected error${LSEL.size===1?'':'s'}`);}
  else if(a==='logdelall'){await deleteLogs({all:true},`all ${LST.count} stored errors`);}
  else if(a==='checkupd'){const m=$('#updmsg');if(m)m.textContent='Checking…';const v=await checkUpdate(true);const m2=$('#updmsg');if(m2)m2.textContent=!v||!v.versionCode?"Couldn't check right now. Try again later.":UPD?'A new version is ready. See the banner on Today.':"You're on the latest version.";}
+ else if(a==='apps'){AppSwitch.open();}
  else if(a==='signout'){if(await ask('Sign out? Your progress stays saved in your account; this device will be cleared.','Sign out'))signOut(false);}
  else if(a==='resume'){const r=runSaved();if(!r)return render();startSession(Object.assign({},r));}
  else if(!Z)return;

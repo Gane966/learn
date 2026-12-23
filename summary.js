@@ -20,6 +20,19 @@ function currentStreak(dates) {
   return n;
 }
 
+// Screen time (all devices added up), in minutes.
+function screenTimeOf(state) {
+  const st = sumScreenTime(state.st || {}), mins = x => Math.round((x || 0) / 60);
+  const span = n => { let f = 0, p = 0; for (let i = 0; i < n; i++) { const r = st[addDays(todayIST(), -i)]; if (r) { f += r[0]; p += r[1]; } }
+    const first = Object.keys(st).sort()[0]; let days = 0; for (let i = 0; i < n; i++) if (first && addDays(todayIST(), -i) >= first) days++;
+    days = Math.max(1, days); return { focusedMinutes: mins(f), partialMinutes: mins(p), totalMinutes: mins(f + p), averageMinutesPerDay: mins((f + p) / days), daysCounted: days }; };
+  return {
+    note: 'Focused = visits of 1+ minute with questions answered or a test taken; partial = only opened and looked around. Idle time is not counted.',
+    today: span(1), last7Days: span(7), last30Days: span(30),
+    byDay: Object.keys(st).sort().reverse().slice(0, 14).map(d => ({ date: d, focusedMinutes: mins(st[d][0]), partialMinutes: mins(st[d][1]), focusedVisits: st[d][2], partialVisits: st[d][3] }))
+  };
+}
+
 function buildSummary(state, username) {
   state = state || {};
   const days = Object.entries(state.days || {}).map(([day, r]) => ({
@@ -42,16 +55,7 @@ function buildSummary(state, username) {
   const tests = (state.mocks || []).map(m => ({ date: m.date || '', test: m.title || m.kind || '', right: m.c || 0, wrong: m.w || 0, marks: r2(m.m || 0), outOf: m.n || 0 }));
   const dates = (state.dates || []).slice().sort();
   const answered = topics.reduce((a, t) => a + t.answered, 0), right = topics.reduce((a, t) => a + t.right, 0);
-  // Screen time (all devices added up), in minutes.
-  const st = sumScreenTime(state.st || {}), mins = x => Math.round((x || 0) / 60);
-  const span = n => { let f = 0, p = 0; for (let i = 0; i < n; i++) { const r = st[addDays(todayIST(), -i)]; if (r) { f += r[0]; p += r[1]; } }
-    const first = Object.keys(st).sort()[0]; let days = 0; for (let i = 0; i < n; i++) if (first && addDays(todayIST(), -i) >= first) days++;
-    days = Math.max(1, days); return { focusedMinutes: mins(f), partialMinutes: mins(p), totalMinutes: mins(f + p), averageMinutesPerDay: mins((f + p) / days), daysCounted: days }; };
-  const screenTime = {
-    note: 'Focused = visits of 1+ minute with questions answered or a test taken; partial = only opened and looked around. Idle time is not counted.',
-    today: span(1), last7Days: span(7), last30Days: span(30),
-    byDay: Object.keys(st).sort().reverse().slice(0, 14).map(d => ({ date: d, focusedMinutes: mins(st[d][0]), partialMinutes: mins(st[d][1]), focusedVisits: st[d][2], partialVisits: st[d][3] }))
-  };
+  const screenTime = screenTimeOf(state);
   return {
     username,
     lastUpdated: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) + ' IST',
@@ -74,4 +78,27 @@ function buildSummary(state, username) {
   };
 }
 
-module.exports = { buildSummary };
+// Merge Ready (interview app): the same idea, built from its { key: { at, ... } } records.
+function buildInterviewSummary(state, username) {
+  state = state || {};
+  const items = Object.entries(state.items || {}), of = p => items.filter(([k]) => k.startsWith(p + ':')).map(([k, v]) => [k.slice(p.length + 1), v]);
+  const dates = (state.dates || []).slice().sort(), streak = currentStreak(dates);
+  const days = of('d').filter(([, v]) => v.done).map(([k, v]) => ({ day: Number(k), date: v.date || '' })).sort((a, b) => a.day - b.day);
+  let nextDay = 1; while (nextDay <= 7 && days.some(d => d.day === nextDay)) nextDay++;
+  const quiz = of('q'), n = quiz.reduce((a, [, v]) => a + (v.n || 0), 0), ok = quiz.reduce((a, [, v]) => a + (v.ok || 0), 0);
+  const exams = of('e').filter(([, v]) => v.total !== undefined).map(([, v]) => ({ date: v.date || '', test: v.kind === 'final' ? 'Final exam' : 'Quick test', marks: r2(v.total || 0), outOf: v.max || 100, timeMinutes: v.mins || null })).sort((a, b) => a.date < b.date ? -1 : 1);
+  const problems = of('p').filter(([, v]) => v.solved);
+  return {
+    username,
+    lastUpdated: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) + ' IST',
+    currentStreakDays: streak, bestStreakDays: Math.max(state.best || 0, streak),
+    daysCleared: days.length, planDays: 7, nextDay: nextDay > 7 ? 'plan complete' : nextDay,
+    lastStudied: dates.length ? dates[dates.length - 1] : null,
+    totalAnswered: n, overallAccuracy: n ? Math.round(ok / n * 100) + '%' : null,
+    problemsSolved: problems.length, solved: problems.map(([k]) => k),
+    interviewAnswersPractised: of('s').filter(([, v]) => v.n).length, conceptsRead: of('c').filter(([, v]) => v.done).length,
+    openMistakes: of('m').filter(([, v]) => !v.gone).length, days, exams, screenTime: screenTimeOf(state)
+  };
+}
+
+module.exports = { buildSummary, buildInterviewSummary };

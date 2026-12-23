@@ -12,8 +12,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Use the latest web app inside the Android app
-        run: cp web/index.html android/app/src/main/assets/index.html
+      - name: Use the latest web apps inside the Android app
+        run: cp -r web/. android/app/src/main/assets/
 
       - uses: actions/setup-java@v4
         with:

@@ -6,11 +6,16 @@ const rateLimit = require('express-rate-limit');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { MongoClient, ObjectId } = require('mongodb');
-const { mergeState, sumScreenTime } = require('./shared/merge.js');
+const { mergeState, mergeItems, sumScreenTime } = require('./shared/merge.js');
 const { setupNewQuestionCollections, newQuestionRoutes } = require('./newQuestions.js');
 const TOPICS = require('./shared/topics.json');
 const { createLogger } = require('./logger.js');
-const { buildSummary } = require('./summary.js');
+const { buildSummary, buildInterviewSummary } = require('./summary.js');
+const { setupAccess, createAccess, accessRoutes } = require('./access.js');
+const INTERVIEW_CONTENT = require('./interview/index.js');
+const RRB = 'rrb-station-master', INTERVIEW = 'backend-ai-interview';
+const summaryFor = (appId, state, username) => (appId === INTERVIEW ? buildInterviewSummary : buildSummary)(state, username);
+const mergeFor = appId => appId === INTERVIEW ? mergeItems : mergeState;
 const GITHUB_REPO = process.env.GITHUB_REPO || 'Gane966/learn';
 // Usernames that are always given the admin role (others are customers). Set ADMIN_USERS in Render to change.
 const ADMINS = String(process.env.ADMIN_USERS || 'gabbar').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
@@ -36,7 +41,8 @@ if (!MONGODB_URI || !JWT_SECRET) {
 /* ---------- database layout ----------
    apps      one document per job profile (RRB Station Master today, more later)
    users     one document per person (username + hashed password)
-   progress  one document per user per app (streak, days, scores, mistake book)        */
+   progress  one document per user per app (streak, days, scores, mistake book)
+   app_access  who asked to use an app that needs the admin's approval, and the decision (see access.js) */
 const SCHEMAS = {
   apps: {
     bsonType: 'object',
@@ -101,8 +107,29 @@ const SEED_APPS = [{
     { key: 'D', name: 'Mental Reasoning', marks: 20 }
   ],
   active: true,
-  version: 1
+  version: 1,
+  shortName: 'Line Clear 40', about: 'RRB Station Master exam: 40-day plan and mock tests', page: 'index.html', requiresApproval: false
+}, {
+  _id: INTERVIEW,
+  name: 'Merge Ready: Senior Backend + AI interview',
+  exam: 'Week 1: Python, DSA, FastAPI, SQL, concurrency, security, system design',
+  category: 'Software interviews',
+  planDays: 7,
+  durationMinutes: 180,
+  totalMarks: 100,
+  negativeMarking: 'none',
+  sections: [
+    { key: 'A', name: 'Python and concurrency', marks: 15 },
+    { key: 'B', name: 'DSA coding', marks: 25 },
+    { key: 'C', name: 'API, SQL, security', marks: 20 },
+    { key: 'D', name: 'System design', marks: 25 },
+    { key: 'E', name: 'Project defense and incident response', marks: 15 }
+  ],
+  active: true,
+  version: 1,
+  shortName: 'Merge Ready', about: 'Senior Backend + AI interview: 7-day plan, code consoles and a 3-hour exam', page: 'interview.html', requiresApproval: true
 }];
+const REGISTRY = new Map(SEED_APPS.map(a => [a._id, a]));
 
 async function setupDatabase(db) {
   const existing = new Set((await db.listCollections({}, { nameOnly: true }).toArray()).map(c => c.name));
@@ -125,13 +152,14 @@ async function setupDatabase(db) {
   }
   // Keep the topic list of the RRB Station Master app up to date.
   await db.collection('apps').updateOne({ _id: 'rrb-station-master' }, { $set: { topics: TOPICS.map(t => ({ id: t.id, name: t.name, section: t.sec })) } });
+  await setupAccess(db);
   await setupNewQuestionCollections(db, { info: (e, d) => console.log(`[info] ${e} ${d.message}`), error: (e, d) => console.log(`[error] ${e} ${d.message}`) });
   // Give every progress document a readable username and summary (rebuilt on each sync).
   const names = new Map((await db.collection('users').find({}, { projection: { username: 1 } }).toArray()).map(u => [String(u._id), u.username]));
   let n = 0;
   for (const p of await db.collection('progress').find({}).toArray()) {
     const username = names.get(String(p.userId)) || '(deleted user)';
-    await db.collection('progress').updateOne({ _id: p._id }, { $set: { username, summary: buildSummary(p.state, username) } });
+    await db.collection('progress').updateOne({ _id: p._id }, { $set: { username, summary: summaryFor(p.appId, p.state, username) } });
     n++;
   }
   if (n) console.log(`Readable summaries refreshed for ${n} progress documents`);
@@ -182,6 +210,9 @@ async function main() {
       res.status(401).json({ error: 'Your session has expired. Sign in again.' });
     }
   }
+  const isAdminId = async id => { const u = await Users.findOne({ _id: id }, { projection: { role: 1, username: 1 } }); return !!u && (u.role || roleFor(u.username)) === 'admin'; };
+  const adminOnly = async (req, res, next) => (await isAdminId(req.user.id)) ? next() : res.status(403).json({ error: 'Only the admin can do this.' });
+  const access = createAccess({ db, isAdminId, registry: REGISTRY });
   const appCache = new Map();
   async function appExists(id) {
     if (appCache.has(id)) return appCache.get(id);
@@ -235,7 +266,7 @@ async function main() {
     const apps = new Map((await Apps.find({}).toArray()).map(a => [a._id, { ...(SEED_APPS.find(x => x._id === a._id) || {}), ...a }]));
     const used = progress.map(p => {
       const a = apps.get(p.appId) || { name: p.appId };
-      const days = Object.keys((p.state && p.state.days) || {}).length;
+      const days = p.appId === INTERVIEW ? ((p.summary && p.summary.daysCleared) || 0) : Object.keys((p.state && p.state.days) || {}).length;
       const st = sumScreenTime((p.state && p.state.st) || {}), recent = {};
       for (const d of Object.keys(st).sort().slice(-31)) recent[d] = st[d];
       return { id: p.appId, name: a.name, exam: a.exam || '', planDays: a.planDays || null, daysCleared: days, firstUsed: p.createdAt || null, lastUsed: p.updatedAt || null, screenTime: recent };
@@ -278,7 +309,7 @@ async function main() {
     res.json({ ok: true });
   });
 
-  app.get('/api/progress/:appId', requireUser, async (req, res) => {
+  app.get('/api/progress/:appId', requireUser, access.guard, async (req, res) => {
     if (!(await appExists(req.params.appId))) return res.status(404).json({ error: 'Unknown app.' });
     const doc = await Progress.findOne({ userId: req.user.id, appId: req.params.appId });
     logger.debug('progress.load', { username: req.user.username, appId: req.params.appId, message: doc ? 'progress found' : 'no saved progress yet' });
@@ -286,7 +317,7 @@ async function main() {
   });
 
   // Send this device's copy; the server merges it with the saved copy and returns the result.
-  app.put('/api/progress/:appId', requireUser, async (req, res) => {
+  app.put('/api/progress/:appId', requireUser, access.guard, async (req, res) => {
     const appId = req.params.appId;
     if (!(await appExists(appId))) return res.status(404).json({ error: 'Unknown app.' });
     const incoming = req.body && req.body.state;
@@ -294,29 +325,48 @@ async function main() {
     if (JSON.stringify(incoming).length > 400000) return res.status(413).json({ error: 'Progress data is too large.' });
     delete incoming.owner;
     const doc = await Progress.findOne({ userId: req.user.id, appId });
-    const merged = mergeState(doc ? doc.state : null, incoming);
+    const merged = mergeFor(appId)(doc ? doc.state : null, incoming);
     await Progress.updateOne(
       { userId: req.user.id, appId },
-      { $set: { username: req.user.username, state: merged, summary: buildSummary(merged, req.user.username), updatedAt: new Date() }, $setOnInsert: { createdAt: new Date() } },
+      { $set: { username: req.user.username, state: merged, summary: summaryFor(appId, merged, req.user.username), updatedAt: new Date() }, $setOnInsert: { createdAt: new Date() } },
       { upsert: true }
     );
-    const days = Object.keys(merged.days || {}).length;
-    logger.debug('progress.sync', { username: req.user.username, appId, message: `synced: ${days} days cleared, ${(merged.dates || []).length} study dates, ${(merged.mistakes || []).length} mistakes, ${(merged.mocks || []).length} tests`, details: { days, incomingUpdatedAt: incoming.updatedAt || 0, savedBefore: !!doc } });
+    const days = appId === INTERVIEW ? Object.keys(merged.items || {}).length : Object.keys(merged.days || {}).length;
+    logger.debug('progress.sync', { username: req.user.username, appId, message: `synced: ${days} ${appId === INTERVIEW ? 'records' : 'days cleared'}, ${(merged.dates || []).length} study dates, ${(merged.mistakes || []).length} mistakes, ${(merged.mocks || []).length} tests`, details: { days, incomingUpdatedAt: incoming.updatedAt || 0, savedBefore: !!doc } });
     res.json({ state: merged });
   });
 
-  newQuestionRoutes({ app, db, requireUser, appExists, logger });
+  accessRoutes({ app, access, registry: REGISTRY, Apps, Users, requireUser, adminOnly, isAdminId, logger });
+
+  // Merge Ready's lessons, questions, problems and exam. Only for users the admin has approved.
+  app.get('/api/content/:appId', requireUser, access.guard, (req, res) => {
+    if (req.params.appId !== INTERVIEW) return res.status(404).json({ error: 'Unknown app.' });
+    res.set('Cache-Control', 'private, no-cache').json(INTERVIEW_CONTENT);
+  });
+
+  // Merge Ready users at a glance (admin only).
+  app.get('/api/admin/interview-users', requireUser, adminOnly, async (req, res) => {
+    const rows = await Progress.find({ appId: INTERVIEW }, { projection: { summary: 1, userId: 1, updatedAt: 1 } }).toArray();
+    const people = new Map((await Users.find({ _id: { $in: rows.map(r => r.userId) } }, { projection: { name: 1, username: 1 } }).toArray()).map(u => [String(u._id), u]));
+    res.json({ users: rows.filter(r => people.has(String(r.userId))).map(r => {
+      const u = people.get(String(r.userId)), s = r.summary || {}, finals = (s.exams || []).filter(e => e.test === 'Final exam');
+      return { username: u.username, name: u.name || u.username, daysCleared: s.daysCleared || 0, streak: s.currentStreakDays || 0, answered: s.totalAnswered || 0, accuracy: s.overallAccuracy || null,
+        solved: s.problemsSolved || 0, spoken: s.interviewAnswersPractised || 0, bestExam: finals.length ? Math.max(...finals.map(e => e.marks)) : null, exams: finals.length,
+        minutes7: (s.screenTime && s.screenTime.last7Days && s.screenTime.last7Days.totalMinutes) || 0, lastActive: r.updatedAt || null };
+    }).sort((a, b) => new Date(b.lastActive || 0) - new Date(a.lastActive || 0)) });
+  });
+
+  // The question bank belongs to the RRB app.
+  newQuestionRoutes({ app, db, requireUser, appExists: async id => id !== INTERVIEW && appExists(id), logger });
 
   // Server errors (Review → Server errors). Only admins can see, be notified about and delete them.
   // ADMIN_USERS (comma-separated usernames) overrides the default admin.
-  const isAdminId = async id => { const u = await Users.findOne({ _id: id }, { projection: { role: 1, username: 1 } }); return !!u && (u.role || roleFor(u.username)) === 'admin'; };
-  const adminOnly = async (req, res, next) => (await isAdminId(req.user.id)) ? next() : res.status(403).json({ error: 'Only the admin can do this.' });
 
   // All users at a glance (admin only): account, where each one is in the plan, streak, scores, study time.
   // Built from each progress document's readable summary (rebuilt here if it is missing).
   app.get('/api/admin/users', requireUser, adminOnly, async (req, res) => {
     const users = await Users.find({}, { projection: { passwordHash: 0 } }).toArray();
-    const progress = await Progress.find({}).toArray();
+    const progress = await Progress.find({ appId: RRB }).toArray();   // this page is about the RRB plan
     const bankBy = new Map();             // question-bank answers per user
     for (const r of await db.collection('user_new_questions').find({ answeredAt: { $exists: true } }, { projection: { userId: 1, result: 1 } }).toArray()) {
       const b = bankBy.get(String(r.userId)) || { answered: 0, right: 0 };
@@ -454,7 +504,10 @@ async function main() {
 
   // The web app (laptop browser) is served from the same address.
   app.get('/config.js', (req, res) => res.type('application/javascript').set('Cache-Control', 'no-store').send("window.LC_CONFIG={api:''};"));
-  app.use(express.static(path.join(__dirname, 'web'), { index: 'index.html', maxAge: '10m' }));
+  // Python for the practice console, used if the public copy (jsDelivr) can't be reached.
+  app.use('/vendor/pyodide', cors(), express.static(path.dirname(require.resolve('pyodide/package.json')), { index: false, maxAge: '30d' }));
+  // Pages and scripts are always checked for a newer version, so a page never runs with an old script.
+  app.use(express.static(path.join(__dirname, 'web'), { index: 'index.html', maxAge: '10m', setHeaders: (res, f) => { if (/\.(html|js|css)$/.test(f)) res.set('Cache-Control', 'no-cache'); } }));
 
   app.use((err, req, res, next) => {
     logger.error('server.error', { username: req.user && req.user.username, message: err.message, details: { path: req.originalUrl, stack: String(err.stack || '').slice(0, 2000) } });

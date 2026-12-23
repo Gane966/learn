@@ -9,6 +9,27 @@ Laptop browser ─┐
 Android app  ───┘
 ```
 
+## Two apps, one account
+| App | Page | Who can use it |
+|---|---|---|
+| **Line Clear 40** (RRB Station Master) | `/` (`web/index.html`) | everyone with an account |
+| **Merge Ready** (Senior Backend + AI interview, 7 days) | `/interview.html` | users the admin has approved |
+
+The **Apps** button at the top of both apps switches between them and opens the last one used next time.
+
+**Access requests.** A user taps Apps → Ask for access. The admin sees a red number on the Apps button in either app
+and taps Approve or Decline, and can remove access later (progress is kept). Requests are stored in `app_access`.
+The server checks access on every request for lessons and progress, so hiding a button is not the protection.
+
+**Merge Ready files**
+- `interview/`: lessons and interview answers (`days.js`), quiz (`quiz.js`), Python problems (`problems.js`), SQL problems and
+  the made-up database (`sql.js`), final exam (`exam.js`), incidents (`incidents.js`). To add a question, add it to one of these.
+- `web/interview/`: the screens (`app.js`), Python and SQL runners and editor (`engine.js`), pretend API (`apisim.js`), look (`style.css`).
+- `web/apps.js`: the app switcher and access requests, used by both apps.
+- `access.js`: access rules on the server. `web/interview/merge.js` must stay an exact copy of `shared/merge.js`.
+- Python runs on the user's device with Pyodide 0.27.7 (first use downloads about 13 MB from jsDelivr, or from this server if
+  that is blocked). SQL uses sql.js (SQLite), shipped with the app. Learners' code never runs on the server.
+
 ## What's in this folder
 | Path | What it is |
 |---|---|
