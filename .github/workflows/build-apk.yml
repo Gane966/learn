@@ -1,7 +1,13 @@
 name: Build Android APK
 
+# Page changes (web/) reach phones by themselves: the app downloads them when it opens (see WebUpdater.java).
+# A new APK is only built when the Android app itself changes.
 on:
   push:
+    paths:
+      - 'android/**'
+      - '!android/app/src/main/assets/**'
+      - '.github/workflows/build-apk.yml'
   workflow_dispatch:
 
 jobs:

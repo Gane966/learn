@@ -7,6 +7,10 @@ import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.widget.Toast;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -16,6 +20,10 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
 
     private WebView web;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private boolean visible = false;
+    private String pendingBase = null;      // newer pages downloaded, waiting for a safe moment to switch
+    private long lastCheck = 0;
 
     /** Lets the app hand the current streak to the home-screen widget. */
     static class WidgetBridge {
@@ -64,11 +72,47 @@ public class MainActivity extends Activity {
             }
         });
 
-        if (savedInstanceState != null) {
+        String base = WebUpdater.baseUrl(this);
+        if (savedInstanceState != null && base.equals(savedInstanceState.getString("base"))) {
             web.restoreState(savedInstanceState);
         } else {
-            web.loadUrl("file:///android_asset/index.html#today");
+            web.loadUrl(base + "index.html#today");
         }
+    }
+
+    /* ---------- pages update themselves (see WebUpdater) ---------- */
+
+    private void checkForNewPages() {
+        long now = SystemClock.elapsedRealtime();
+        if (lastCheck != 0 && now - lastCheck < 60_000) return;      // at most once a minute
+        lastCheck = now;
+        WebUpdater.check(this, newBase -> ui.post(() -> { pendingBase = newBase; trySwitch(); }));
+    }
+
+    /** Switches to the new pages unless a test, an exam or an editor is open; then it tries again a little later. */
+    private void trySwitch() {
+        if (pendingBase == null || web == null || !visible) return;
+        web.evaluateJavascript("(window.lcCanReload ? lcCanReload() : true) ? '1' : '0'", r -> {
+            if (pendingBase == null) return;
+            if ("\"1\"".equals(r)) {
+                String base = pendingBase;
+                pendingBase = null;
+                web.loadUrl(base + pageOf(web.getUrl()));
+                Toast.makeText(this, "Line Clear updated to the latest version", Toast.LENGTH_SHORT).show();
+            } else {
+                ui.postDelayed(this::trySwitch, 5000);
+            }
+        });
+    }
+
+    /** "file:///…/interview.html#day-2" -> "interview.html#day-2" */
+    private static String pageOf(String url) {
+        if (url == null) return "index.html#today";
+        int h = url.indexOf('#');
+        String path = h < 0 ? url : url.substring(0, h), hash = h < 0 ? "" : url.substring(h);
+        String page = path.substring(path.lastIndexOf('/') + 1);
+        if (!page.endsWith(".html")) page = "index.html";
+        return page + hash;
     }
 
     @Override
@@ -81,6 +125,7 @@ public class MainActivity extends Activity {
     // Screen time: stop counting when the app leaves the screen, start again when it comes back.
     @Override
     protected void onPause() {
+        visible = false;
         if (web != null) web.evaluateJavascript("window.lcHide&&lcHide()", null);
         super.onPause();
     }
@@ -88,13 +133,17 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        visible = true;
         if (web != null) web.evaluateJavascript("window.lcShow&&lcShow()", null);
+        trySwitch();
+        checkForNewPages();
     }
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         web.saveState(outState);
+        outState.putString("base", WebUpdater.baseUrl(this));
     }
 
     @Override

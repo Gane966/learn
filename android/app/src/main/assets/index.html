@@ -1233,6 +1233,8 @@ function stStudied(){if(!VIS)VIS={date:today(),ms:0,studied:true};VIS.studied=tr
 function stHide(){stTick();stEnd();if(typeof Z!=='undefined'&&Z&&!Z.done&&!Z.paused&&Z.qt){stamp();Z.paused=true;try{saveRun();}catch(e){}}}
 function stShow(){stAct=stLast=Date.now();if(typeof Z!=='undefined'&&Z&&Z.paused){Z.qt=Date.now();Z.paused=false;}}
 window.lcHide=stHide;window.lcShow=stShow;
+/* The phone app asks before switching to newer pages: not during a set, a test or an open dialog. */
+window.lcCanReload=()=>!Z&&!document.querySelector('.modal')&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
 ['pointerdown','keydown','wheel','touchstart','mousemove'].forEach(e=>document.addEventListener(e,()=>{stAct=Date.now();},{passive:true,capture:true}));
 document.addEventListener('scroll',()=>{stAct=Date.now();},{passive:true,capture:true});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')stShow();else stHide();});

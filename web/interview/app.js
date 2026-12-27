@@ -59,6 +59,8 @@ let VIS = { ms: 0, studied: false }, act = Date.now(), last = Date.now();
 function stTick() { const n = Date.now(), dt = Math.min(n - last, 15000); last = n; if (document.visibilityState === 'visible' && n - act < 300000 && C) VIS.ms += dt; }
 function stEnd() { stTick(); const v = VIS; VIS = { ms: 0, studied: false }; if (!S || !C || v.ms < 1000) return; const f = v.studied && v.ms >= 60000, m = S.st[DEV] || (S.st[DEV] = {}), r = m[today()] || (m[today()] = [0, 0, 0, 0]); r[f ? 0 : 1] += Math.round(v.ms / 1000); r[f ? 2 : 3]++; save(); }
 setInterval(stTick, 5000);
+/* The phone app asks before switching to newer pages: not during the exam, in an editor or with a dialog open. */
+window.lcCanReload = () => !document.querySelector('.dlg') && !/^(exam|code-|py$|sql$|api$)/.test(route()) && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
 window.lcHide = stEnd; window.lcShow = () => { act = last = Date.now(); };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { stEnd(); if (C) sync(); } else window.lcShow(); });
 window.addEventListener('pagehide', stEnd); window.addEventListener('online', () => { if (C) sync(); });

@@ -303,3 +303,17 @@ Your current MongoDB password was shared in a chat. In Atlas → **Database Acce
 - `GET /api/quote/:appId` returns the day's quote, or `planDone: true` once this user has cleared the plan
   (RRB: 41 days, Merge Ready: 7 days).
 - Today shows it as a "Today's focus" card. The phone caches it for the day, so it shows offline too.
+
+
+## Phone app updates (no reinstall needed)
+
+- The Android app carries a copy of the pages, so it opens instantly and works offline.
+- Every time it opens, it asks the server for `/api/web-manifest`, the list of page files in `web/` with their
+  SHA-256 hashes. It downloads only the files that changed, checks every hash, and keeps the full set in its own
+  folder (`WebUpdater.java`).
+- It switches to the new pages right away, unless a set, a test, the exam or a code editor is open (`lcCanReload()`
+  in each page). In that case it waits until you leave that screen. A short "updated" message confirms the switch.
+- Progress is not touched: it stays on the phone and on the server.
+- If the phone is offline or the server is still waking up, the app keeps its pages and tries again on the next open.
+- A new APK is built only when the Android app itself changes (`android/`, except `assets/`). That is the only time
+  the "New version available" banner appears.

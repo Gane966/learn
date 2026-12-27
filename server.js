@@ -531,6 +531,25 @@ async function main() {
     }
   });
 
+  /* The phone app's pages update themselves: on every open the app fetches this list, downloads the files whose
+     hash differs from its copy (from this same server), checks every hash, then switches to them. So a push to
+     GitHub reaches phones without installing a new APK. The list is built once per server start (= per deploy). */
+  const crypto = require('crypto'), fs = require('fs');
+  const WEB = path.join(__dirname, 'web');
+  const webManifest = (() => {
+    const files = [];
+    const walk = dir => { for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const f = path.join(dir, e.name);
+      if (e.isDirectory()) walk(f);
+      else { const b = fs.readFileSync(f); files.push({ p: path.relative(WEB, f).split(path.sep).join('/'), h: crypto.createHash('sha256').update(b).digest('hex'), n: b.length }); }
+    } };
+    walk(WEB);
+    const version = crypto.createHash('sha256').update(files.map(x => x.p + ':' + x.h).join('\n')).digest('hex').slice(0, 16);
+    return { version, commit: (process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7), files };
+  })();
+  console.log(`[info] web.manifest Phone pages version ${webManifest.version} (${webManifest.files.length} files)`);
+  app.get('/api/web-manifest', (req, res) => res.set('Cache-Control', 'no-store').json(webManifest));
+
   // The web app (laptop browser) is served from the same address.
   app.get('/config.js', (req, res) => res.type('application/javascript').set('Cache-Control', 'no-store').send("window.LC_CONFIG={api:''};"));
   // Python for the practice console, used if the public copy (jsDelivr) can't be reached.
