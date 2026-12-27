@@ -156,13 +156,24 @@ function vDay(n, sect) {
     : k === 'project' ? row('#project-' + n, (it('w:' + n) || {}).done, esc(d.project.t), esc(d.project.b)) : k === 'recall' ? row('#recall-' + n, cur.done ? 1 : cur.a ? 'half' : 0, 'End-of-day test', `${cur.a} of ${cur.b} answered, no notes`) : row('#exam', finals().length, '3 hours, 100 points', 'Five sections, marked with you');
   const bonus = k === 'code' ? ps.filter(p => !isCore(p)) : [];
   return dayHead(n, `<span class="dn">Day ${n}</span>${esc(d.title)}`, d.goal) + `<div class="wrap" style="--d:${DC[n - 1]}"><nav class="parts" aria-label="Parts of day ${n}">${tabs.map(t => `<a href="#day-${n}-${t.k}" ${t.k === k ? 'aria-current="true"' : ''} class="${t.b && t.a >= t.b ? 'done' : ''}"><span class="pic">${PIC[t.b && t.a >= t.b ? 'fix' : t.k]}</span><b>${short[t.k]}</b><small>${t.a}/${t.b}</small></a>`).join('')}</nav>
-  <section class="pane"><div class="row sp"><div><h2>${cur.name}</h2><p class="mut" style="margin-top:4px">${INVITE[k]}</p></div>${k === 'exam' ? '' : `<button class="btn line sm" data-a="timer" data-l="${esc(cur.name)}" data-m="${cur.min}">Start ${cur.min} min</button>`}</div>${list ? `<ul class="list grid2">${list}</ul>` : ''}${bonus.length ? `<h3 style="margin:26px 0 12px">${list ? 'Bonus problems' : 'Try these before the exam'}</h3><ul class="list grid2">${bonus.map(probItem).join('')}</ul>` : ''}</section></div>`;
+  <section class="pane"><div class="row sp"><div><h2>${cur.name}</h2><p class="mut" style="margin-top:4px">${INVITE[k]}</p></div>${k === 'exam' ? '' : `<button class="btn line sm" data-a="timer" data-l="${esc(cur.name)}" data-m="${cur.min}">Start ${cur.min} min</button>`}</div>${list ? `<ul class="list grid2">${list}</ul>` : ''}${bonus.length ? `<h3 style="margin:26px 0 12px">${list ? 'Bonus problems' : 'Try these before the exam'}</h3><ul class="list grid2">${bonus.map(probItem).join('')}</ul>` : ''}</section>${mustSection(n)}</div>`;
+}
+/* Must know for the interview: tap a point for the model answer, tick it when you can say it without notes. */
+function mustSection(n) {
+  const M = (C.mustKnow || {})[n] || []; if (!M.length) return ''; const got = M.filter((_, j) => it(`k:${n}-${j}`)).length;
+  return `<section class="must"><div class="row sp"><div><h2>Must know for the interview</h2><p class="mut" style="margin-top:4px">Tap a point to see a model answer. Tick it once you can explain it aloud without notes.</p></div><div class="mring" style="--p:${got / M.length * 100}"><b>${got}<small>/${M.length}</small></b></div></div>
+  <ol class="mlist">${M.map((m, j) => { const on = !!it(`k:${n}-${j}`); return `<li class="${on ? 'on' : ''}" style="--i:${j}"><details><summary><span class="mq">${md(m.q).replace(/<\/?p>/g, '')}</span></summary><div class="ma">${md(m.a)}</div></details><button class="mtick${on ? ' on' : ''}" data-a="mtick" data-n="${n}" data-j="${j}" aria-pressed="${on}" aria-label="${on ? 'I can explain this (ticked)' : 'Tick: I can explain this'}"><span class="tick${on ? ' on' : ''}"></span><span class="mtl">${on ? 'Got it' : 'I can explain it'}</span></button></li>`; }).join('')}</ol></section>`;
 }
 function vLearn(n, i) {
   const d = D(n), L = d.learn; if (!i) { const f = L.findIndex((_, j) => !it(`c:${n}-${j}`)); i = f < 0 ? 1 : f + 1; } const l = L[i - 1], done = it(`c:${n}-${i - 1}`);
-  return dayHead(n, esc(l.t), '', crumb('#day-' + n, `Day ${n}`)) + `<div class="wrap narrow" style="--d:${DC[n - 1]}"><nav class="dots" aria-label="Lessons">${L.map((x, j) => `<a href="#learn-${n}-${j + 1}" class="${it(`c:${n}-${j}`) ? 'on' : ''}${j === i - 1 ? ' cur' : ''}" aria-label="Lesson ${j + 1}: ${esc(x.t)}" ${j === i - 1 ? 'aria-current="true"' : ''}></a>`).join('')}</nav>
-  <article class="les">${md(l.b)}${l.c ? `<pre class="code" tabindex="0">${hl(l.c, /SELECT|CREATE|UPDATE/.test(l.c) && !/def |import |execute|await/.test(l.c) ? 'sql' : 'py')}</pre>` : ''}<div class="trap"><b>Watch out</b>${md(l.x)}</div></article>
-  <div class="row" style="margin-top:22px"><button class="btn" data-a="learned" data-n="${n}" data-i="${i}">${i < L.length ? (done ? 'Next lesson' : 'Got it, next') : 'Take the quick quiz'}</button>${/def |import /.test(l.c || '') ? `<button class="btn alt" data-a="totry" data-n="${n}" data-i="${i}">Open in the Python console</button>` : ''}</div></div>`;
+  const key = `les-${n}-${i - 1}`, V = (C.visuals || {})[`${n}-${i - 1}`] || {}, prog = V.run || (V.lesson ? l.c : null), sqlLesson = l.c && /SELECT|CREATE|UPDATE/.test(l.c) && !/def |import |execute|await/.test(l.c);
+  const see = `${V.d ? `<section class="seeit"><h2 class="ws-sh">See it</h2>${flowBox(key, V.d)}</section>` : ''}
+  ${prog ? `<section class="seeit"><h2 class="ws-sh">Try it</h2><p class="fine">${V.lesson ? 'Watch the code above run, one line at a time.' : 'A small program for this lesson. Watch it run, one line at a time.'}</p>${VZ[key] ? '' : `<div class="tryw">${V.lesson ? '' : `<pre class="code" tabindex="0">${hl(prog, 'py')}</pre>`}<button class="btn" data-a="lestry" data-k="${key}">${IC_PLAY}Step through</button></div>`}${vzBox(key)}</section>` : ''}
+  ${V.sql ? `<section class="seeit"><h2 class="ws-sh">Try it</h2><p class="fine">Run this on the sample database (a fresh copy each time).</p><pre class="code" tabindex="0">${hl(V.sql, 'sql')}</pre><div class="row"><button class="btn" data-a="lessql" data-k="${key}">${IC_PLAY}Run the query</button><button class="btn alt sm" data-a="totrysql" data-k="${key}">Open in the SQL console</button></div><div class="sqlo" id="sqlo">${RES[key] ? padOut(RES[key]) : ''}</div></section>` : ''}`;
+  return dayHead(n, esc(l.t), '', crumb('#day-' + n, `Day ${n}`)) + `<div class="wrap lesw" style="--d:${DC[n - 1]}"><nav class="dots" aria-label="Lessons">${L.map((x, j) => `<a href="#learn-${n}-${j + 1}" class="${it(`c:${n}-${j}`) ? 'on' : ''}${j === i - 1 ? ' cur' : ''}" aria-label="Lesson ${j + 1}: ${esc(x.t)}" ${j === i - 1 ? 'aria-current="true"' : ''}></a>`).join('')}</nav>
+  <div class="lesg"><div><article class="les">${md(l.b)}${l.c ? `<pre class="code" tabindex="0">${hl(l.c, sqlLesson ? 'sql' : 'py')}</pre>` : ''}<div class="trap"><b>Watch out</b>${md(l.x)}</div></article>
+  <div class="row" style="margin-top:22px"><button class="btn" data-a="learned" data-n="${n}" data-i="${i}">${i < L.length ? (done ? 'Next lesson' : 'Got it, next') : 'Take the quick quiz'}</button>${/def |import /.test(l.c || '') ? `<button class="btn alt" data-a="totry" data-n="${n}" data-i="${i}">Open in the Python console</button>` : ''}</div></div>
+  ${see.trim() ? `<aside class="lesv">${see}</aside>` : ''}</div></div>`;
 }
 
 /* ---------- quiz ---------- */
@@ -192,28 +203,77 @@ function testList(r) {
   if (!r) return '';
   if (r.busy) return `<p class="fine" role="status" style="margin-top:12px">${esc(r.busy)}</p>`;
   const er = e => `<div class="con"><span class="er">${esc(e.trace || `${e.type}: ${e.msg}`)}</span></div>`;
-  return `<div role="status">${r.pass ? '<div class="pass">All tests pass.</div>' : ''}${r.err ? er(r.err) : ''}</div><ul class="res">${r.tests.map(t => `<li class="${t.ok ? '' : 'no'}"><b>${t.ok ? 'Pass' : 'Fail'}</b>${/[()]/.test(t.name) && t.want !== undefined ? `<code>${esc(t.name)}</code>` : esc(t.name)}${!t.ok && t.want !== undefined ? `<dl><dt>Expected</dt><dd>${esc(t.want)}</dd>${t.got !== undefined ? `<dt>Got</dt><dd>${esc(t.got)}</dd>` : ''}</dl>` : ''}${!t.ok && t.msg ? `<div>${esc(t.msg)}</div>` : ''}${!t.ok && t.code ? `<div><code>${esc(t.code)}</code></div>` : ''}${!t.ok && t.err ? er(t.err) : ''}</li>`).join('')}</ul>${r.plan ? `<h3 style="margin-top:14px">Query plan</h3><div class="con">Before: ${esc(r.plan.before.join(' | '))}\nAfter:  ${esc(r.plan.after.join(' | '))}</div>` : ''}${r.table && !r.pass ? `<h3 style="margin-top:14px">Your result</h3>${table(r.table)}` : ''}${r.out ? `<h3 style="margin-top:14px">Printed</h3><div class="con">${esc(r.out)}</div>` : ''}`;
+  const ok = r.tests.filter(t => t.ok).length, n = r.tests.length;
+  return `<div role="status">${r.pass ? `<div class="pass"><span class="pbadge" aria-hidden="true">✓</span>All ${n} tests pass.</div>` : n ? `<div class="score2"><b>${ok}<small>/${n}</small></b> tests pass<span class="sbar"><i style="width:${ok / n * 100}%"></i></span></div>` : ''}${r.err ? er(r.err) : ''}</div><ul class="res">${r.tests.map((t, i) => `<li class="${t.ok ? '' : 'no'}" style="--i:${i}"><b>${t.ok ? 'Pass' : 'Fail'}</b>${/[()]/.test(t.name) && t.want !== undefined ? `<code>${esc(t.name)}</code>` : esc(t.name)}${!t.ok && t.want !== undefined ? `<dl><dt>Expected</dt><dd>${esc(t.want)}</dd>${t.got !== undefined ? `<dt>Got</dt><dd>${esc(t.got)}</dd>` : ''}</dl>` : ''}${!t.ok && t.msg ? `<div>${esc(t.msg)}</div>` : ''}${!t.ok && t.code ? `<div><code>${esc(t.code)}</code></div>` : ''}${!t.ok && t.err ? er(t.err) : ''}</li>`).join('')}</ul>${r.plan ? `<h3 style="margin-top:14px">Query plan</h3><div class="con">Before: ${esc(r.plan.before.join(' | '))}\nAfter:  ${esc(r.plan.after.join(' | '))}</div>` : ''}${r.table && !r.pass ? `<h3 style="margin-top:14px">Your result</h3>${table(r.table)}` : ''}${r.out ? `<h3 style="margin-top:14px">Printed</h3><div class="con">${esc(r.out)}</div>` : ''}`;
 }
 const table = t => `<div class="tblw" tabindex="0"><table><thead><tr>${t.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r => `<tr>${r.map(v => v === null ? '<td class="nul">NULL</td>' : `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="fine">${plural(t.total, 'row')}${t.total > t.rows.length ? `, first ${t.rows.length} shown` : ''}</p>`;
 const TABLES = [['tenants', 'id, name, plan'], ['departments', 'id, name'], ['employees', 'id, name, department_id, salary'], ['customers', 'id, name, city'], ['orders', 'id, customer_id, created_at, amount, status'], ['documents', 'id, tenant_id, title, sha256, pages, created_at'], ['extracted_fields', 'id, document_id, field, value, confidence'], ['jobs', 'id, document_id, model, status, attempts, duration_ms']];
 const schema = peek => `<ul class="list">${TABLES.map(([t, c]) => `<li><div class="card" style="padding:12px 16px"><div class="row sp"><b class="mono">${t}</b>${peek ? `<button class="btn line sm" data-a="peek" data-t="${t}">Look</button>` : ''}</div><div class="fine mono" style="font-size:13px!important">${c}</div></div></li>`).join('')}</ul>`;
+/* Workspace screens (problems and consoles): full width and height on laptops (problem on the left, editor
+   and results on the right, both dividers can be dragged); on phones one pane at a time with tabs at the top
+   and the Run button fixed at the bottom. WS keeps each screen's tab, result panel and step-through choices. */
+const WS = {};
+const wsOf = k => (WS[k] = WS[k] || { tab: 'p', out: 'tests', src: 'mine' });
+const IC_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>';
+const wsTabs = (k, tabs) => `<div class="ws-tabs" role="tablist" aria-label="Show">${tabs.map(([t, l, dot]) => `<button role="tab" aria-selected="${wsOf(k).tab === t}" data-a="wstab" data-k="${k}" data-t="${t}">${l}${dot ? `<i class="dot ${dot}" aria-hidden="true"></i>` : ''}</button>`).join('')}</div>`;
+const resDot = r => !r || r.busy ? '' : r.pass ? 'ok' : (r.tests && r.tests.length) || r.err ? 'no' : '';
+let SQLEXP = {};
 function vCode(id) {
-  const p = PR(id); if (!p) return vPractice(); const x = it('p:' + id) || {}, h = HINT[id] || 0, sibs = pOf(p.day), nx = sibs[sibs.indexOf(p) + 1];
-  return `<div class="wrap"><div class="row sp">${crumb('#day-' + p.day + '-code', `Day ${p.day}`)}<button class="btn line sm" data-a="timer" data-l="${esc(p.title)}" data-m="${p.mins}">Start ${p.mins} min</button></div><div class="work"><section class="st stack"><div><h1 style="font-size:2rem">${esc(p.title)}</h1><div class="row" style="margin:12px 0"><span class="chip">${p.lang === 'sql' ? 'SQL' : 'Python'}</span><span class="chip">${p.level}</span>${p.tags.map(t => `<span class="chip">${esc(t)}</span>`).join('')}${pDone(p) ? `<span class="chip ok">${x.solved ? 'Solved' : 'Done on paper'}</span>` : ''}</div>${md(p.ask)}${p.ex ? `<pre class="code ex">${esc(p.ex)}</pre>` : ''}</div>
-  ${p.lang === 'sql' ? `<details><summary>Tables</summary>${schema()}</details>` : ''}
-  ${p.hints.length ? `<div class="card" style="background:var(--sf2)">${p.hints.slice(0, h).map((t, i) => `<div style="margin-bottom:10px"><b>Hint ${i + 1}</b> ${md(t)}</div>`).join('')}${h < p.hints.length ? `<button class="btn line sm" data-a="hint" data-id="${id}">${h ? 'Another hint' : 'Show a hint'} (${p.hints.length - h} left)</button>` : ''}</div>` : ''}
-  ${SHOW[id] || x.solved ? `<details ${SHOW[id] ? 'open' : ''}><summary>Model solution</summary><pre class="code" tabindex="0">${hl(p.sol, p.lang)}</pre>${md(p.why)}${p.big ? `<p><b>Complexity:</b> ${esc(p.big)}</p>` : ''}</details>` : `<button class="lnk" data-a="solution" data-id="${id}">Show the solution</button>`}</section>
-  <section>${editorHtml('ed-' + id, x.code !== undefined ? x.code : p.start, p.lang, 'Your code')}<div class="row" style="margin-top:12px"><button class="btn" data-a="test" data-id="${id}" data-run="ed-${id}">Run tests</button><button class="btn alt" data-a="resetcode" data-id="${id}">Start over</button>${pDone(p) ? '' : `<button class="lnk" data-a="paper" data-id="${id}">I solved it on paper</button>`}</div><div id="res">${testList(RES[id])}</div>
-  ${pDone(p) && nx ? `<div class="row" style="margin-top:14px"><a class="btn sun" href="#code-${nx.id}">Next: ${esc(nx.title)}</a></div>` : ''}</section></div></div>`;
+  const p = PR(id); if (!p) return vPractice(); const x = it('p:' + id) || {}, h = HINT[id] || 0, sibs = pOf(p.day), nx = sibs[sibs.indexOf(p) + 1], k = 'code-' + id, w = wsOf(k), py = p.lang !== 'sql', exs = p.exs || [];
+  if (!py && SQLEXP[id] === undefined) { SQLEXP[id] = null; SQLR.call('expect', { kind: p.kind, sol: p.sol }).then(t => { SQLEXP[id] = t || false; const b = $('#sqlexp'); if (b && route() === k) b.innerHTML = t ? table(t) : ''; }).catch(() => { SQLEXP[id] = false; }); }
+  const left = `<div class="ws-h">${crumb('#day-' + p.day + '-code', `Day ${p.day}`)}<button class="btn line sm" data-a="timer" data-l="${esc(p.title)}" data-m="${p.mins}">Start ${p.mins} min</button></div>
+  <h1 class="ws-t">${esc(p.title)}</h1><div class="row ws-chips"><span class="chip">${py ? 'Python' : 'SQL'}</span><span class="chip">${p.level}</span>${p.tags.map(t => `<span class="chip">${esc(t)}</span>`).join('')}${pDone(p) ? `<span class="chip ok">${x.solved ? 'Solved' : 'Done on paper'}</span>` : ''}</div>
+  <div class="ask">${md(p.ask)}</div>
+  ${exs.length ? `<h2 class="ws-sh">Examples</h2><ol class="exs">${exs.map((e, i) => `<li class="exc" style="--i:${i}"><div class="exh"><b>Example ${i + 1}</b><button class="btn line sm" data-a="exstep" data-id="${id}" data-k="${i}">${IC_PLAY}Step through</button></div><pre class="code ex"><span class="ein">${hl(e.show || e.run, 'py')}</span>\n<span class="eout">→ ${esc(e.out)}</span></pre><p class="why2">${md(e.why).replace(/^<p>|<\/p>$/g, '')}</p></li>`).join('')}</ol>` : p.ex ? `<pre class="code ex">${esc(p.ex)}</pre>` : ''}
+  ${!py && p.kind === 'query' ? `<h2 class="ws-sh">Expected result</h2><p class="fine">What the right query returns on the sample data.</p><div id="sqlexp">${SQLEXP[id] ? table(SQLEXP[id]) : SQLEXP[id] === false ? '' : '<p class="fine">Loading…</p>'}</div>` : ''}
+  ${!py ? `<details><summary>Tables</summary>${schema()}</details>` : ''}
+  ${p.hints.length ? `<div class="card hints">${p.hints.slice(0, h).map((t, i) => `<div class="hint" style="--i:${i}"><b>Hint ${i + 1}</b> ${md(t)}</div>`).join('')}${h < p.hints.length ? `<button class="btn line sm" data-a="hint" data-id="${id}">${h ? 'Another hint' : 'Show a hint'} (${p.hints.length - h} left)</button>` : ''}</div>` : ''}
+  ${SHOW[id] || x.solved ? `<details ${SHOW[id] ? 'open' : ''}><summary>Model solution</summary><pre class="code" tabindex="0">${hl(p.sol, p.lang)}</pre>${md(p.why)}${p.big ? `<p><b>Complexity:</b> ${esc(p.big)}</p>` : ''}</details>` : `<button class="lnk" data-a="solution" data-id="${id}">Show the solution</button>`}
+  ${pDone(p) && nx ? `<a class="btn sun nextp" href="#code-${nx.id}">Next: ${esc(nx.title)}</a>` : ''}`;
+  const r = RES[id], outTabs = py ? [['tests', 'Tests'], ['step', 'Step through']] : [['tests', 'Result']];
+  return `<div class="ws" data-ws="${k}" data-tab="${w.tab}" data-out="${w.out}">${wsTabs(k, [['p', 'Problem'], ['c', 'Code'], ['r', py ? 'Result' : 'Result', resDot(r)]])}
+  <section class="ws-l" data-pane="p">${left}</section><div class="ws-sx" data-drag="x" aria-hidden="true"></div>
+  <section class="ws-r"><div class="ws-c" data-pane="c"><div class="ws-bar"><button class="btn run" data-a="test" data-id="${id}" data-run="ed-${id}">${IC_PLAY}Run tests</button><button class="btn alt sm" data-a="resetcode" data-id="${id}">Start over</button>${pDone(p) ? '' : `<button class="lnk" data-a="paper" data-id="${id}">I solved it on paper</button>`}<span class="fine kb">Ctrl + Enter runs the tests</span></div>${editorHtml('ed-' + id, x.code !== undefined ? x.code : p.start, p.lang, 'Your code')}</div>
+  <div class="ws-sy" data-drag="y" aria-hidden="true"></div>
+  <div class="ws-o" data-pane="r"><div class="ws-ot" role="tablist">${outTabs.map(([t, l]) => `<button role="tab" aria-selected="${w.out === t}" data-a="outtab" data-k="${k}" data-t="${t}">${l}</button>`).join('')}</div>
+  <div class="ws-ob" ${w.out === 'tests' ? '' : 'hidden'} id="res">${r ? testList(r) : `<p class="fine empty-out">Run the tests to see which ones pass.</p>`}</div>
+  ${py ? `<div class="ws-ob" ${w.out === 'step' ? '' : 'hidden'}>${stepPick(id)}${vzBox(k)}</div>` : ''}</div></section></div>`;
+}
+/* Which example to step through, and whose code. The model answer is offered once it has been shown or solved. */
+function stepPick(id) {
+  const p = PR(id), k = 'code-' + id, w = wsOf(k), x = it('p:' + id) || {}, can = SHOW[id] || x.solved;
+  return `<div class="vzpick"><div class="row">${(p.exs || []).map((e, i) => `<button class="chip pick${w.ex === i ? ' on' : ''}" data-a="exstep" data-id="${id}" data-k="${i}">Example ${i + 1}</button>`).join('')}</div>
+  <div class="seg sm" role="group" aria-label="Whose code"><button aria-pressed="${w.src !== 'model'}" data-a="vzsrc" data-id="${id}" data-s="mine">My code</button><button aria-pressed="${w.src === 'model'}" data-a="vzsrc" data-id="${id}" data-s="model" ${can ? '' : 'disabled title="Show the solution or solve it first"'}>Model answer</button></div></div>`;
+}
+function stepEx(id, i, src) {
+  const p = PR(id), k = 'code-' + id, w = wsOf(k), x = it('p:' + id) || {}; if (!p.exs || !p.exs[i]) return;
+  if (src) w.src = src; if (w.src === 'model' && !(SHOW[id] || x.solved)) w.src = 'mine';
+  w.ex = i; w.out = 'step'; w.tab = 'r';
+  const mine = (EDIT['ed-' + id] || {}).code; const code = w.src === 'model' ? p.sol : (mine !== undefined ? mine : x.code !== undefined ? x.code : p.start);
+  flush(); render(true);
+  vzStart(k, { src: code + '\n' + (p.prep || ''), shown: code, ex: p.exs[i].run, note: w.src === 'model' ? '' : 'Write the function, or switch to the model answer once you have seen it.' });
 }
 const pyWait = () => PY.live ? 'Running…' : 'Getting Python ready. The first time downloads about 13 MB…';
 async function doTest(id) {
   const p = PR(id), src = EDIT['ed-' + id].code, box = () => route() === 'code-' + id && $('#res'); if (RES[id] && RES[id].busy) return;
-  RES[id] = { busy: p.lang === 'sql' ? 'Running…' : pyWait() }; box().innerHTML = testList(RES[id]);
+  const w = wsOf('code-' + id); w.out = 'tests'; w.tab = 'r'; wsSync('code-' + id);
+  RES[id] = { busy: p.lang === 'sql' ? 'Running…' : pyWait() }; box().innerHTML = testList(RES[id]); runBtn(true);
   const r = await runTests(p, src), was = pDone(p), o = it('p:' + id) || {}; RES[id] = r; const ran = r.tests.length || (r.err && !/^(Could not run|Nothing)/.test(r.err.type));
   if (ran) put('p:' + id, { code: src, tries: (o.tries || 0) + 1, ...(r.pass ? { solved: true, date: o.date || today() } : {}) });
   if (r.pass) { const m = S.items['m:p-' + id]; if (m && !m.gone) put('m:p-' + id, { fixed: true }, true); checkDay(p.day); if (!was) { toast(`${p.title} solved.`); if (route() === 'code-' + id) return render(true); } } else if (ran && (o.tries || 0) + 1 === 3) logMistake('p-' + id, { p: id, cat: 'bug', text: p.title, fix: '' });
-  if (box()) { box().innerHTML = testList(r); box().scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  runBtn(false);
+  if (box()) { box().innerHTML = testList(r); wsSync('code-' + id); }
+  if (r.pass) party();
+}
+/* Busy state on the Run button; keeps the tab bar's result dot in step. */
+function runBtn(on) { document.querySelectorAll('.btn.run').forEach(b => { b.classList.toggle('busy', on); b.disabled = on; }); }
+function wsSync(k) {
+  const el = document.querySelector(`.ws[data-ws="${k}"]`); if (!el) return; const w = wsOf(k); el.dataset.tab = w.tab; el.dataset.out = w.out;
+  el.querySelectorAll('.ws-tabs [data-t]').forEach(b => b.setAttribute('aria-selected', b.dataset.t === w.tab));
+  el.querySelectorAll('.ws-ot [data-t]').forEach((b, i) => { b.setAttribute('aria-selected', b.dataset.t === w.out); });
+  const bodies = el.querySelectorAll('.ws-ob'), tabs = [...el.querySelectorAll('.ws-ot [data-t]')].map(b => b.dataset.t); bodies.forEach((b, i) => { b.hidden = tabs[i] !== w.out; });
+  const id = k.replace(/^code-/, ''), dot = el.querySelector('.ws-tabs [data-t="r"] .dot'), d = resDot(RES[id] || RES[k.replace(/^(py|sql)$/, 'pad-$1')]);
+  if (dot) dot.className = 'dot ' + d; else if (d) { const b = el.querySelector('.ws-tabs [data-t="r"]'); if (b) b.insertAdjacentHTML('beforeend', `<i class="dot ${d}" aria-hidden="true"></i>`); }
 }
 
 /* ---------- speaking drill ---------- */
@@ -307,15 +367,26 @@ print("stock:", stock)`]],
   sql: [['Orders by status', 'SELECT status, COUNT(*) AS orders, SUM(amount) AS total\nFROM orders\nGROUP BY status;'], ['RANK vs DENSE_RANK', 'SELECT name, salary,\n       RANK()       OVER (ORDER BY salary DESC) AS rnk,\n       DENSE_RANK() OVER (ORDER BY salary DESC) AS dense\nFROM employees\nWHERE salary IS NOT NULL;'], ['NOT IN and NULL', '-- Why is this empty?\nSELECT id, name FROM customers\nWHERE id NOT IN (SELECT customer_id FROM orders);'], ['Plan with an index', 'CREATE INDEX IF NOT EXISTS idx_try ON orders (customer_id, created_at);\nEXPLAIN QUERY PLAN\nSELECT * FROM orders WHERE customer_id = 3 ORDER BY created_at DESC;']] };
 const PAD = lang => 'mr.pad.' + lang;
 function vPad(lang) {
-  const code = lsGet(PAD(lang)) || SNIP[lang][lang === 'py' ? 1 : 0][1], r = RES['pad-' + lang];
-  return `<div class="wrap">${crumb('#consoles', 'Consoles')}<div class="row sp" style="margin-bottom:14px"><h1>${lang === 'py' ? 'Python console' : 'SQL console'}</h1><label class="row" style="font-weight:600">Examples <select id="snip" data-l="${lang}" style="width:auto"><option value="">Choose…</option>${SNIP[lang].map((s, i) => `<option value="${i}">${esc(s[0])}</option>`).join('')}</select></label></div>
-  <div class="work" style="grid-template-columns:minmax(0,1fr)"><div class="${lang === 'sql' ? 'apis' : ''}"><section>${editorHtml('pad-' + lang, code, lang, 'Your code')}<div class="row" style="margin-top:12px"><button class="btn" data-a="pad" data-l="${lang}" data-run="pad-${lang}">Run</button>${lang === 'py' ? '<button class="btn alt" data-a="stop">Stop</button>' : '<button class="btn alt" data-a="explain">Explain plan</button><button class="btn alt" data-a="resetdb">Reset the data</button>'}<span class="fine">Ctrl + Enter also runs</span></div><div id="res">${padOut(r)}</div></section>${lang === 'sql' ? `<aside><h2 style="margin-bottom:12px">Tables</h2>${schema(true)}</aside>` : ''}</div></div></div>`;
+  const code = lsGet(PAD(lang)) || SNIP[lang][lang === 'py' ? 1 : 0][1], r = RES['pad-' + lang], k = lang, w = wsOf(k), py = lang === 'py';
+  if (w.tab === 'p') w.tab = 'c';
+  const tabs = py ? [['c', 'Code'], ['r', 'Output', resDot(r)]] : [['c', 'Query'], ['r', 'Result', resDot(r)], ['t', 'Tables']];
+  const outTabs = py ? [['tests', 'Output'], ['step', 'Step through']] : [['tests', 'Result']];
+  return `<div class="ws pad ${py ? 'py' : 'sq'}" data-ws="${k}" data-tab="${w.tab}" data-out="${w.out}">${wsTabs(k, tabs)}
+  ${py ? '' : `<section class="ws-l" data-pane="t"><div class="ws-h">${crumb('#consoles', 'Consoles')}</div><h2 class="ws-sh">Tables</h2><p class="fine">Tap Look to see the first rows.</p>${schema(true)}</section><div class="ws-sx" data-drag="x" aria-hidden="true"></div>`}
+  <section class="ws-r"><div class="ws-c" data-pane="c"><div class="ws-bar">${py ? crumb('#consoles', 'Consoles') : `<span class="phone-only">${crumb('#consoles', 'Consoles')}</span>`}<h1 class="ws-t sm">${py ? 'Python console' : 'SQL console'}</h1><label class="exsel">Examples <select id="snip" data-l="${lang}"><option value="">Choose…</option>${SNIP[lang].map((x, i) => `<option value="${i}">${esc(x[0])}</option>`).join('')}</select></label></div>
+  ${editorHtml('pad-' + lang, code, lang, 'Your code')}
+  <div class="ws-bar bot"><button class="btn run" data-a="pad" data-l="${lang}" data-run="pad-${lang}">${IC_PLAY}Run</button>${py ? '<button class="btn alt sm" data-a="padstep">Step through</button><button class="btn alt sm" data-a="stop">Stop</button>' : '<button class="btn alt sm" data-a="explain">Explain plan</button><button class="btn alt sm" data-a="resetdb">Reset the data</button>'}<span class="fine kb">Ctrl + Enter also runs</span></div></div>
+  <div class="ws-sy" data-drag="y" aria-hidden="true"></div>
+  <div class="ws-o" data-pane="r"><div class="ws-ot" role="tablist">${outTabs.map(([t, l]) => `<button role="tab" aria-selected="${w.out === t}" data-a="outtab" data-k="${k}" data-t="${t}">${l}</button>`).join('')}</div>
+  <div class="ws-ob" ${w.out === 'tests' ? '' : 'hidden'} id="res">${r ? padOut(r) : `<p class="fine empty-out">${py ? 'Press Run to see what your code prints, or Step through to watch it run line by line.' : 'Press Run to see the rows your query returns.'}</p>`}</div>
+  ${py ? `<div class="ws-ob" ${w.out === 'step' ? '' : 'hidden'}>${vzBox('pad')}</div>` : ''}</div></section></div>`;
 }
 function padOut(r) { if (!r) return ''; if (r.busy) return `<p class="fine" role="status" style="margin-top:12px">${esc(r.busy)}</p>`; if (r.sql) return `<div role="status">${r.sql.length ? r.sql.map(table).join('') : `<div class="con">Done.${r.changed ? ` ${plural(r.changed, 'row')} changed.` : ''}</div>`}</div>`; return `<div class="con" role="status" tabindex="0">${esc(r.out || '')}${r.err ? `${r.out ? '\n' : ''}<span class="er">${esc(r.err.trace || r.err.type + ': ' + r.err.msg)}</span>` : r.out ? '' : 'Finished. Nothing was printed.'}</div>`; }
 async function runPad(lang, src, explain) {
-  const k = 'pad-' + lang, show = r => { RES[k] = r; if (route() === lang && $('#res')) $('#res').innerHTML = padOut(r); }; if (RES[k] && RES[k].busy) return; show({ busy: lang === 'py' ? pyWait() : 'Running…' });
+  const k = 'pad-' + lang, w = wsOf(lang), show = r => { RES[k] = r; if (route() === lang && $('#res')) { $('#res').innerHTML = padOut(r); wsSync(lang); } }; if (RES[k] && RES[k].busy) return; w.out = 'tests'; w.tab = 'r'; wsSync(lang); runBtn(true); show({ busy: lang === 'py' ? pyWait() : 'Running…' });
   try { if (lang === 'py') show(await PY.call('run', { src }, 20000)); else if (explain) show({ out: (await SQLR.call('plan', src.replace(/;\s*$/, ''))).join('\n') }); else { const r = await SQLR.call('run', src); show({ sql: r.res, changed: r.changed }); } studied(); save(); }
   catch (e) { show({ err: { type: e.stopped ? 'Stopped' : lang === 'sql' ? 'SQL error' : 'Error', msg: e.message } }); }
+  runBtn(false);
 }
 let AP = null, SIM = null;
 function vApi() {
@@ -326,7 +397,7 @@ function vApi() {
   <div class="reqline"><select id="amethod" class="mono" aria-label="Method">${['GET', 'POST', 'DELETE', 'PUT'].map(m => `<option ${AP.method === m ? 'selected' : ''}>${m}</option>`).join('')}</select><input type="text" id="apath" value="${esc(AP.path)}" aria-label="Path" spellcheck="false" autocapitalize="none"></div>
   ${AP.method === 'POST' ? `<label>Idempotency-Key<input type="text" class="mono" id="akey" value="${esc(AP.key)}" spellcheck="false" autocapitalize="none"></label><label>JSON body<textarea class="in mono" id="abody" spellcheck="false" autocapitalize="none">${esc(AP.body)}</textarea></label>` : ''}
   <div class="row"><button class="btn" data-a="send">Send</button><button class="btn alt" data-a="send2">Send twice at once</button></div></div>
-  <div id="aout" role="status">${o ? o.map(resp).join('') : ''}</div>${AP.log.length ? `<h3 style="margin:18px 0 0">Server log</h3><div class="con" tabindex="0">${AP.log.map(esc).join('\n')}</div>` : ''}</section>
+  <div id="aout" role="status">${o ? o.map(resp).join('') : '<div class="card aempty"><b>Response</b><p class="fine">Send a request to see the status code, headers and body here. Try the missions on the right.</p></div>'}</div>${AP.log.length ? `<h3 style="margin:18px 0 0">Server log</h3><div class="con" tabindex="0">${AP.log.map(esc).join('\n')}</div>` : ''}</section>
   <aside><div class="row sp" style="margin-bottom:12px"><h2>Missions</h2><b>${done.length} of ${API_MISSIONS.length}</b></div><ul class="list">${API_MISSIONS.map(m => { const ok = it('a:' + m.id); return `<li><div class="it" style="cursor:default">${tick(ok)}<span><b>${esc(m.t)}</b><small>${esc(ok ? m.why : m.d)}</small></span></div></li>`; }).join('')}</ul></aside></div></div>`;
 }
 function readApi() { if (!$('#apath')) return; AP.as = $('#aas').value; AP.method = $('#amethod').value; AP.path = $('#apath').value; if ($('#abody')) { AP.body = $('#abody').value; AP.key = $('#akey').value.trim(); } }
@@ -465,8 +536,9 @@ function render(keep) {
   }
   v.innerHTML = html; $('#ava').textContent = inits(AU.n || AU.u);
   $('#tabs').innerHTML = TABS.map(([k, l]) => `<a href="#${k}" ${tab === k ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>${l}</a>`).join('');
-  document.body.className = /^(code-|quiz|speak-|py$|sql$|api$|exam-)/.test(r) || (r === 'exam' && EX()) ? 'focus' : '';
-  mountEditors(v, onEdit); drawGraph(); paintTimer();
+  document.body.className = (/^(code-|quiz|speak-|py$|sql$|api$|exam-)/.test(r) || (r === 'exam' && EX()) ? 'focus' : '') + (/^(code-|py$|sql$)/.test(r) ? ' wsp' : '') + (r === 'api' ? ' wide' : '');
+  mountEditors(v, onEdit); drawGraph(); paintTimer(); hhSync(); flowMount(v);
+  const ws = v.querySelector('.ws'); if (ws) { const lw = lsGet('mr.ws.lw'), oh = lsGet('mr.ws.oh'); if (lw) ws.style.setProperty('--lw', lw); if (oh) ws.style.setProperty('--oh', oh); for (const k in VZ) if (ws.querySelector(`[data-vz="${CSS.escape(k)}"]`)) vzPaint(k); }
   if (r === 'exam' || /^exam-/.test(r)) { const c = $('.qnav .cur'); if (c) c.parentElement.scrollLeft = c.offsetLeft - 60; }
   const h = $('h1', v); document.title = (h ? h.textContent + ' · ' : '') + 'Merge Ready';
   v.classList.toggle('in', lastRoute !== r); if (keep === true && lastRoute === r) scrollTo(0, y); else if (lastRoute !== r) { const dayTab = /^day-\d/.test(r) && lastRoute.slice(0, 5) === r.slice(0, 5); scrollTo(0, dayTab ? y : 0); if (dayTab) v.classList.remove('in'); if (lastRoute) v.focus({ preventScroll: true }); } lastRoute = r;
@@ -518,7 +590,17 @@ const A = {
   quicktest: () => { const ids = C.days.flatMap(d => shuffle(qOf(d.n)).slice(0, 3)).map(q => q.id); startQuiz(shuffle(ids).slice(0, 20), 'Quick test', '#practice', 20); },
   wrongquiz: () => startQuiz(shuffle(mistakes().filter(m => m.q && !m.fixed).map(m => m.q)).slice(0, 20), 'Fix my mistakes', '#practice'),
   randspeak: () => { const all = C.days.flatMap(d => d.speak.map((_, i) => [d.n, i + 1])), [n, i] = all[Math.floor(Math.random() * all.length)]; location.hash = `speak-${n}-${i}`; },
-  test: b => doTest(b.dataset.id), hint: b => { HINT[b.dataset.id] = (HINT[b.dataset.id] || 0) + 1; flush(); render(true); },
+  test: b => doTest(b.dataset.id),
+  mtick: b => { const k = `k:${b.dataset.n}-${b.dataset.j}`, on = !it(k); put(k, on ? { ok: true, gone: false, date: today() } : { gone: true }, !on); const li = b.closest('li'); li.classList.toggle('on', on); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.querySelector('.tick').classList.toggle('on', on); b.querySelector('.mtl').textContent = on ? 'Got it' : 'I can explain it';
+    const M = C.mustKnow[b.dataset.n], got = M.filter((_, j) => it(`k:${b.dataset.n}-${j}`)).length, r = $('.mring'); if (r) { r.style.setProperty('--p', got / M.length * 100); r.innerHTML = `<b>${got}<small>/${M.length}</small></b>`; } if (on && got === M.length) party(); },
+  lestry: b => { const k = b.dataset.k, [, n, j] = k.split('-').map(Number), V = C.visuals[`${n}-${j}`], prog = V.run || D(n).learn[j].c; const w = b.closest('.tryw'); if (w) w.remove(); vzStart(k, { src: prog, shown: prog }); },
+  lessql: async b => { const k = b.dataset.k, [, n, j] = k.split('-').map(Number), q = C.visuals[`${n}-${j}`].sql, box = () => document.getElementById('sqlo'); RES[k] = { busy: 'Running…' }; box().innerHTML = padOut(RES[k]);
+    try { const r = await SQLR.call('fresh', q); RES[k] = { sql: r.res }; } catch (e) { RES[k] = { err: { type: 'SQL error', msg: e.message } }; } if (box()) box().innerHTML = padOut(RES[k]); },
+  totrysql: b => { const [, n, j] = b.dataset.k.split('-').map(Number); lsPut(PAD('sql'), C.visuals[`${n}-${j}`].sql + '\n'); location.hash = 'sql'; },
+  wstab: b => { const w = wsOf(b.dataset.k); w.tab = b.dataset.t; wsSync(b.dataset.k); const el = document.querySelector(`.ws[data-ws="${b.dataset.k}"] [data-pane="${w.tab}"]`); if (el) { el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); } },
+  outtab: b => { const w = wsOf(b.dataset.k); w.out = b.dataset.t; wsSync(b.dataset.k); if (w.out === 'step' && /^code-/.test(b.dataset.k) && !VZ[b.dataset.k]) stepEx(b.dataset.k.slice(5), w.ex || 0); },
+  exstep: b => stepEx(b.dataset.id, +b.dataset.k), vzsrc: b => { const w = wsOf('code-' + b.dataset.id); stepEx(b.dataset.id, w.ex || 0, b.dataset.s); },
+  padstep: () => { const w = wsOf('py'); w.out = 'step'; w.tab = 'r'; wsSync('py'); const src = EDIT['pad-py'].code; lsPut(PAD('py'), src); vzStart('pad', { src, shown: src }); }, hint: b => { HINT[b.dataset.id] = (HINT[b.dataset.id] || 0) + 1; flush(); render(true); },
   solution: async b => { const id = b.dataset.id; if (await ask('Show the solution?', 'You learn more from ten more minutes of trying. Have you used the hints?', 'Show it', 'Keep trying')) { flush(); SHOW[id] = true; render(true); } },
   resetcode: async b => { const p = PR(b.dataset.id); if (await ask('Start over?', 'This replaces your code with the original starting point.', 'Start over')) { setEditor('ed-' + p.id, p.start); delete RES[p.id]; $('#res').innerHTML = ''; } },
   paper: b => { flush(); const p = PR(b.dataset.id); put('p:' + p.id, { paper: true, date: today() }); checkDay(p.day); render(true); },
@@ -543,6 +625,17 @@ const A = {
   authmode: () => { AM = AM === 'in' ? 'up' : 'in'; AMSG = ''; render(); }, recheck: async b => { b.disabled = true; b.textContent = 'Checking…'; const was = ACC.access; await enter(true); if (!C) { render(); if (ACC && ACC.access === was && was === 'pending') toast('Not approved yet.'); } }, torrb: () => AppSwitch.remember('index.html')
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && A[b.dataset.a] && !b.disabled) A[b.dataset.a](b); });
+/* Drag the dividers in a workspace: left/right width and the results panel height (remembered on this device). */
+document.addEventListener('pointerdown', e => {
+  const bar = e.target.closest('[data-drag]'); if (!bar) return; const ws = bar.closest('.ws'); if (!ws) return; e.preventDefault();
+  const x = bar.dataset.drag === 'x', box = (x ? ws : ws.querySelector('.ws-r')).getBoundingClientRect(); bar.setPointerCapture(e.pointerId); ws.classList.add('dragging');
+  const move = ev => { if (x) { const px = Math.max(280, Math.min(box.width - 360, ev.clientX - box.left)); ws.style.setProperty('--lw', px + 'px'); } else { const px = Math.max(110, Math.min(box.height - 140, box.bottom - ev.clientY)); ws.style.setProperty('--oh', px + 'px'); } };
+  const up = () => { bar.removeEventListener('pointermove', move); ws.classList.remove('dragging'); lsPut('mr.ws.' + (x ? 'lw' : 'oh'), ws.style.getPropertyValue(x ? '--lw' : '--oh')); };
+  bar.addEventListener('pointermove', move); bar.addEventListener('pointerup', up, { once: true }); bar.addEventListener('pointercancel', up, { once: true });
+});
+/* Keep --hh equal to the header's height, so a workspace fills exactly the rest of the screen. */
+const hhSync = () => { const t = $('#top'); if (t && !t.hidden) document.documentElement.style.setProperty('--hh', t.offsetHeight + 'px'); };
+addEventListener('resize', hhSync);
 document.addEventListener('keydown', e => { if (!QZ || QZ.done || e.target.matches('input,textarea,select') || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.asw,.dlg')) return; const i = 'abcd'.indexOf(e.key.toLowerCase()), n = '1234'.indexOf(e.key), b = $$('.opt')[i >= 0 ? i : n]; if (b && !b.disabled) b.click(); });
 $('#skip').addEventListener('click', e => { e.preventDefault(); $('#view').focus(); });
 

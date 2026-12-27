@@ -27,6 +27,16 @@ The server checks access on every request for lessons and progress, so hiding a 
 - `web/interview/`: the screens (`app.js`), Python and SQL runners and editor (`engine.js`), pretend API (`apisim.js`), look (`style.css`), drawings and icons (`art.js`).
 - `web/apps.js`: the app switcher and access requests, used by both apps.
 - `access.js`: access rules on the server. `web/interview/merge.js` must stay an exact copy of `shared/merge.js`.
+- `interview/examples.js`: three worked examples per Python problem; `interview/examples.json` holds their real outputs.
+- `interview/visuals.js`: an animated diagram for every lesson (boxes, arrows, captioned steps), plus "Try it" programs
+  and SQL queries. `interview/mustknow.js`: the "Must know for the interview" checklist for each day.
+- `web/interview/viz.js`: the step-through player (watch Python run line by line; lists, dicts, sets, linked nodes and
+  objects drawn as they change). `web/interview/flow.js`: plays the lesson diagrams.
+- `tools/interview/tracer.py`: the line tracer the player uses (a copy lives inside `engine.js`).
+  Run `node tools/interview/build_examples.js` after changing problems, examples or visuals: it runs every example
+  against the model solution, every Try it program and checks every diagram, and refuses to finish if anything fails.
+- Problems and the Python and SQL consoles are full-screen workspaces: on laptops the problem sits on the left and the
+  editor and results on the right (both dividers can be dragged); on phones, Problem / Code / Result tabs.
 - Python runs on the user's device with Pyodide 0.27.7 (first use downloads about 13 MB from jsDelivr, or from this server if
   that is blocked). SQL uses sql.js (SQLite), shipped with the app. Learners' code never runs on the server.
 

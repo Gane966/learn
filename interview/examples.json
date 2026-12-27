@@ -1,0 +1,366 @@
+{
+ "two-sum": [
+  {
+   "out": "[0, 1]",
+   "steps": 10
+  },
+  {
+   "out": "[1, 2]",
+   "steps": 13
+  },
+  {
+   "out": "[0, 1]",
+   "steps": 10
+  }
+ ],
+ "anagram": [
+  {
+   "out": "True",
+   "steps": 38
+  },
+  {
+   "out": "False",
+   "steps": 21
+  },
+  {
+   "out": "False",
+   "steps": 5
+  }
+ ],
+ "fix-default": [
+  {
+   "out": "['pen'] ['ink']",
+   "steps": 11
+  },
+  {
+   "out": "['book'] ['book', 'pen']",
+   "steps": 8
+  },
+  {
+   "out": "['pen'] []",
+   "steps": 7
+  }
+ ],
+ "merge-config": [
+  {
+   "out": "{'db': {'host': 'a', 'port': 2}}",
+   "steps": 16
+  },
+  {
+   "out": "{'a': 5}",
+   "steps": 9
+  },
+  {
+   "out": "{'tags': [1]}",
+   "steps": 13
+  }
+ ],
+ "remove-dupes": [
+  {
+   "out": "2 [1, 2]",
+   "steps": 19
+  },
+  {
+   "out": "4 [0, 1, 2, 3]",
+   "steps": 33
+  },
+  {
+   "out": "0",
+   "steps": 8
+  }
+ ],
+ "reverse-list": [
+  {
+   "out": "[3, 2, 1]",
+   "steps": 18
+  },
+  {
+   "out": "[9]",
+   "steps": 10
+  },
+  {
+   "out": "None",
+   "steps": 6
+  }
+ ],
+ "merge-lists": [
+  {
+   "out": "[1, 2, 3, 4]",
+   "steps": 19
+  },
+  {
+   "out": "[1, 2, 3, 7]",
+   "steps": 19
+  },
+  {
+   "out": "[5, 6]",
+   "steps": 7
+  }
+ ],
+ "retry": [
+  {
+   "out": "ok 3",
+   "steps": 43
+  },
+  {
+   "out": "raised at once: bad input",
+   "steps": 25
+  },
+  {
+   "out": "call_model Calls the model.",
+   "steps": 16
+  }
+ ],
+ "batched": [
+  {
+   "out": "[[0, 1], [2, 3], [4]]",
+   "steps": 29
+  },
+  {
+   "out": "[['a', 'b'], ['c', 'd']]",
+   "steps": 24
+  },
+  {
+   "out": "[[0, 1, 2], [3, 4, 5]]",
+   "steps": 29
+  }
+ ],
+ "list-cycle": [
+  {
+   "out": "False",
+   "steps": 14
+  },
+  {
+   "out": "True",
+   "steps": 14
+  },
+  {
+   "out": "True",
+   "steps": 11
+  }
+ ],
+ "longest-substring": [
+  {
+   "out": "3",
+   "steps": 44
+  },
+  {
+   "out": "2",
+   "steps": 24
+  },
+  {
+   "out": "3",
+   "steps": 33
+  }
+ ],
+ "binary-search": [
+  {
+   "out": "4",
+   "steps": 13
+  },
+  {
+   "out": "-1",
+   "steps": 16
+  },
+  {
+   "out": "0",
+   "steps": 8
+  }
+ ],
+ "fan-out": [
+  {
+   "out": "[('ok', 1), ('error', 'TimeoutError')]",
+   "steps": 36
+  },
+  {
+   "out": "[('error', 'ValueError'), ('ok', 'fine')]",
+   "steps": 34
+  },
+  {
+   "out": "[('ok', 'first'), ('ok', 'second')]",
+   "steps": 35
+  }
+ ],
+ "drop-oldest": [
+  {
+   "out": "2 1",
+   "steps": 24
+  },
+  {
+   "out": "None",
+   "steps": 6
+  },
+  {
+   "out": "4 5 None 4",
+   "steps": 49
+  }
+ ],
+ "group-anagrams": [
+  {
+   "out": "[['eat', 'tea', 'ate'], ['tan', 'nat'], ['bat']]",
+   "steps": 18
+  },
+  {
+   "out": "[['ab', 'ba', 'ab']]",
+   "steps": 12
+  },
+  {
+   "out": "[['']]",
+   "steps": 8
+  }
+ ],
+ "job-service": [
+  {
+   "out": "(202, {'id': 'job_1', 'status': 'accepted'})\n(202, {'id': 'job_1', 'status': 'accepted'})",
+   "steps": 20
+  },
+  {
+   "out": "(409, {'error': 'idempotency_conflict'})",
+   "steps": 20
+  },
+  {
+   "out": "(202, {'id': 'job_2', 'status': 'accepted'})",
+   "steps": 21
+  }
+ ],
+ "validate-job": [
+  {
+   "out": "[]",
+   "steps": 13
+  },
+  {
+   "out": "[{'field': 'document_id', 'code': 'missing'}, {'field': 'kind', 'code': 'choice'}]",
+   "steps": 17
+  },
+  {
+   "out": "[{'field': 'document_id', 'code': 'type'}, {'field': 'priority', 'code': 'range'}]",
+   "steps": 21
+  }
+ ],
+ "lru-cache": [
+  {
+   "out": "-1 a",
+   "steps": 45
+  },
+  {
+   "out": "z",
+   "steps": 24
+  },
+  {
+   "out": "-1 b",
+   "steps": 31
+  }
+ ],
+ "top-k": [
+  {
+   "out": "[1, 2]",
+   "steps": 11
+  },
+  {
+   "out": "[4, 9]",
+   "steps": 11
+  },
+  {
+   "out": "[1, 2, 3]",
+   "steps": 11
+  }
+ ],
+ "valid-parens": [
+  {
+   "out": "True",
+   "steps": 19
+  },
+  {
+   "out": "False",
+   "steps": 15
+  },
+  {
+   "out": "False",
+   "steps": 10
+  }
+ ],
+ "daily-temps": [
+  {
+   "out": "[1, 1, 4, 2, 1, 1, 0, 0]",
+   "steps": 49
+  },
+  {
+   "out": "[2, 1, 0]",
+   "steps": 22
+  },
+  {
+   "out": "[0, 0, 0]",
+   "steps": 16
+  }
+ ],
+ "rate-limiter": [
+  {
+   "out": "[True, True, False, True]",
+   "steps": 27
+  },
+  {
+   "out": "[True, False, True]",
+   "steps": 21
+  },
+  {
+   "out": "[True, True, True, False]",
+   "steps": 25
+  }
+ ],
+ "verify-token": [
+  {
+   "out": "{'sub': 'u1', 'aud': 'jobs-api', 'exp': 2000}",
+   "steps": 14
+  },
+  {
+   "out": "'bad signature'",
+   "steps": 9
+  },
+  {
+   "out": "'expired'",
+   "steps": 13
+  }
+ ],
+ "authorize": [
+  {
+   "out": "401",
+   "steps": 5
+  },
+  {
+   "out": "403",
+   "steps": 6
+  },
+  {
+   "out": "404",
+   "steps": 7
+  }
+ ],
+ "backoff": [
+  {
+   "out": "[1, 2, 4, 8, 10]",
+   "steps": 21
+  },
+  {
+   "out": "[1.0, 2.0, 4.0]",
+   "steps": 21
+  },
+  {
+   "out": "[]",
+   "steps": 6
+  }
+ ],
+ "parse-llm": [
+  {
+   "out": "({'vendor': 'A', 'items': [], 'total': 0}, None)",
+   "steps": 17
+  },
+  {
+   "out": "(None, 'total_mismatch')",
+   "steps": 22
+  },
+  {
+   "out": "(None, 'no_json')",
+   "steps": 6
+  }
+ ]
+}
