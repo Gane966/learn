@@ -29,7 +29,7 @@ function flowBody(key) {
   ${motion ? goes.map((g, i) => `<circle r="7" class="fdot${g.label === 'x' ? ' bad' : ''}"><animateMotion dur="1.1s" begin="${0.15 + i * 0.25}s" fill="freeze" path="${curve(g)}" calcMode="spline" keySplines="0.4 0 0.2 1" keyTimes="0;1"/></circle>`).join('') : ''}
   </svg></div>`;
   const n = sp.steps.length;
-  return `${svg}<figcaption><div class="flcap" aria-live="polite"><b>${f.i + 1}.</b> ${md(st.cap || '').replace(/^<p>|<\/p>$/g, '')}</div>
+  return `${svg}<figcaption><div class="flcap">${sp.steps.map((x, i) => `<span class="${i === f.i ? 'on' : ''}"${i === f.i ? ' aria-live="polite"' : ' aria-hidden="true"'}><b>${i + 1}.</b> ${md(x.cap || '').replace(/^<p>|<\/p>$/g, '')}</span>`).join('')}</div>
   <div class="flctl"><button class="vb" data-fla="prev" data-flk="${flEsc(key)}" aria-label="Previous step" ${f.i ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button class="vb play" data-fla="play" data-flk="${flEsc(key)}" aria-label="${f.timer ? 'Pause' : 'Play'}">${f.timer ? '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'}</button><button class="vb" data-fla="next" data-flk="${flEsc(key)}" aria-label="Next step" ${f.i < n - 1 ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
   <span class="fldots">${sp.steps.map((_, i) => `<button class="${i === f.i ? 'on' : i < f.i ? 'past' : ''}" data-fla="go" data-fli="${i}" data-flk="${flEsc(key)}" aria-label="Step ${i + 1}"></button>`).join('')}</span></div></figcaption>`;
 }

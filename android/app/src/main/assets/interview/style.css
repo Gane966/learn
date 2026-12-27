@@ -229,7 +229,7 @@ body.wide .wrap{max-width:1680px}@media(min-width:1280px){body.wide .apis{grid-t
 @media(min-width:980px){.ws[data-out=step] .ws-r{grid-template-rows:minmax(150px,.5fr) auto minmax(300px,1fr)}.ws[data-out=step] .ws-c .ed-s{font-size:14px}}
 /* ---------- lessons: text beside "See it" ---------- */
 .lesw{max-width:1360px}.lesg{display:grid;gap:26px}
-@media(min-width:1100px){.lesg{grid-template-columns:minmax(0,68ch) minmax(0,1fr);align-items:start;gap:40px}.lesv{position:sticky;top:calc(var(--hh) + 16px);max-height:calc(100dvh - var(--hh) - 32px);overflow:auto;padding:0 4px 20px;overscroll-behavior:contain}}
+@media(min-width:1100px){.lesg{grid-template-columns:minmax(0,68ch) minmax(0,1fr);align-items:start;gap:40px}.lesv{scrollbar-gutter:stable;position:sticky;top:calc(var(--hh) + 16px);max-height:calc(100dvh - var(--hh) - 32px);overflow:auto;padding:0 4px 20px;overscroll-behavior:contain}}
 .lesw .dots{max-width:68ch}.seeit+.seeit{margin-top:8px}.seeit .ws-sh{margin-top:4px}.tryw{display:grid;gap:10px;justify-items:start;margin-bottom:10px}.tryw pre{width:100%;margin:0}.tryw .btn svg{width:16px;height:16px;fill:currentColor}
 .seeit .btn svg{width:16px;height:16px;fill:currentColor}.sqlo .tblw{max-height:300px}
 /* ---------- animated diagrams ---------- */
@@ -244,7 +244,7 @@ body.wide .wrap{max-width:1680px}@media(min-width:1280px){body.wide .apis{grid-t
 .fe text{font:600 12px var(--fb);fill:var(--mut)}
 .fz rect{fill:none;stroke:var(--ln);stroke-dasharray:6 6;stroke-width:1.5}.fz text{text-anchor:start;font:700 12px var(--fb);fill:var(--mut)}
 .fdot{fill:var(--hot);stroke:var(--sf);stroke-width:3}.fdot.bad{fill:var(--no)}
-.flow figcaption{display:grid;gap:10px;margin-top:8px}.flcap{min-height:3.2em;font-size:1rem;line-height:1.5;animation:capin .35s ease-out}.flcap b{color:var(--link)}@keyframes capin{from{opacity:0;transform:translateY(6px)}}
+.flow figcaption{display:grid;gap:10px;margin-top:8px}.flcap{display:grid;font-size:1rem;line-height:1.5}.flcap>span{grid-area:1/1;visibility:hidden}.flcap>span.on{visibility:visible;animation:capin .35s ease-out}.flcap b{color:var(--link)}@keyframes capin{from{opacity:0;transform:translateY(6px)}}
 .flctl{display:flex;align-items:center;gap:6px}.flctl .vb{width:40px;height:40px}.flctl .vb.play{width:46px}
 .fldots{display:flex;gap:6px;margin-left:8px;flex-wrap:wrap}.fldots button{width:28px;height:10px;border-radius:5px;border:0;background:var(--ln);cursor:pointer;padding:0;position:relative}.fldots button::after{content:"";position:absolute;inset:-14px -2px}.fldots .past{background:color-mix(in srgb,var(--hot) 45%,var(--ln))}.fldots .on{background:var(--hot);width:40px;transition:width .3s}
 @media(max-width:600px){.flow{padding:10px 8px 8px;border-radius:18px}.flow text{font-size:17px}.flow text.sub{font-size:14px}.flow text.l2{font-size:15px}.flcap{font-size:.95rem}}
