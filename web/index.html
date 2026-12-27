@@ -428,6 +428,13 @@ body.drawing{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 @media (prefers-reduced-motion:reduce){.sig.anim .lamp{animation:none}}
 @media (min-width:700px){.wrap{padding-top:24px}}
+.qotd{display:flex;gap:14px;align-items:flex-start;background:var(--sf);border:1px solid var(--ln);border-left:4px solid var(--go);border-radius:12px;padding:16px 18px;margin:0 0 20px;animation:qin .5s ease-out both}
+.qotd .qlamp{flex:none;width:14px;height:14px;margin-top:4px;border-radius:50%;background:var(--go);box-shadow:0 0 0 4px var(--goT),0 0 12px var(--go);animation:qglow 2.6s ease-in-out infinite}
+.qotd .qk{margin:0 0 4px;font-size:.8rem;font-weight:700;color:var(--go)}
+.qotd blockquote{margin:0;font-size:1.12rem;line-height:1.45;font-weight:600;color:var(--ink)}
+.qotd .qtip{margin:8px 0 0;font-size:.9rem;color:var(--mut)}.qotd .qtip b{color:var(--ink)}
+@keyframes qin{from{opacity:0;transform:translateY(6px)}}@keyframes qglow{50%{box-shadow:0 0 0 6px var(--goT),0 0 4px var(--go)}}
+@media (prefers-reduced-motion:reduce){.qotd,.qotd .qlamp{animation:none}}
 </style>
 </head>
 <body>
@@ -1548,6 +1555,14 @@ function trackCard(st,done){const set=new Set(S.dates),t=today(),best=Math.max(S
  if(st===1&&best<=1&&!msg)msg=done?'Day one of your run. Come back tomorrow to make it two.':"Clear today's set to keep it going.";
  return `<div class="trk"><div class="trk-n"><div class="trk-s"><span class="lamp ${done?'go':(st?'amber':'off')}"></span><b>${st}</b><span>day streak</span></div><div><b>${best}</b><span>best streak</span></div><div><b>${studied}</b><span>of the last 14 days</span></div></div>
  <div class="rails" role="img" aria-label="Last 14 days: studied on ${studied}${done?', including today':''}">${sl}</div><div class="trk-x"><span>${nice2(days[0])}</span><span>Today</span></div>${msg?`<p class="trk-m">${msg}</p>`:''}</div>`;}
+/* Today's focus: one quote a day from the server (saved in daily_quotes at 12:00 AM IST), shown until the plan is done. */
+const istDay=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);
+function quoteHTML(q){return q&&q.text?`<div class="qotd"><span class="qlamp" aria-hidden="true"></span><div><p class="qk">Today's focus</p><blockquote>${esc(q.text)}</blockquote><p class="qtip"><b>Try this:</b> ${esc(q.focusTip)}</p></div></div>`:'';}
+function quoteSlot(){let q=null;try{q=JSON.parse(localStorage.getItem('lc.quote.'+APP_ID)||'null');}catch(e){}
+ if(q&&q.planDone)return '';
+ if(!q||q.date!==istDay()){if(HAS_API&&AU&&!quoteSlot.busy){quoteSlot.busy=1;api('/api/quote/'+APP_ID).then(r=>{r.date=r.date||istDay();try{localStorage.setItem('lc.quote.'+APP_ID,JSON.stringify(r));}catch(e){}const el=document.getElementById('qotd');if(el&&!r.planDone)el.innerHTML=quoteHTML(r);}).catch(()=>{}).finally(()=>{quoteSlot.busy=0;});}
+  return '<div id="qotd"></div>';}
+ return `<div id="qotd">${quoteHTML(q)}</div>`;}
 function vToday(){const done=dayDoneToday();const nd=nextDay();const st=streak();const run=runSaved();
  if(nd>N){const fx=S.days[N];return `<section class="wrap"><div class="boardwrap"><div class="board"><div class="hi">लाइन क्लियर</div><div class="en">Line clear</div><div class="sub">40-day plan and final exam complete</div></div><div class="posts"><span></span><span></span></div></div>
  <p class="lead">Final exam score: <b>${fx?f2(fx.m):'—'} / 100</b>. Keep taking a full mock every other day until the real exam and keep the mistake book empty.</p><div class="row"><a class="btn" href="#mocks">Take a full mock</a><a class="btn ghost" href="#review">Open mistake book</a></div></section>`;}
@@ -1562,7 +1577,7 @@ function vToday(){const done=dayDoneToday();const nd=nextDay();const st=streak()
  <div class="t-side"><div class="boardwrap"><div class="board"><div class="hi">दिन ${d}</div><div class="en">Day ${d}</div><div class="sub">${P.exam?'Final exam: 100 questions, 2 hours':`${left} day${left===1?'':'s'} left on the line`}</div></div><div class="posts"><span></span><span></span></div></div>
  ${dr?`<a class="ticket" href="#route"><span class="lamp go"></span><span><b>Day ${done} cleared today</b><span>${f2(dr.m)} / ${dr.n} marks${dr.s?` in ${fmtSec(dr.s)}`:''}. See the breakdown on the Route.</span></span></a>`:''}
  ${trackCard(st,done)}</div>
- <div class="t-main"><h2>${P.type==='learn'?`Day ${d} topics${P.rev?' (revision)':''}`:P.title}</h2>${P.type==='learn'?'<p class="fine lsub">Read the key points first, then take the 30 questions.</p>':''}${topics}${cta}${readyCard(d,`Day ${d}`)}${revCard()}</div>
+ <div class="t-main">${quoteSlot()}<h2>${P.type==='learn'?`Day ${d} topics${P.rev?' (revision)':''}`:P.title}</h2>${P.type==='learn'?'<p class="fine lsub">Read the key points first, then take the 30 questions.</p>':''}${topics}${cta}${readyCard(d,`Day ${d}`)}${revCard()}</div>
  <div class="card proj"><h3>Projected score</h3>${pr?`<div class="pnum"><b>${f2(pr.m)}</b><span>/ 100</span></div><div class="bars">${['A','B','C','D'].map(k=>`<div class="br s${k}"><span>${SEC[k].short}</span><i><em style="width:${Math.round((pr.sec[k].ac||0)*100)}%"></em></i><small>${pr.sec[k].a?Math.round(pr.sec[k].ac*100)+'%':'—'}</small></div>`).join('')}</div>
  <p class="fine">From your accuracy so far, if you attempt every question.${lastM?` Last full mock: ${f2(lastM.m)}.`:''} A score of 98 leaves room for one wrong answer at most, so aim for 99% accuracy before the exam.</p>`:`<p class="fine">Answer 20 questions to see an estimate. A score of 98 with −⅓ marking leaves room for one wrong answer at most.</p>`}</div>
  ${HAS_API&&AU?`<p class="fine sync">${esc(AU.n||AU.u)}: ${syncText()}</p>`:(syncNote?`<p class="fine sync">${syncNote}</p>`:'')}</section>`;}

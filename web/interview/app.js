@@ -124,13 +124,27 @@ const TABS = [['today', 'Today'], ['plan', 'Plan'], ['practice', 'Practice'], ['
 const crumb = (href, t) => `<a class="crumb" href="${href}">‹ ${esc(t)}</a>`;
 const tick = v => `<span class="tick${v === 'half' ? ' half' : v ? ' on' : ''}"></span>`;
 const INVITE = { code: 'Solve the core problems. Hints are there if you get stuck.', learn: 'Short lessons, then ten quick questions.', speak: 'Say each answer aloud against the 90-second clock.', project: 'Turn your own project into a story you can defend.', recall: 'Close your notes. What stuck?', exam: 'Three hours, 100 points, no notes.' };
+/* Today's focus: one quote a day from the server (saved in daily_quotes at 12:00 AM IST), shown until the plan is done. */
+const istDay = () => new Date(Date.now() + 19800000).toISOString().slice(0, 10);
+const quoteHTML = q => q && q.text ? `<div class="qotd"><svg class="qmark" viewBox="0 0 32 24" aria-hidden="true"><path d="M0 24V14C0 6 4 1 12 0l1 4c-4 1-6 4-6 8h5v12zm19 0V14c0-8 4-13 12-14l1 4c-4 1-6 4-6 8h5v12z" fill="currentColor"/></svg><div><p class="qk">Today's focus</p><blockquote>${esc(q.text)}</blockquote><p class="qtip"><b>Try this:</b> ${esc(q.focusTip)}</p></div></div>` : '';
+function quoteSlot() {
+  let q = null; try { q = JSON.parse(localStorage.getItem('mr.quote') || 'null'); } catch (e) { /* none saved */ }
+  if (q && q.planDone) return '';
+  if (q && q.date === istDay()) return `<div id="qotd">${quoteHTML(q)}</div>`;
+  if (AU && !quoteSlot.busy) {
+    quoteSlot.busy = 1;
+    api('/api/quote/' + APP_ID).then(r => { r.date = r.date || istDay(); try { localStorage.setItem('mr.quote', JSON.stringify(r)); } catch (e) { /* storage full */ } const el = document.getElementById('qotd'); if (el && !r.planDone) el.innerHTML = quoteHTML(r); })
+      .catch(() => { /* offline: no quote today */ }).finally(() => { quoteSlot.busy = 0; });
+  }
+  return '<div id="qotd"></div>';
+}
 function vToday() {
   const n = curDay(), d = D(n), b = blocksOf(n), next = b.find(x => !x.done), all = [1, 2, 3, 4, 5, 6, 7].every(merged), st = streak(), wk = Array.from({ length: 7 }, (_, i) => dAdd(today(), i - 6));
   const open = mistakes().filter(m => !m.fixed).length, draft = it('e:draft'), first = AU.n ? AU.n.trim().split(/\s+/)[0] : AU.u, hr = new Date().getHours();
   const weak = C.days.map(x => { const q = qOf(x.n).map(y => it('q:' + y.id)).filter(Boolean), t = q.reduce((a, y) => a + y.n, 0), ok = q.reduce((a, y) => a + (y.ok || 0), 0); return { n: x.n, title: x.title, t, p: t ? Math.round(ok / t * 100) : 0 }; }).filter(x => x.t >= 5 && x.p < 85).sort((a, b2) => a.p - b2.p).slice(0, 3);
   const go = draft ? ['#exam', 'Return to your exam'] : all ? ['#exam', 'Retake the exam'] : next ? [blockHref(n, next.k), `${b.some(x => x.a) ? 'Continue' : 'Start'} day ${n}`] : ['#day-' + n, 'Open day ' + n];
   return `<section class="hero home" style="--d:${DC[n - 1]}"><div class="wrap"><div class="hx"><div><p class="hi">Good ${hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening'}, ${esc(first)}</p><h1>${all ? 'The whole week is merged' : esc(d.title)}</h1><p style="margin-top:12px">${all ? 'Keep it warm: retake the exam, or practise what you missed.' : esc(d.goal)}</p><div class="row go"><a class="btn big" href="${go[0]}">${go[1]}</a><a class="btn ghost" href="#plan">See the plan</a></div></div><a class="scene" href="#day-${n}" aria-label="Open day ${n}">${ART_DAY[n - 1]}<span class="tab">Day ${n} of 7</span></a></div><svg id="graph" role="group" aria-label="Your seven days"></svg></div></section>
-  <div class="wrap up"><div class="cols"><section>${next && !all ? `<a class="next" style="--d:${DC[n - 1]}" href="${blockHref(n, next.k)}"><span class="pic">${PIC[next.k]}</span><span><small>Do this next</small><b>${next.name}</b><span>${INVITE[next.k]}</span></span><em>${next.min} min</em></a>` : ''}
+  <div class="wrap up"><div class="cols"><section>${all ? '' : `<div style="--d:${DC[n - 1]}">${quoteSlot()}</div>`}${next && !all ? `<a class="next" style="--d:${DC[n - 1]}" href="${blockHref(n, next.k)}"><span class="pic">${PIC[next.k]}</span><span><small>Do this next</small><b>${next.name}</b><span>${INVITE[next.k]}</span></span><em>${next.min} min</em></a>` : ''}
   <h2 class="hd2">${all ? 'Day 7' : 'The rest of today'}</h2><div class="blocks">${b.filter(x => all || x !== next).map(x => blk(n, x)).join('')}</div>
   <div class="sec"><div class="row sp" style="margin-bottom:14px"><h2>Consoles</h2><a class="crumb" href="#consoles">See all</a></div><div class="grid2">${consoleTiles().slice(0, 2).join('')}</div></div></section>
   <aside class="stack"><div class="card streak"><div class="flame${st ? ' lit' : ''}"><svg viewBox="0 0 48 56" aria-hidden="true"><path d="M25 2c3 10 17 16 17 32a18 18 0 0 1-36 0c0-8 5-12 7-18 3 3 5 5 5 9 5-5 8-13 7-23z" fill="currentColor"/><path d="M24 28c2 6 8 8 8 15a8 8 0 0 1-16 0c0-6 6-8 8-15z" fill="var(--sf)" opacity=".75"/></svg></div><div><b class="num">${st}</b><span>${st === 1 ? 'day' : 'days'} in a row<br><span class="fine">Best: ${Math.max(S.best || 0, st)}</span></span></div><div class="week">${wk.map(x => `<div class="${x === today() ? 'td' : ''}"><i class="${S.dates.includes(x) ? 'on' : ''}"></i>${new Date(x + 'T12:00').toLocaleDateString('en-IN', { weekday: 'narrow' })}</div>`).join('')}</div></div>

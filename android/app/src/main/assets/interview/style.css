@@ -262,3 +262,13 @@ body.wide .wrap{max-width:1680px}@media(min-width:1280px){body.wide .apis{grid-t
 .mtick{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;cursor:pointer;min-width:72px;min-height:56px;padding:8px 0;color:var(--mut);font:700 .72rem var(--fb)}.mtick.on{color:var(--ok)}.mtick .tick{transition:transform .2s}.mtick.on .tick{animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
 .phone-only{display:none}@media(max-width:979px){.phone-only{display:inline}}
 .aempty{border:2px dashed var(--ln);box-shadow:none;background:transparent;margin-top:0}@media(max-width:1279px){.aempty{display:none}}
+
+/* Today's focus quote */
+.qotd{display:flex;gap:16px;align-items:flex-start;margin:0 0 22px;padding:18px 20px;border-radius:16px;background:var(--sf);border:1px solid var(--ln);position:relative;overflow:hidden;animation:qin .55s cubic-bezier(.2,.8,.2,1) both}
+.qotd::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--d,var(--link))}
+.qotd .qmark{flex:none;width:30px;height:24px;color:var(--d,var(--link));opacity:.85;margin-top:2px}
+.qotd .qk{margin:0 0 4px;font-size:.8rem;font-weight:700;color:var(--d,var(--link))}
+.qotd blockquote{margin:0;font-size:1.15rem;line-height:1.45;font-weight:600}
+.qotd .qtip{margin:8px 0 0;font-size:.92rem;color:var(--mut)}.qotd .qtip b{color:var(--ink,inherit)}
+@keyframes qin{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){.qotd{animation:none}}

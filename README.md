@@ -289,3 +289,17 @@ automatically when the server starts.
 ## After setup: change your database password
 Your current MongoDB password was shared in a chat. In Atlas → **Database Access** → edit the user →
 **Edit Password**, then update `MONGODB_URI` in Render → your service → **Environment**. Nothing else changes.
+
+
+## Daily focus quote (both apps)
+
+- `quotes.js` holds the quotes and focus tips (45 for RRB, 30 for Merge Ready, written for these apps). They are used
+  in order, so none repeats until all have been shown.
+- At **12:00 AM India time** the server saves each app's quote for the day in MongoDB, collection `daily_quotes`
+  (`_id` = `appId:YYYY-MM-DD`, with `appName`, `date`, `text`, `focusTip`, `createdBy`, `createdAt`).
+- The free Render server sleeps when no one uses it, so it may be asleep at midnight. The quote is then saved when
+  the server starts or on the first visit of the day (`createdBy` says which), so no day is missed.
+- An app's job stops once every user of that app has finished its plan.
+- `GET /api/quote/:appId` returns the day's quote, or `planDone: true` once this user has cleared the plan
+  (RRB: 41 days, Merge Ready: 7 days).
+- Today shows it as a "Today's focus" card. The phone caches it for the day, so it shows offline too.

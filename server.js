@@ -13,6 +13,7 @@ const { createLogger } = require('./logger.js');
 const { buildSummary, buildInterviewSummary } = require('./summary.js');
 const { setupAccess, createAccess, accessRoutes } = require('./access.js');
 const INTERVIEW_CONTENT = require('./interview/index.js');
+const quotes = require('./quotes.js');
 const RRB = 'rrb-station-master', INTERVIEW = 'backend-ai-interview';
 const summaryFor = (appId, state, username) => (appId === INTERVIEW ? buildInterviewSummary : buildSummary)(state, username);
 const mergeFor = appId => appId === INTERVIEW ? mergeItems : mergeState;
@@ -339,6 +340,34 @@ async function main() {
   accessRoutes({ app, access, registry: REGISTRY, Apps, Users, requireUser, adminOnly, isAdminId, logger });
 
   // Merge Ready's lessons, questions, problems and exam. Only for users the admin has approved.
+  /* Daily focus quote. One document per app per day in daily_quotes, written by the 12:00 AM IST job; if the
+     server was asleep at midnight (free Render plan), the first visit of the day writes it instead. The job keeps
+     writing an app's quote while at least one of its users hasn't finished the plan. */
+  const APP_NAMES = { [RRB]: 'RRB Station Master', [INTERVIEW]: 'Merge Ready' };
+  const planOf = p => { const sm = (p && p.summary) || {}; const planDays = sm.planDays || (p && p.appId === INTERVIEW ? 7 : 41); return { cleared: sm.daysCleared || 0, planDays, done: (sm.daysCleared || 0) >= planDays }; };
+  async function quoteJob(by) {
+    const made = [];
+    for (const appId of [RRB, INTERVIEW]) {
+      const rows = await Progress.find({ appId }, { projection: { summary: 1, appId: 1 } }).toArray();
+      if (rows.length && rows.every(r => planOf(r).done)) continue;          // everyone has finished this plan
+      const r = await quotes.ensureQuote(db, appId, APP_NAMES[appId], by);
+      if (r.created) made.push(APP_NAMES[appId]);
+    }
+    if (made.length) logger.info('quotes.daily', { message: `Saved today's quote (${quotes.istDate()}) for ${made.join(' and ')} (${by})` });
+  }
+  quoteJob('server start').catch(e => logger.error('quotes.daily', { message: 'Could not save the daily quote: ' + e.message }));
+  const wait = quotes.scheduleMidnight(quoteJob, e => logger.error('quotes.daily', { message: 'Midnight quote job failed: ' + e.message }));
+  console.log(`[info] quotes.daily Next quote job at 12:00 AM IST, in ${Math.round(wait / 60000)} minutes`);
+
+  app.get('/api/quote/:appId', requireUser, access.guard, async (req, res) => {
+    const appId = req.params.appId;
+    if (!APP_NAMES[appId]) return res.status(404).json({ error: 'Unknown app.' });
+    const plan = planOf(await Progress.findOne({ userId: req.user.id, appId }, { projection: { summary: 1, appId: 1 } }) || { appId });
+    if (plan.done) return res.json({ planDone: true, ...plan });
+    const { doc } = await quotes.ensureQuote(db, appId, APP_NAMES[appId], 'first visit: ' + req.user.username);
+    res.json({ planDone: false, ...plan, date: doc.date, text: doc.text, focusTip: doc.focusTip });
+  });
+
   app.get('/api/content/:appId', requireUser, access.guard, (req, res) => {
     if (req.params.appId !== INTERVIEW) return res.status(404).json({ error: 'Unknown app.' });
     res.set('Cache-Control', 'private, no-cache').json(INTERVIEW_CONTENT);
