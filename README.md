@@ -315,5 +315,7 @@ Your current MongoDB password was shared in a chat. In Atlas → **Database Acce
   in each page). In that case it waits until you leave that screen. A short "updated" message confirms the switch.
 - Progress is not touched: it stays on the phone and on the server.
 - If the phone is offline or the server is still waking up, the app keeps its pages and tries again on the next open.
+- Each APK release carries `version.json` with its build number; the server reads that file (a plain download,
+  so GitHub's API limit can't hide a new build) to decide whether to show "New version available".
 - A new APK is built only when the Android app itself changes (`android/`, except `assets/`). That is the only time
   the "New version available" banner appears.

@@ -46,4 +46,5 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk LineClear.apk
           gh release delete app --yes --cleanup-tag || true
-          gh release create app LineClear.apk --target "$GITHUB_SHA" --title "Line Clear app (build $((GITHUB_RUN_NUMBER + 100)))" --notes "Tap LineClear.apk on your Android phone to install. Direct link: https://github.com/${{ github.repository }}/releases/latest/download/LineClear.apk" --latest
+          echo "{\"versionCode\": $((GITHUB_RUN_NUMBER + 100)), \"builtAt\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" > version.json
+          gh release create app LineClear.apk version.json --target "$GITHUB_SHA" --title "Line Clear app (build $((GITHUB_RUN_NUMBER + 100)))" --notes "Tap LineClear.apk on your Android phone to install. Direct link: https://github.com/${{ github.repository }}/releases/latest/download/LineClear.apk" --latest

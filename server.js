@@ -518,17 +518,28 @@ async function main() {
 
   // Latest Android version, for the in-app "update available" message (cached for 10 minutes).
   let versionCache = { at: 0, data: null };
+  /* Newest APK build. Read from version.json attached to the GitHub release (a plain download, not the GitHub API,
+     whose hourly limit Render's shared address often hits); the API is only a fallback. Failures are not cached. */
   app.get('/api/app-version', async (req, res) => {
     if (Date.now() - versionCache.at < 10 * 60 * 1000 && versionCache.data) return res.json(versionCache.data);
+    const url = `https://github.com/${GITHUB_REPO}/releases/latest/download/LineClear.apk`;
+    let code = null, publishedAt = null;
     try {
-      const r = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, { headers: { 'User-Agent': 'lineclear-server', Accept: 'application/vnd.github+json' } });
+      const r = await fetch(`https://github.com/${GITHUB_REPO}/releases/latest/download/version.json`, { headers: { 'User-Agent': 'lineclear-server' } });
+      if (r.ok) { const j = await r.json(); code = Number(j.versionCode) || null; publishedAt = j.builtAt || null; }
+    } catch (e) { /* try the API below */ }
+    if (!code) try {
+      const h = { 'User-Agent': 'lineclear-server', Accept: 'application/vnd.github+json' };
+      if (process.env.GITHUB_TOKEN) h.Authorization = 'Bearer ' + process.env.GITHUB_TOKEN;
+      const r = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, { headers: h });
       const j = await r.json();
       const mm = String(j.name || '').match(/build (\d+)/);
-      versionCache = { at: Date.now(), data: { versionCode: mm ? Number(mm[1]) : null, url: `https://github.com/${GITHUB_REPO}/releases/latest/download/LineClear.apk`, publishedAt: j.published_at || null } };
-      res.json(versionCache.data);
-    } catch (e) {
-      res.json({ versionCode: null });
-    }
+      if (mm) { code = Number(mm[1]); publishedAt = j.published_at || null; }
+      else logger.error('app.version', { message: 'GitHub did not return the latest build: ' + String(j.message || r.status).slice(0, 200) });
+    } catch (e) { logger.error('app.version', { message: 'Could not check the latest build: ' + e.message }); }
+    const data = { versionCode: code, url, publishedAt };
+    if (code) versionCache = { at: Date.now(), data };
+    res.json(data);
   });
 
   /* The phone app's pages update themselves: on every open the app fetches this list, downloads the files whose
